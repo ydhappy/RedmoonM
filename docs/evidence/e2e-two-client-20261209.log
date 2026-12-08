@@ -1,0 +1,70 @@
+=== 두 클라이언트 동시접속 E2E (개발표준 v1.1 §13) ===
+startedAt: 2026-12-09 08:01:17 +0900
+url: wss://game-production-fce22038.up.railway.app/ws
+accountPrefix: e2etwo
+simulator: tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll
+
+--- server /health (before) ---
+{"status":"ok","server":"RedmoonM","version":"0.2.0","uptimeSeconds":2881,"connections":0,"onlinePlayers":0,"tps":19.98,"tickMs":0.04269,"tickCount":57629,"mode":"tcp+websocket","tcpPort":5555,"loginPort":5554,"loginTickets":0,"phase":"Online","snapshotsSent":73,"packetErrors":0,"reconnects":2,"aoiRadius":12,"aoiEntities":11,"aoiSnapshotBytes":502,"aoiEntered":49,"aoiLeft":10,"aoiDeltaSkipped":0}
+
+--- simulator output ---
+[TWO] ===== 두 클라이언트 동시접속 E2E =====
+[TWO] endpoint=wss://game-production-fce22038.up.railway.app/ws transport=websocket channel=0
+[TWO] A=e2etwoa/e2etwochA B=e2etwob/e2etwochB startedAt=2026-12-09 08:01:17 +09:00
+[A] CONNECT wss://game-production-fce22038.up.railway.app/ws
+[TWO] A LOGIN ok account=e2etwoa token=b7c4d39f… chars=1 created=False
+[A] CHARACTER exists name=e2etwochA id=5 level=1
+[A] ENTITY_ENTER ids=[131,107,110,121,123]
+[TWO] A ENTER_WORLD entity=131 character=5 map=1 ch=0 pos=134,128 hp=85/120
+[B] CONNECT wss://game-production-fce22038.up.railway.app/ws
+[TWO] B LOGIN ok account=e2etwob token=ba876136… chars=1 created=False
+[B] CHARACTER exists name=e2etwochB id=6 level=1
+[B] ENTITY_ENTER ids=[132,117,107,110,121,123,131,115,106]
+[TWO] B ENTER_WORLD entity=132 character=6 map=1 ch=0 pos=128,128 hp=110/120
+[TWO][CHECK 1] PASS A·B 로그인→캐릭터→월드 진입 :: A entity=131 pos=134,128 snapshots=2; B entity=132 pos=128,128 snapshots=1; online(ch) A=1 B=2
+[A] ENTITY_ENTER ids=[117]
+[A] ENTITY_ENTER ids=[132]
+[B] ENTITY_ENTER ids=[118]
+[TWO][CHECK 2] PASS A 화면에 B, B 화면에 A (entityId·좌표) :: A sees B: id=132 kind=0 name=e2etwochB pos=128,128 hp=111/120; B sees A: id=131 kind=0 name=e2etwochA pos=134,128 hp=58/120; approach=none; A엔티티수=7 B엔티티수=10 A_snapshotBytes=337 B_snapshotBytes=459
+[A] ENTITY_ENTER ids=[113]
+[TWO] A move 134,128 → 137,128 accepted in 96ms, B sees in 96ms (A_snapshotBytes=380)
+[TWO][CHECK 3] PASS A 이동 → B 스냅샷에서 A 좌표 변경 :: A 134,128→137,128; A 자기 스냅샷 반영 96ms; B 스냅샷 반영 96ms (보낸 뒤 총 97ms, 스냅샷 10Hz 기준 예상 100~200ms); B가 본 A pos=id=131 pos=137,128 hp=58; B_snapshotBytes=459; 시도=1회
+[TWO] A ATTACK 들늑대#107 dist=3 baselineHp(B)=19 A_hp=58
+[A] ENTITY_LEAVE ids=[113]
+[TWO][CHECK 4] PASS A 공격 → B 화면에서 몬스터 HP 감소 :: monster=들늑대#107 at 134,128; A 공격 dmg=18 crit=False hp 19→1 killed=False (A CombatEvent 96ms); B 스냅샷 HP 19→1 감지 191ms; B_snapshotBytes=459
+[TWO] A CHAT(channel) "TWO-CHAT-080119-A2B"
+[B] CHAT(채널) e2etwochA: TWO-CHAT-080119-A2B
+[B] ENTITY_ENTER ids=[113]
+[TWO][CHECK 5] PASS A 채팅 → B 수신 :: B 수신 e2etwochA(scope=1):"TWO-CHAT-080119-A2B" 96ms; from==A(e2etwochA)=True; A가 받은 자기 채널 채팅=0건
+[A] CHAT(채널) e2etwochA: TWO-CHAT-080119-A2B
+[TWO] reconnect 준비: A 128,128 → 136,128 (B 137,128, 거리=9)
+[B] ENTITY_LEAVE ids=[115,106,118,113]
+[TWO] B move 128,128 → 136,128
+[TWO] disconnect #1: A(137,128) hp=61 ~ B(136,128) 거리=1, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[132]
+[TWO] disconnect #1: #1: 거리=1 사라짐=194ms A안정=True(A 137,128 hp=61) EntityLeave=+201ms
+[TWO][CHECK 6] PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave) :: 시도 1회: #1: 거리=1 사라짐=194ms A안정=True(A 137,128 hp=61) EntityLeave=+201ms; 최종 A엔티티수=6 A_snapshotBytes=301
+[B] CONNECT wss://game-production-fce22038.up.railway.app/ws
+[TWO] B RESUME login ok=True message=세션을 이어갑니다. 캐릭터를 다시 진입해 주세요 needsEnterWorld=True token=ba876136…
+[B] ENTITY_ENTER ids=[133]
+[B] ENTITY_LEAVE ids=[132]
+[A] ENTITY_ENTER ids=[133]
+[TWO][CHECK 7] PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시 :: resume login=True (세션을 이어갑니다. 캐릭터를 다시 진입해 주세요); 세션 응답(ping)=True; 경로=캐릭터 재진입; enter pos=136,128 끊기 전 136,128 일치=True; B 새 연결 스냅샷=136,128 수신=True; entityId 132→133 (변경=True); 재접속 뒤 B 사망=0회 (현재 pos=136,128 hp=114); A 즉시 시야에 B=False (재배치 A(136,128)~B(137,128) 거리=1); A 재가시=0ms; A가 본 B=id=133 pos=136,128 hp=114; A pos=137,128
+[TWO] A: snapshots=30 bytes=9484 errors=0 deaths=0
+[TWO] B: snapshots=16 bytes=6454 errors=0 deaths=0 connects=2
+[TWO] ----- 결과 요약 -----
+[TWO] 1 PASS A·B 로그인→캐릭터→월드 진입
+[TWO] 2 PASS A 화면에 B, B 화면에 A (entityId·좌표)
+[TWO] 3 PASS A 이동 → B 스냅샷에서 A 좌표 변경
+[TWO] 4 PASS A 공격 → B 화면에서 몬스터 HP 감소
+[TWO] 5 PASS A 채팅 → B 수신
+[TWO] 6 PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave)
+[TWO] 7 PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시
+[TWO] RESULT pass=7/7 at 2026-12-09 08:01:21 +09:00
+
+---
+sim exit=0
+--- server /health (after) ---
+{"status":"ok","server":"RedmoonM","version":"0.2.0","uptimeSeconds":2885,"connections":0,"onlinePlayers":0,"tps":20,"tickMs":0.05008,"tickCount":57711,"mode":"tcp+websocket","tcpPort":5555,"loginPort":5554,"loginTickets":0,"phase":"Online","snapshotsSent":122,"packetErrors":0,"reconnects":3,"aoiRadius":12,"aoiEntities":7,"aoiSnapshotBytes":337,"aoiEntered":70,"aoiLeft":17,"aoiDeltaSkipped":0}
+finishedAt: 2026-12-09 08:01:21 +0900

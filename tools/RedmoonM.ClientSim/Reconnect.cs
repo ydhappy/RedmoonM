@@ -156,7 +156,7 @@ internal sealed partial class SimClient
         for (var cycle = 1; cycle <= cycles; cycle++)
         {
             var transport = _options.WebSocket
-                ? (ISimConnection)new WebSocketSimConnection(_options.Host, _options.WsPort)
+                ? (ISimConnection)new WebSocketSimConnection(_options.Host, _options.WsPort, _options.Url)
                 : new TcpSimConnection(_options.Host, _options.Port);
             var stream = new FrameStream(transport);
 

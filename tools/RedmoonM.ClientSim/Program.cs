@@ -22,9 +22,13 @@ internal sealed class SimOptions
     public int Seconds { get; private set; } = 10;
     public bool WebSocket { get; private set; }
     public int Channel { get; private set; }
+    public int ResumeDelayMs { get; private set; } = 250;
     public string Password { get; private set; } = "sim-password";
     public string AccountPrefix { get; private set; } = "sim";
     public bool Quiet { get; private set; }
+
+    /// <summary>Full WebSocket URL (ws:// or wss://), e.g. wss://host/ws. Overrides ws-port.</summary>
+    public string? Url { get; private set; }
 
     public static SimOptions Parse(string[] args)
     {
@@ -53,8 +57,13 @@ internal sealed class SimOptions
                 case "--clients": options.Clients = Math.Max(1, int.Parse(Next())); break;
                 case "--seconds": options.Seconds = Math.Max(1, int.Parse(Next())); break;
                 case "--channel": options.Channel = int.Parse(Next()); break;
+                case "--resume-delay-ms": options.ResumeDelayMs = Math.Max(0, int.Parse(Next())); break;
                 case "--password": options.Password = Next(); break;
                 case "--prefix": options.AccountPrefix = Next(); break;
+                case "--url":
+                    options.Url = Next();
+                    options.WebSocket = options.Url.StartsWith("ws", StringComparison.OrdinalIgnoreCase);
+                    break;
                 case "--ws": case "--websocket": options.WebSocket = true; break;
                 case "--quiet": options.Quiet = true; break;
                 case "--help": case "-h":
@@ -82,9 +91,11 @@ internal sealed class SimOptions
         Seconds = Seconds,
         WebSocket = WebSocket,
         Channel = Channel,
+        ResumeDelayMs = ResumeDelayMs,
         Password = Password,
         AccountPrefix = AccountPrefix,
         Quiet = Quiet,
+        Url = Url,
         Scenario = Scenario,
         UseLoginServer = UseLoginServer,
         GmCommands = new List<string>(GmCommands),
@@ -110,7 +121,9 @@ internal sealed class SimOptions
               --clients <수>      동시 접속 수 (기본 1)
               --seconds <초>      유지 시간 (기본 10)
               --ws                WebSocket(/ws) 경로로 접속
+              --url <URL>         WebSocket 전체 주소(ws:// 또는 wss://, 예: wss://host/ws)
               --channel <번호>    진입 채널 (기본 0)
+              --resume-delay-ms <ms> two 시나리오에서 소켓 종료 후 재접속까지 대기 (기본 250, 0이면 즉시 재접속)
               --prefix <문자열>   계정 접두사 (기본 sim → sim01, sim02 ...)
               --password <문자열> 계정 비밀번호 (기본 sim-password)
               --quiet             클라이언트별 상세 로그를 줄임
@@ -213,9 +226,9 @@ internal sealed class WebSocketSimConnection : ISimConnection
     private readonly ClientWebSocket _socket = new();
     private readonly FrameDecoder _decoder = new();
 
-    public WebSocketSimConnection(string host, int port)
+    public WebSocketSimConnection(string host, int port, string? url = null)
     {
-        _uri = $"ws://{host}:{port}/ws";
+        _uri = string.IsNullOrWhiteSpace(url) ? $"ws://{host}:{port}/ws" : url;
     }
 
     public string Endpoint => _uri;
@@ -335,7 +348,7 @@ internal sealed partial class SimClient
         }
 
         _connection = _options.WebSocket
-            ? new WebSocketSimConnection(_options.Host, _options.WsPort)
+            ? new WebSocketSimConnection(_options.Host, _options.WsPort, _options.Url)
             : new TcpSimConnection(_options.Host, _options.Port);
 
         await _connection.ConnectAsync(ct);
@@ -750,6 +763,14 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         var options = SimOptions.Parse(args);
+        if (options.Scenario == "two")
+        {
+            // 두 클라이언트 동시접속 E2E(개발표준 v1.1 §13) — A·B를 순서대로 조율해야 하므로
+            // 일반 부하 루프 대신 전용 러너를 쓴다.
+            using var twoCts = new CancellationTokenSource(TimeSpan.FromSeconds(options.Seconds + 120));
+            return await TwoClientScenario.RunAsync(options, twoCts.Token);
+        }
+
         if (options.Scenario == "full" && options.Clients < 2)
         {
             options = options.WithClients(2);

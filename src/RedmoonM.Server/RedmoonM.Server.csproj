@@ -6,4 +6,7 @@
     <ProjectReference Include="..\RedmoonM.Protocol\RedmoonM.Protocol.csproj" />
     <ProjectReference Include="..\RedmoonM.Persistence\RedmoonM.Persistence.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="RedmoonM.Tests" />
+  </ItemGroup>
 </Project>

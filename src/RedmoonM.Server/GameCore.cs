@@ -7,7 +7,14 @@ using RedmoonM.Persistence;
 using RedmoonM.Persistence.Entities;
 using RedmoonM.Protocol;
 using RedmoonM.Protocol.Messages;
+using RedmoonM.Server.Auth;
+using RedmoonM.Server.Buffs;
+using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.Combat;
+using RedmoonM.Server.Economy;
+using RedmoonM.Server.Gm;
+using RedmoonM.Server.Social;
+using RedmoonM.Server.Stats;
 using RedmoonM.Server.World;
 
 namespace RedmoonM.Server;
@@ -18,6 +25,7 @@ public sealed record ServerStatus(
     string ServerName,
     string Version,
     int Port,
+    int LoginPort,
     string BindAddress,
     int TickRate,
     int Connections,
@@ -36,8 +44,9 @@ public sealed record ServerStatus(
 /// <summary>
 /// The game core shared by the TCP and WebSocket listeners. It owns sessions, the world, combat,
 /// chat and persistence. Networking lives in the host; persistence goes through EF Core.
+/// Feature areas are split across partial files (Inventory, Skills, Social, Economy, Progress, Gm).
 /// </summary>
-public sealed class GameCore
+public sealed partial class GameCore
 {
     private static readonly Regex CharacterNamePattern = new("^[가-힣a-zA-Z0-9]{2,12}$", RegexOptions.Compiled);
 
@@ -46,28 +55,36 @@ public sealed class GameCore
     private readonly IRandom _random;
     private readonly ILogger<GameCore>? _logger;
     private readonly IReadOnlyList<MonsterTemplate> _templates;
+    private readonly LoginTicketStore _tickets;
 
     private readonly ConcurrentDictionary<string, GameSession> _byToken = new(StringComparer.Ordinal);
     private readonly ConcurrentDictionary<long, GameSession> _byAccount = new();
 
+    /// <summary>Character id → session, used to deliver party/guild/whisper traffic.</summary>
+    private readonly ConcurrentDictionary<long, GameSession> _byCharacter = new();
+
     private readonly object _worldGate = new();
     private readonly DateTimeOffset _startedAt = DateTimeOffset.UtcNow;
+    private readonly DateTime _bootedAtUtc = DateTime.UtcNow;
 
     private long _lastPersistMs;
     private int _tickCounter;
+    private volatile ServerPhase _phase = ServerPhase.Online;
 
     public GameCore(
         DbContextOptions<GameDbContext> dbOptions,
         ServerOptions options,
         IRandom? random = null,
         ILogger<GameCore>? logger = null,
-        IEnumerable<MonsterTemplate>? templates = null)
+        IEnumerable<MonsterTemplate>? templates = null,
+        LoginTicketStore? tickets = null)
     {
         _dbOptions = dbOptions;
         _options = options;
         _random = random ?? SharedRandom.Instance;
         _logger = logger;
         _templates = templates?.ToList() ?? MonsterTemplate.Default.ToList();
+        _tickets = tickets ?? new LoginTicketStore();
         World = new GameWorld(MapDefinition.Default, _templates, _random);
         Metrics = new ServerMetrics();
     }
@@ -77,6 +94,37 @@ public sealed class GameCore
     public ServerMetrics Metrics { get; }
 
     public ServerOptions Options => _options;
+
+    public LoginTicketStore Tickets => _tickets;
+
+    /// <summary>ONLINE → DRAINING (no new logins) → MAINTENANCE (existing sessions closed).</summary>
+    public ServerPhase Phase => _phase;
+
+    public bool LoginAllowed => _phase == ServerPhase.Online;
+
+    /// <summary>Switches the server phase and tells everyone. Audited by the caller when it is a command.</summary>
+    public async Task SetPhaseAsync(ServerPhase phase, string actor, CancellationToken ct = default)
+    {
+        var previous = _phase;
+        _phase = phase;
+
+        var text = phase switch
+        {
+            ServerPhase.Draining => "서버 점검 준비: 신규 접속이 제한됩니다",
+            ServerPhase.Maintenance => "서버 점검이 시작되었습니다",
+            _ => "서버가 다시 열렸습니다",
+        };
+
+        if (phase == ServerPhase.Online)
+        {
+            _logger?.LogInformation("server phase {Previous} -> {Phase} by {Actor}", previous, phase, actor);
+            return;
+        }
+
+        BroadcastSystemMessage(text);
+        _logger?.LogInformation("server phase {Previous} -> {Phase} by {Actor}", previous, phase, actor);
+        await Task.CompletedTask;
+    }
 
     public int OnlinePlayers
     {
@@ -97,27 +145,37 @@ public sealed class GameCore
     public GameSession? FindSessionByAccount(long accountId) =>
         _byAccount.TryGetValue(accountId, out var session) ? session : null;
 
+    /// <summary>
+    /// Binds a session to the ClientLink that just authenticated it. A resume closes the previous
+    /// link instead of leaving two sockets attached to one session.
+    /// </summary>
+    public void BindLink(GameSession session, Guid linkId, ISessionTransport transport, Action? cleanupPrevious)
+    {
+        session.BindLink(linkId, transport, cleanupPrevious);
+        _byAccount[session.AccountId] = session;
+        if (session.Player is not null)
+        {
+            _byCharacter[session.Player.CharacterId] = session;
+        }
+    }
+
+    public GameSession? FindSessionByCharacter(long characterId) =>
+        _byCharacter.TryGetValue(characterId, out var session) ? session : null;
+
+    public GameSession? FindSessionByName(string name) =>
+        _byCharacter.Values.FirstOrDefault(s =>
+            s.InWorld && string.Equals(s.Player!.Name, name, StringComparison.Ordinal));
+
     // ---------------------------------------------------------------- login / characters
 
     public async Task<LoginResult> LoginAsync(LoginRequest request, ISessionTransport transport, CancellationToken ct = default)
     {
         var accountName = (request.Account ?? string.Empty).Trim();
         var password = request.Password ?? string.Empty;
-        var now = DateTime.UtcNow;
-
-        if (!string.IsNullOrWhiteSpace(request.ResumeToken) && _byToken.TryGetValue(request.ResumeToken, out var resumed))
+        var resumed = TryResume(request.ResumeToken, transport);
+        if (resumed is not null)
         {
-            var age = now - resumed.LastSeen.UtcDateTime;
-            if (age <= TimeSpan.FromSeconds(_options.ReconnectGraceSeconds))
-            {
-                resumed.Reattach(transport);
-                Metrics.Login();
-                _logger?.LogInformation("session resumed account={Account}", resumed.AccountName);
-                return new LoginResult(true, ErrorCode.None, "세션을 이어갑니다", resumed.Token, resumed.AccountName,
-                    resumed.Player is null ? 0 : 1, false);
-            }
-
-            RemoveSession(resumed);
+            return resumed;
         }
 
         if (accountName.Length < 3 || password.Length < 4)
@@ -142,7 +200,7 @@ public sealed class GameCore
             {
                 Username = accountName,
                 PasswordHash = PasswordHasher.Hash(password),
-                CreatedAtUtc = now,
+                CreatedAtUtc = DateTime.UtcNow,
             };
             db.Accounts.Add(account);
             await db.SaveChangesAsync(ct);
@@ -154,12 +212,110 @@ public sealed class GameCore
             return Fail(ErrorCode.InvalidCredentials, ErrorCodeText.Describe(ErrorCode.InvalidCredentials));
         }
 
+        var result = await CompleteLoginAsync(db, account, transport, created, "password", ct);
+        return result;
+    }
+
+    /// <summary>Game login with a one-time ticket from the login server (no password on this socket).</summary>
+    public async Task<LoginResult> LoginWithTicketAsync(TicketLoginRequest request, ISessionTransport transport, CancellationToken ct = default)
+    {
+        var resumed = TryResume(request.ResumeToken, transport);
+        if (resumed is not null)
+        {
+            return resumed;
+        }
+
+        var ticket = _tickets.RedeemTicket(request.Ticket);
+        if (ticket is null)
+        {
+            Metrics.Error();
+            return Fail(ErrorCode.TicketInvalid, ErrorCodeText.Describe(ErrorCode.TicketInvalid));
+        }
+
+        if (ticket.IsExpired)
+        {
+            Metrics.Error();
+            return Fail(ErrorCode.TicketExpired, ErrorCodeText.Describe(ErrorCode.TicketExpired));
+        }
+
+        await using var db = new GameDbContext(_dbOptions);
+        var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == ticket.AccountId, ct);
+        if (account is null)
+        {
+            Metrics.Error();
+            return Fail(ErrorCode.AccountNotFound, ErrorCodeText.Describe(ErrorCode.AccountNotFound));
+        }
+
+        return await CompleteLoginAsync(db, account, transport, false, "ticket", ct);
+    }
+
+    private LoginResult? TryResume(string? resumeToken, ISessionTransport transport)
+    {
+        if (string.IsNullOrWhiteSpace(resumeToken) || !_byToken.TryGetValue(resumeToken, out var resumed))
+        {
+            return null;
+        }
+
+        var age = DateTime.UtcNow - resumed.LastSeen.UtcDateTime;
+        if (age > TimeSpan.FromSeconds(_options.ReconnectGraceSeconds))
+        {
+            RemoveSession(resumed);
+            return null;
+        }
+
+        resumed.Reattach(transport);
+
+        // A resumed session must be visible to the tick loop again: OnTransportClosed removed it
+        // from the account index, and without this the player never receives a snapshot.
+        _byAccount[resumed.AccountId] = resumed;
+        if (resumed.Player is not null)
+        {
+            _byCharacter[resumed.Player.CharacterId] = resumed;
+        }
+
+        resumed.NeedsReenterWorld = !resumed.InWorld && resumed.Player is not null;
+        Metrics.Login();
+        Metrics.Reconnect();
+        _logger?.LogInformation("session resumed account={Account} inWorld={InWorld}", resumed.AccountName, resumed.InWorld);
+        return new LoginResult(true, ErrorCode.None,
+            resumed.InWorld ? "세션을 이어갑니다" : "세션을 이어갑니다. 캐릭터를 다시 진입해 주세요",
+            resumed.Token, resumed.AccountName, resumed.Player is null ? 0 : 1, false);
+    }
+
+
+
+    private async Task<LoginResult> CompleteLoginAsync(GameDbContext db, Account account, ISessionTransport transport, bool created, string via, CancellationToken ct)
+    {
+        if (!LoginAllowed)
+        {
+            Metrics.Error();
+            return Fail(ErrorCode.Maintenance, ErrorCodeText.Describe(ErrorCode.Maintenance));
+        }
+
+        // A temporary ban lifts by itself once its window passed.
+        if (account.IsBanned && account.BanUntilUtc is not null && account.BanUntilUtc <= DateTime.UtcNow)
+        {
+            account.IsBanned = false;
+            account.BanReason = string.Empty;
+            account.BanUntilUtc = null;
+            await db.SaveChangesAsync(ct);
+        }
+
+        // Development bootstrap: configured account names become ADMIN so // commands can be tested.
+        if (account.GmLevel < AccessLevels.Admin &&
+            _options.GmAccountNames.Any(n => string.Equals(n, account.Username, StringComparison.OrdinalIgnoreCase)))
+        {
+            account.GmLevel = AccessLevels.Admin;
+            await db.SaveChangesAsync(ct);
+        }
+
         if (account.IsBanned)
         {
             Metrics.Error();
             var reason = string.IsNullOrWhiteSpace(account.BanReason) ? string.Empty : $" ({account.BanReason})";
+            var until = account.BanUntilUtc is null ? string.Empty : $" · 해제 {account.BanUntilUtc:yyyy-MM-dd HH:mm} UTC";
             return new LoginResult(false, ErrorCode.AccountBanned,
-                ErrorCodeText.Describe(ErrorCode.AccountBanned) + reason, string.Empty, account.Username, 0, false);
+                ErrorCodeText.Describe(ErrorCode.AccountBanned) + reason + until, string.Empty, account.Username, 0, false);
         }
 
         if (_byToken.Count >= _options.MaxConnections)
@@ -168,11 +324,15 @@ public sealed class GameCore
             return Fail(ErrorCode.ServerFull, ErrorCodeText.Describe(ErrorCode.ServerFull));
         }
 
+        // Duplicate login policy: the new session wins and the old one is closed with a notice.
         if (_byAccount.TryGetValue(account.Id, out var previous) && !previous.IsClosed)
         {
+            Send(previous, Opcode.ErrorResult,
+                new ErrorResult(ErrorCode.DuplicateLogin, "다른 곳에서 접속하여 종료됩니다", Opcode.None).Encode());
             previous.Transport.Close("다른 곳에서 접속했습니다");
             LeaveWorld(previous);
             RemoveSession(previous);
+            _logger?.LogInformation("duplicate login closed previous session account={Account}", account.Username);
         }
 
         var session = new GameSession
@@ -180,17 +340,19 @@ public sealed class GameCore
             AccountId = account.Id,
             AccountName = account.Username,
             Transport = transport,
+            GmLevel = account.GmLevel,
         };
 
         _byToken[session.Token] = session;
         _byAccount[account.Id] = session;
 
-        account.LastLoginAtUtc = now;
+        account.LastLoginAtUtc = DateTime.UtcNow;
         await db.SaveChangesAsync(ct);
 
-        var characterCount = await db.Characters.CountAsync(c => c.AccountId == account.Id, ct);
+        var characterCount = await db.Characters.CountAsync(c => c.AccountId == account.Id && c.DeletedAtUtc == null, ct);
         Metrics.Login();
-        _logger?.LogInformation("login account={Account} remote={Remote} created={Created}", account.Username, transport.RemoteEndPoint, created);
+        _logger?.LogInformation("login account={Account} via={Via} remote={Remote} created={Created}",
+            account.Username, via, transport.RemoteEndPoint, created);
 
         return new LoginResult(true, ErrorCode.None, created ? "계정을 만들고 로그인했습니다" : "로그인 성공",
             session.Token, account.Username, characterCount, created);
@@ -200,12 +362,14 @@ public sealed class GameCore
     {
         await using var db = new GameDbContext(_dbOptions);
         var characters = await db.Characters
-            .Where(c => c.AccountId == session.AccountId)
+            .Where(c => c.AccountId == session.AccountId && c.DeletedAtUtc == null)
             .OrderBy(c => c.Id)
             .Select(c => new CharacterSummary(c.Id, c.Name, c.Class, c.Level, c.Exp, c.Hp, c.MaxHp, c.Gold, c.MapId, c.Guild))
             .ToListAsync(ct);
 
-        return new CharacterListResponse(characters, "캐릭터 목록", ErrorCode.None);
+        var pending = await db.Characters.CountAsync(c => c.AccountId == session.AccountId && c.DeletedAtUtc != null, ct);
+        var notice = pending > 0 ? $"캐릭터 목록 (삭제 대기 {pending}명)" : "캐릭터 목록";
+        return new CharacterListResponse(characters, notice, ErrorCode.None);
     }
 
     public async Task<CharacterListResponse> CreateCharacterAsync(GameSession session, CreateCharacterRequest request, CancellationToken ct = default)
@@ -225,7 +389,14 @@ public sealed class GameCore
                 "이름은 한글·영문·숫자 2~12자만 사용할 수 있습니다", ErrorCode.InvalidCharacterName);
         }
 
-        if (request.Class > 2)
+        if (CharacterNameRules.ContainsBannedWord(name))
+        {
+            Metrics.Error();
+            return new CharacterListResponse(Array.Empty<CharacterSummary>(),
+                "사용할 수 없는 단어가 포함되어 있습니다", ErrorCode.InvalidCharacterName);
+        }
+
+        if (!ClassCatalog.IsValid(request.Class))
         {
             Metrics.Error();
             return new CharacterListResponse(Array.Empty<CharacterSummary>(), "직업 값이 올바르지 않습니다", ErrorCode.BadRequest);
@@ -257,27 +428,96 @@ public sealed class GameCore
             MaxHp = _options.StartingHp,
             Mp = _options.StartingMp,
             MaxMp = _options.StartingMp,
-            Gold = 0,
+            Gold = _options.StartingGold,
             MapId = MapDefinition.Default.Id,
             Channel = 0,
             X = MapDefinition.Default.Width / 2,
             Y = MapDefinition.Default.Height / 2,
             CreatedAtUtc = DateTime.UtcNow,
+            Str = StatFormulas.BaseStat,
+            Spr = StatFormulas.BaseStat,
+            Dex = StatFormulas.BaseStat,
+            Pow = StatFormulas.BaseStat,
+            StatPoints = 0,
         };
 
         db.Characters.Add(character);
         await db.SaveChangesAsync(ct);
-        _logger?.LogInformation("character created account={Account} name={Name}", session.AccountName, name);
+
+        // Starting kit: a weapon the class can actually wear (design value).
+        await GrantStartingKitAsync(db, character, ct);
+
+        _logger?.LogInformation("character created account={Account} name={Name} class={Class}",
+            session.AccountName, name, request.Class);
 
         var list = await ListCharactersAsync(session, ct);
         return list with { Notice = "캐릭터를 만들었습니다" };
     }
 
+    private async Task GrantStartingKitAsync(GameDbContext db, Character character, CancellationToken ct)
+    {
+        var classDef = ClassCatalog.ById(character.Class);
+        var weapon = ItemCatalog.All.FirstOrDefault(i =>
+            i.Kind == ItemKinds.Weapon && i.RequiredLevel <= 1 && i.UsableBy(classDef.ClassId));
+        var armor = ItemCatalog.Find("ar_chest_01");
+
+        foreach (var definition in new[] { weapon, armor })
+        {
+            if (definition is null)
+            {
+                continue;
+            }
+
+            var item = await db.Items.FirstOrDefaultAsync(i => i.Code == definition.Code, ct);
+            if (item is null)
+            {
+                continue;
+            }
+
+            db.Inventory.Add(new InventoryEntry
+            {
+                CharacterId = character.Id,
+                ItemId = item.Id,
+                Quantity = 1,
+                AcquiredAtUtc = DateTime.UtcNow,
+            });
+        }
+
+        var ration = await db.Items.FirstOrDefaultAsync(i => i.Code == "field_ration", ct);
+        if (ration is not null)
+        {
+            db.Inventory.Add(new InventoryEntry
+            {
+                CharacterId = character.Id,
+                ItemId = ration.Id,
+                Quantity = 5,
+                AcquiredAtUtc = DateTime.UtcNow,
+            });
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<EnterWorldResult> EnterWorldAsync(GameSession session, EnterWorldRequest request, CancellationToken ct = default)
     {
-        if (session.InWorld)
+        var nowMs = ServerMetrics.NowMs();
+
+        // A client that re-enters while it is still in the world (resume replay, duplicate packet)
+        // gets a normal re-entry plus an immediate snapshot instead of E15 AlreadyInWorld.
+        if (session.InWorld && session.Player is not null && session.Entity is not null
+            && session.Player.CharacterId == request.CharacterId)
         {
-            return EnterFail(ErrorCode.AlreadyInWorld, ErrorCodeText.Describe(ErrorCode.AlreadyInWorld));
+            _byAccount[session.AccountId] = session;
+            _byCharacter[session.Player.CharacterId] = session;
+            session.NeedsReenterWorld = false;
+            SendSnapshot(session, nowMs);
+            _logger?.LogInformation("enter world re-entry account={Account} character={Character}",
+                session.AccountName, session.Player.Name);
+            return new EnterWorldResult(true, ErrorCode.None, "이미 월드에 있습니다", session.Entity.Id,
+                session.Player.CharacterId, session.Player.Name, session.Player.Class, session.Player.Level,
+                session.Player.Exp, session.Entity.Hp, session.Player.MaxHp, session.Player.Mp,
+                session.Player.MaxMp, session.Player.Gold, session.Player.MapId, session.Player.Channel,
+                session.Entity.X, session.Entity.Y);
         }
 
         await using var db = new GameDbContext(_dbOptions);
@@ -288,6 +528,12 @@ public sealed class GameCore
             return EnterFail(ErrorCode.CharacterNotFound, ErrorCodeText.Describe(ErrorCode.CharacterNotFound));
         }
 
+        if (character.DeletedAtUtc is not null)
+        {
+            Metrics.Error();
+            return EnterFail(ErrorCode.CharacterDeleted, "삭제 대기 중인 캐릭터입니다. 복구 후 접속하세요");
+        }
+
         var account = await db.Accounts.FirstAsync(a => a.Id == session.AccountId, ct);
         if (account.IsBanned)
         {
@@ -296,6 +542,11 @@ public sealed class GameCore
         }
 
         var channel = Math.Clamp(request.Channel, 0, 4);
+
+        // Resume path: the session still holds the live character state; it wins over the last
+        // database snapshot so the player reappears exactly where they dropped.
+        var previous = session.Player is not null && session.Player.CharacterId == character.Id ? session.Player : null;
+
         var player = new PlayerState
         {
             CharacterId = character.Id,
@@ -303,43 +554,105 @@ public sealed class GameCore
             Class = character.Class,
             Level = character.Level,
             Exp = character.Exp,
-            Hp = Math.Clamp(character.Hp, 1, character.MaxHp),
+            Hp = Math.Clamp(previous?.Hp ?? character.Hp, 1, character.MaxHp),
             MaxHp = character.MaxHp,
-            Mp = Math.Clamp(character.Mp, 0, character.MaxMp),
+            Mp = Math.Clamp(previous?.Mp ?? character.Mp, 0, character.MaxMp),
             MaxMp = character.MaxMp,
             Gold = character.Gold,
             MapId = character.MapId,
             Channel = channel,
-            X = character.X,
-            Y = character.Y,
+            X = previous?.X ?? character.X,
+            Y = previous?.Y ?? character.Y,
+            Str = character.Str,
+            Spr = character.Spr,
+            Dex = character.Dex,
+            Pow = character.Pow,
+            StatPoints = character.StatPoints,
+            Honor = character.Honor,
+            PvpKills = character.PvpKills,
+            PvpDeaths = character.PvpDeaths,
         };
+
+        // Session-scoped state loads fresh on every world entry.
+        session.GmLevel = account.GmLevel;
+        session.Cooldowns.Clear();
+        session.Effects.Clear();
+        session.EffectAttackDelta = 0;
+        session.EffectDefenseDelta = 0;
+        session.Dead = false;
+        session.RespawnAtMs = 0;
+        session.LearnedSkills.Clear();
+        foreach (var skill in await db.CharacterSkills.Where(s => s.CharacterId == character.Id).ToListAsync(ct))
+        {
+            session.LearnedSkills.Add(skill.SkillId);
+        }
+
+        session.BlockedNames.Clear();
+        foreach (var block in await db.Blocks.Where(b => b.CharacterId == character.Id).ToListAsync(ct))
+        {
+            session.BlockedNames.Add(block.BlockedName);
+        }
+
+        var membership = await db.GuildMembers.FirstOrDefaultAsync(m => m.CharacterId == character.Id, ct);
+        if (membership is not null)
+        {
+            var guild = await db.Guilds.FirstOrDefaultAsync(g => g.Id == membership.GuildId, ct);
+            session.GuildId = membership.GuildId;
+            session.GuildRank = membership.Rank;
+            session.GuildName = guild?.Name ?? string.Empty;
+        }
+        else
+        {
+            session.GuildId = 0;
+            session.GuildRank = 0;
+            session.GuildName = string.Empty;
+        }
+
+        await RecomputeStatsAsync(db, session, player, ct);
 
         Entity entity;
         lock (_worldGate)
         {
-            if (!World.Entities.Any(e => e.CharacterId == player.CharacterId))
+            var existing = World.Entities.FirstOrDefault(e => e.CharacterId == player.CharacterId);
+            if (existing is null)
             {
                 entity = World.AddPlayer(player.Name, player.CharacterId, session.AccountId, session.Id,
                     player.X, player.Y, player.Hp, player.MaxHp, player.Mp, player.MaxMp, player.Level);
             }
             else
             {
-                entity = World.Entities.First(e => e.CharacterId == player.CharacterId);
+                entity = existing;
                 entity.Hp = player.Hp;
                 entity.X = player.X;
                 entity.Y = player.Y;
+                entity.IsDead = false;
             }
+
+            entity.Attack = player.AttackPhysical;
+            entity.Defense = player.Defense;
+            entity.Accuracy = player.Accuracy;
+            entity.Evasion = player.Evasion;
         }
 
         session.Player = player;
         session.Entity = entity;
+        _byCharacter[player.CharacterId] = session;
 
         character.LastSeenUtc = DateTime.UtcNow;
         character.Channel = channel;
         await db.SaveChangesAsync(ct);
 
-        _logger?.LogInformation("enter world account={Account} character={Character} channel={Channel}",
-            session.AccountName, player.Name, channel);
+        // Re-register in both indexes: a resume removed the account entry and the tick loop would
+        // otherwise never build a snapshot for this player again.
+        _byAccount[session.AccountId] = session;
+        _byCharacter[player.CharacterId] = session;
+        session.NeedsReenterWorld = false;
+
+        // First snapshot immediately (no waiting for the next snapshot tick).
+        SendSnapshot(session, nowMs);
+
+        _logger?.LogInformation("enter world account={Account} character={Character} channel={Channel} pos={X},{Y}",
+            session.AccountName, player.Name, channel, entity.X, entity.Y);
 
         return new EnterWorldResult(true, ErrorCode.None, "월드에 진입했습니다", entity.Id, player.CharacterId,
             player.Name, player.Class, player.Level, player.Exp, player.Hp, player.MaxHp,
@@ -364,6 +677,12 @@ public sealed class GameCore
 
         lock (_worldGate)
         {
+            if (session.Dead || !session.Entity.IsAlive)
+            {
+                SendError(session, ErrorCode.Dead, Opcode.Move);
+                return null;
+            }
+
             // Rejects teleports: at most 8 tiles per request.
             if (!World.TryMove(session.Entity, request.X, request.Y, 8, out _))
             {
@@ -372,118 +691,13 @@ public sealed class GameCore
         }
 
         session.LastSeen = DateTimeOffset.UtcNow;
+        session.Player!.X = session.Entity.X;
+        session.Player.Y = session.Entity.Y;
         return request;
     }
 
-    public async Task<CombatOutcome?> AttackAsync(GameSession session, AttackRequest request, CancellationToken ct = default)
-    {
-        if (!session.InWorld || session.Entity is null || session.Player is null)
-        {
-            SendError(session, ErrorCode.NotInWorld, Opcode.Attack);
-            return null;
-        }
-
-        if (!session.Limiter.TryAcquire("attack", _options.PacketsPerSecond, _options.PacketsPerSecond, ServerMetrics.NowMs()))
-        {
-            SendError(session, ErrorCode.RateLimited, Opcode.Attack);
-            return null;
-        }
-
-        CombatOutcome outcome;
-        MonsterTemplate? template = null;
-        long nowMs = ServerMetrics.NowMs();
-
-        lock (_worldGate)
-        {
-            var attacker = session.Entity;
-            var target = World.FindEntity(request.TargetEntityId);
-            if (target is null || !target.IsAlive)
-            {
-                SendError(session, ErrorCode.TargetNotFound, Opcode.Attack);
-                return null;
-            }
-
-            if (target.Id == attacker.Id)
-            {
-                SendError(session, ErrorCode.BadRequest, Opcode.Attack, "자신을 공격할 수 없습니다");
-                return null;
-            }
-
-            if (!CombatSystem.InRange(attacker, target))
-            {
-                SendError(session, ErrorCode.BadRequest, Opcode.Attack, "공격 사거리 밖입니다");
-                return null;
-            }
-
-            outcome = CombatSystem.ApplyAttack(attacker, target, _random);
-
-            if (outcome.Killed && target.Kind == EntityKind.Monster)
-            {
-                template = _templates.FirstOrDefault(t => t.TemplateId == target.TemplateId);
-                World.KillMonster(target, nowMs);
-                var extraGold = _random.Next(0, 5);
-                outcome = outcome with
-                {
-                    ExpGained = outcome.ExpGained + (template?.ExpReward ?? 0),
-                    GoldGained = outcome.GoldGained + (template?.GoldReward ?? 0) + extraGold,
-                    DropItemCode = template is not null && _random.NextDouble() < template.DropChance ? template.DropItemCode : null,
-                };
-
-                session.Player.Gold += outcome.GoldGained;
-                session.Player.Exp += outcome.ExpGained;
-                Progression.ApplyLevelUps(session.Player);
-                session.PendingEvents.Add(
-                    $"{target.Name} 처치 · +{outcome.ExpGained} EXP · +{outcome.GoldGained} 골드");
-
-                if (outcome.DropItemCode is not null)
-                {
-                    session.PendingEvents.Add($"전리품: {outcome.DropItemCode}");
-                }
-            }
-            else if (outcome.Critical)
-            {
-                session.PendingEvents.Add($"{target.Name} 치명타 {outcome.Damage} 피해");
-            }
-        }
-
-        if (outcome.Killed)
-        {
-            await PersistPlayerAsync(session, outcome.DropItemCode, ct);
-        }
-
-        return outcome;
-    }
-
-    public bool Chat(GameSession session, ChatRequest request)
-    {
-        if (!session.InWorld || session.Player is null)
-        {
-            SendError(session, ErrorCode.NotInWorld, Opcode.Chat);
-            return false;
-        }
-
-        if (!session.Limiter.TryAcquire("chat", _options.ChatPerSecond, _options.ChatPerSecond, ServerMetrics.NowMs()))
-        {
-            SendError(session, ErrorCode.RateLimited, Opcode.Chat);
-            return false;
-        }
-
-        var text = (request.Text ?? string.Empty).Trim();
-        if (text.Length == 0)
-        {
-            return false;
-        }
-
-        if (text.Length > 200)
-        {
-            text = text[..200];
-        }
-
-        var scope = request.Scope == ChatBroadcast.ScopeLocal ? ChatBroadcast.ScopeLocal : ChatBroadcast.ScopeChannel;
-        var broadcast = new ChatBroadcast(scope, session.Player.Name, text, ServerMetrics.NowMs());
-        BroadcastToChannel(session.Player.Channel, broadcast);
-        return true;
-    }
+    public bool Chat(GameSession session, ChatRequest request) =>
+        Chat(session, new ChatRequestEx(request.Text, request.Scope, string.Empty));
 
     public void Ping(GameSession session, PingRequest request)
     {
@@ -493,13 +707,16 @@ public sealed class GameCore
 
     // ---------------------------------------------------------------- tick
 
-    /// <summary>One simulation step: world update, regeneration, snapshots and periodic persistence.</summary>
+    /// <summary>One simulation step: world update, AI events, effects, regeneration, snapshots and persistence.</summary>
     public void Tick(long nowMs)
     {
         var started = Stopwatch.GetTimestamp();
         _tickCounter++;
 
         List<GameSession> snapshotTargets;
+        List<WorldEvent> worldEvents;
+        List<(GameSession Session, List<int> Expired)> expiredEffects = new();
+
         lock (_worldGate)
         {
             World.Tick(nowMs);
@@ -511,7 +728,9 @@ public sealed class GameCore
                     continue;
                 }
 
-                if (_tickCounter % _options.TickRate == 0)
+                TickEffects(session, nowMs, expiredEffects);
+
+                if (_tickCounter % _options.TickRate == 0 && session.Entity.IsAlive)
                 {
                     session.Entity.Hp = Math.Min(session.Player.MaxHp, session.Entity.Hp + 3);
                     session.Player.Hp = session.Entity.Hp;
@@ -520,8 +739,24 @@ public sealed class GameCore
                 }
             }
 
+            worldEvents = World.DrainEvents().ToList();
             snapshotTargets = _byAccount.Values.Where(s => s.InWorld).ToList();
         }
+
+        foreach (var evt in worldEvents)
+        {
+            ApplyWorldEvent(evt, nowMs);
+        }
+
+        foreach (var (session, expired) in expiredEffects)
+        {
+            if (expired.Count > 0)
+            {
+                SendEffects(session, nowMs);
+            }
+        }
+
+        AutoRespawnDeadPlayers(nowMs);
 
         if (_tickCounter % Math.Max(1, _options.SnapshotEveryTicks) == 0)
         {
@@ -578,6 +813,7 @@ public sealed class GameCore
     {
         var snapshot = BuildSnapshot(session, nowMs);
         Send(session, Opcode.WorldSnapshot, snapshot.Encode());
+        Metrics.SnapshotSent();
     }
 
     // ---------------------------------------------------------------- manager hooks
@@ -590,6 +826,8 @@ public sealed class GameCore
             return false;
         }
 
+        Send(session, Opcode.ErrorResult, new ErrorResult(ErrorCode.AccountBanned, reason, Opcode.None).Encode());
+        PersistBeforeLeaving(session);
         LeaveWorld(session);
         RemoveSession(session);
         session.Transport.Close(reason);
@@ -609,6 +847,7 @@ public sealed class GameCore
 
     public void Disconnect(GameSession session, string reason)
     {
+        PersistBeforeLeaving(session);
         LeaveWorld(session);
         RemoveSession(session);
         session.Transport.Close(reason);
@@ -618,13 +857,53 @@ public sealed class GameCore
     /// The socket went away. The world entry is released at once, but the reconnect token stays
     /// valid for <see cref="ServerOptions.ReconnectGraceSeconds"/> so a flaky mobile link can resume.
     /// </summary>
-    public void OnTransportClosed(GameSession session)
+    public void OnTransportClosed(GameSession session) => OnTransportClosed(session, null);
+
+    /// <summary>
+    /// The socket went away. A close notification from a link the session no longer owns is ignored,
+    /// so a stale connection cannot tear down the session its replacement just rebuilt.
+    /// </summary>
+    public void OnTransportClosed(GameSession session, ISessionTransport? transport)
     {
+        if (transport is not null && !ReferenceEquals(session.Transport, transport))
+        {
+            _logger?.LogDebug("ignoring close from stale link account={Account}", session.AccountName);
+            return;
+        }
+
+        // Persist position/HP/MP before the world entry disappears (defect: coordinates reset).
+        PersistBeforeLeaving(session);
         LeaveWorld(session);
         _byAccount.TryRemove(session.AccountId, out _);
         session.LastSeen = DateTimeOffset.UtcNow;
         session.Close();
         _logger?.LogInformation("transport closed account={Account}", session.AccountName);
+    }
+
+    /// <summary>Synchronously writes the live character row so a reconnect finds the same position.</summary>
+    private void PersistBeforeLeaving(GameSession session)
+    {
+        if (session.Player is null)
+        {
+            return;
+        }
+
+        try
+        {
+            using var db = new GameDbContext(_dbOptions);
+            var character = db.Characters.FirstOrDefault(c => c.Id == session.Player.CharacterId);
+            if (character is null)
+            {
+                return;
+            }
+
+            ApplySessionToRow(session, character);
+            db.SaveChanges();
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "persist on disconnect failed character={Character}", session.Player.Name);
+        }
     }
 
     private void PruneExpiredSessions(long nowMs)
@@ -637,6 +916,12 @@ public sealed class GameCore
                 RemoveSession(session);
             }
         }
+
+        if (_tickCounter % 100 == 0)
+        {
+            _tickets.Prune();
+            PruneInvites();
+        }
     }
 
     public ServerStatus GetStatus()
@@ -648,16 +933,22 @@ public sealed class GameCore
             .OrderBy(c => c.Channel)
             .ToList();
 
-        return new ServerStatus(_options.ServerName, _options.Version, _options.Port, _options.BindAddress,
-            _options.TickRate, Metrics.CurrentConnections, OnlinePlayers, Metrics.Tps, Metrics.LastTickMs,
-            Metrics.TickCount, Metrics.TotalConnections, Metrics.TotalLogins, Metrics.TotalErrors,
-            (long)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds, _startedAt, channels, Metrics.History());
+        return new ServerStatus(_options.ServerName, _options.Version, _options.Port, _options.LoginPort,
+            _options.BindAddress, _options.TickRate, Metrics.CurrentConnections, OnlinePlayers, Metrics.Tps,
+            Metrics.LastTickMs, Metrics.TickCount, Metrics.TotalConnections, Metrics.TotalLogins,
+            Metrics.TotalErrors, (long)(DateTimeOffset.UtcNow - _startedAt).TotalSeconds, _startedAt,
+            channels, Metrics.History());
     }
 
     // ---------------------------------------------------------------- helpers
 
     private void LeaveWorld(GameSession session)
     {
+        if (session.Player is not null && session.Entity is not null)
+        {
+            PersistBeforeLeaving(session);
+        }
+
         lock (_worldGate)
         {
             if (session.Entity is not null)
@@ -667,12 +958,24 @@ public sealed class GameCore
 
             session.Entity = null;
         }
+
+        if (session.Player is not null)
+        {
+            _byCharacter.TryRemove(session.Player.CharacterId, out _);
+            LeavePartyOnDisconnect(session);
+            CancelTradeOnDisconnect(session);
+        }
     }
 
     private void RemoveSession(GameSession session)
     {
         _byToken.TryRemove(session.Token, out _);
         _byAccount.TryRemove(session.AccountId, out _);
+        if (session.Player is not null)
+        {
+            _byCharacter.TryRemove(session.Player.CharacterId, out _);
+        }
+
         session.Close();
     }
 
@@ -689,7 +992,7 @@ public sealed class GameCore
         }
     }
 
-    private void Send(GameSession session, Opcode opcode, byte[] body)
+    internal void Send(GameSession session, Opcode opcode, byte[] body)
     {
         if (session.IsClosed)
         {
@@ -700,7 +1003,7 @@ public sealed class GameCore
         Metrics.FrameSent();
     }
 
-    private void SendError(GameSession session, ErrorCode code, Opcode related, string? message = null) =>
+    internal void SendError(GameSession session, ErrorCode code, Opcode related, string? message = null) =>
         Send(session, Opcode.ErrorResult, new ErrorResult(code, message ?? ErrorCodeText.Describe(code), related).Encode());
 
     private static LoginResult Fail(ErrorCode code, string message) =>
@@ -709,9 +1012,16 @@ public sealed class GameCore
     private static EnterWorldResult EnterFail(ErrorCode code, string message) =>
         new(false, code, message, 0, 0, string.Empty, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
-    private async Task PersistPlayerAsync(GameSession session, string? dropItemCode, CancellationToken ct)
+    /// <summary>Public wrapper used by the manager console (same code path as the game loop).</summary>
+    public StatUpdate BuildStatUpdatePublic(GameSession session) => BuildStatUpdate(session);
+
+    /// <summary>Public wrapper used by the manager console.</summary>
+    public Task SaveCharacterPublicAsync(GameSession session, CancellationToken ct = default) => SaveCharacterAsync(session, ct);
+
+    /// <summary>Rewrites the character row from the session state (called after any change).</summary>
+    internal async Task SaveCharacterAsync(GameSession session, CancellationToken ct = default)
     {
-        if (session.Player is null || session.Entity is null)
+        if (session.Player is null)
         {
             return;
         }
@@ -725,49 +1035,40 @@ public sealed class GameCore
                 return;
             }
 
-            character.Level = session.Player.Level;
-            character.Exp = session.Player.Exp;
-            character.Hp = session.Entity.Hp;
-            character.MaxHp = session.Player.MaxHp;
-            character.Mp = session.Player.Mp;
-            character.MaxMp = session.Player.MaxMp;
-            character.Gold = session.Player.Gold;
-            character.X = session.Entity.X;
-            character.Y = session.Entity.Y;
-            character.Channel = session.Player.Channel;
-            character.LastSeenUtc = DateTime.UtcNow;
-
-            if (!string.IsNullOrEmpty(dropItemCode))
-            {
-                var item = await db.Items.FirstOrDefaultAsync(i => i.Code == dropItemCode, ct);
-                if (item is not null)
-                {
-                    var stack = await db.Inventory.FirstOrDefaultAsync(
-                        i => i.CharacterId == character.Id && i.ItemId == item.Id, ct);
-                    if (stack is null)
-                    {
-                        db.Inventory.Add(new InventoryEntry
-                        {
-                            CharacterId = character.Id,
-                            ItemId = item.Id,
-                            Quantity = 1,
-                            AcquiredAtUtc = DateTime.UtcNow,
-                        });
-                    }
-                    else
-                    {
-                        stack.Quantity += 1;
-                    }
-                }
-            }
-
+            ApplySessionToRow(session, character);
             await db.SaveChangesAsync(ct);
         }
         catch (Exception ex)
         {
-            _logger?.LogWarning(ex, "persist player failed character={Character}", session.Player.Name);
+            _logger?.LogWarning(ex, "save character failed character={Character}", session.Player.Name);
             Metrics.Error();
         }
+    }
+
+    private static void ApplySessionToRow(GameSession session, Character character)
+    {
+        var player = session.Player!;
+        var entity = session.Entity;
+
+        character.Level = player.Level;
+        character.Exp = player.Exp;
+        character.Hp = entity?.Hp ?? player.Hp;
+        character.MaxHp = player.MaxHp;
+        character.Mp = player.Mp;
+        character.MaxMp = player.MaxMp;
+        character.Gold = player.Gold;
+        character.X = entity?.X ?? player.X;
+        character.Y = entity?.Y ?? player.Y;
+        character.Channel = player.Channel;
+        character.Str = player.Str;
+        character.Spr = player.Spr;
+        character.Dex = player.Dex;
+        character.Pow = player.Pow;
+        character.StatPoints = player.StatPoints;
+        character.Honor = player.Honor;
+        character.PvpKills = player.PvpKills;
+        character.PvpDeaths = player.PvpDeaths;
+        character.LastSeenUtc = DateTime.UtcNow;
     }
 
     /// <summary>Writes every in-world player back and picks up manager-side gold/level changes.</summary>
@@ -785,7 +1086,6 @@ public sealed class GameCore
             foreach (var session in sessions)
             {
                 var player = session.Player!;
-                var entity = session.Entity!;
                 var character = await db.Characters.FirstOrDefaultAsync(c => c.Id == player.CharacterId);
                 if (character is null)
                 {
@@ -803,17 +1103,7 @@ public sealed class GameCore
                     player.Level = character.Level;
                 }
 
-                character.Level = player.Level;
-                character.Exp = player.Exp;
-                character.Hp = entity.Hp;
-                character.MaxHp = player.MaxHp;
-                character.Mp = player.Mp;
-                character.MaxMp = player.MaxMp;
-                character.Gold = player.Gold;
-                character.X = entity.X;
-                character.Y = entity.Y;
-                character.Channel = player.Channel;
-                character.LastSeenUtc = DateTime.UtcNow;
+                ApplySessionToRow(session, character);
             }
 
             await db.SaveChangesAsync();
@@ -821,6 +1111,94 @@ public sealed class GameCore
         catch (Exception ex)
         {
             _logger?.LogWarning(ex, "periodic persist failed");
+        }
+    }
+
+    /// <summary>Audit rows written by in-game commands (same hash chain as the manager console).</summary>
+    internal Task AuditAsync(string operatorName, int gmLevel, string action, string targetType,
+        string targetId, string targetName, string reason, string detail) =>
+        AuditAsync(operatorName, gmLevel, action, targetType, targetId, targetName, reason, detail,
+            string.Empty, "ok", CancellationToken.None);
+
+    internal async Task AuditAsync(string operatorName, int gmLevel, string action, string targetType,
+        string targetId, string targetName, string reason, string detail, string ipAddress, string result,
+        CancellationToken ct)
+    {
+        try
+        {
+            await using var db = new GameDbContext(_dbOptions);
+            AuditChain.Append(db, operatorName, AccessLevels.Name((byte)Math.Clamp(gmLevel, 0, 3)), action,
+                targetType, targetId, targetName, reason, detail, ipAddress, result);
+            await db.SaveChangesAsync(ct);
+        }
+        catch (Exception ex)
+        {
+            _logger?.LogWarning(ex, "audit write failed action={Action}", action);
+        }
+    }
+
+    private void PruneInvites()
+    {
+        foreach (var (characterId, invite) in _partyInvites.ToArray())
+        {
+            if (invite.IsExpired)
+            {
+                _partyInvites.TryRemove(characterId, out _);
+            }
+        }
+
+        foreach (var (characterId, invite) in _tradeInvites.ToArray())
+        {
+            if (invite.IsExpired)
+            {
+                _tradeInvites.TryRemove(characterId, out _);
+            }
+        }
+
+        foreach (var (characterId, invite) in _guildInvites.ToArray())
+        {
+            if (invite.IsExpired)
+            {
+                _guildInvites.TryRemove(characterId, out _);
+            }
+        }
+    }
+
+    /// <summary>
+    /// Reserved words for character names. Korean words match anywhere; short Latin words match only
+    /// as the whole name or when followed by a non-letter (so "admin01" is blocked but "gmstory" is not).
+    /// </summary>
+    private static readonly string[] KoreanBannedWords = { "운영자", "관리자", "시스템", "운영팀", "섹스", "씨발" };
+
+    private static readonly string[] LatinBannedWords = { "admin", "gm", "system", "operator" };
+
+    internal static class CharacterNameRules
+    {
+        public static bool ContainsBannedWord(string name)
+        {
+            if (KoreanBannedWords.Any(word => name.Contains(word, StringComparison.Ordinal)))
+            {
+                return true;
+            }
+
+            foreach (var word in LatinBannedWords)
+            {
+                var index = name.IndexOf(word, StringComparison.OrdinalIgnoreCase);
+                if (index < 0)
+                {
+                    continue;
+                }
+
+                var atStart = index == 0;
+                var after = index + word.Length;
+                var followedByNonLetter = after >= name.Length || !char.IsLetter(name[after]);
+                if (atStart && followedByNonLetter)
+                {
+                    return true;
+                }
+            }
+
+            return false;
         }
     }
 }

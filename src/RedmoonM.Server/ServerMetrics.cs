@@ -26,6 +26,15 @@ public sealed class ServerMetrics
     public int CurrentConnections;
     public int OnlinePlayers;
 
+    /// <summary>World snapshots sent (10 Hz per player).</summary>
+    public long TotalSnapshots;
+
+    /// <summary>Sessions resumed with a reconnect token inside the grace window.</summary>
+    public long TotalReconnects;
+
+    /// <summary>Frames rejected for protocol errors (malformed body, bad opcode).</summary>
+    public long TotalPacketErrors;
+
     public long TickCount;
     public double LastTickMs;
     public double AverageTickMs;
@@ -52,6 +61,12 @@ public sealed class ServerMetrics
     public void Error() => Interlocked.Increment(ref TotalErrors);
 
     public void Login() => Interlocked.Increment(ref TotalLogins);
+
+    public void SnapshotSent() => Interlocked.Increment(ref TotalSnapshots);
+
+    public void Reconnect() => Interlocked.Increment(ref TotalReconnects);
+
+    public void PacketError() => Interlocked.Increment(ref TotalPacketErrors);
 
     /// <summary>Called once per simulation tick; rolls a sample every second.</summary>
     public void RecordTick(double elapsedMs)

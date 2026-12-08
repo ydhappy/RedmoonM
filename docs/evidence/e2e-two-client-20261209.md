@@ -50,10 +50,13 @@ A와 B를 각각 별도 계정으로 접속시키고 아래 순서로 **순차 �
 ## 4. 운영 서버 실측 상세
 
 ### 1차 (`e2e-two-client-20261209.log`)
+계정·캐릭터는 08:01 실행 전(07:54) 같은 시나리오의 예비 실행에서 이미 만들어졌고, 본 실행은 재사용했다
+(`chars=1 created=False`).
 ```
-[TWO] A=e2etwoa/e2etwochA B=e2etwob/e2etwochB
-[TWO] A ENTER_WORLD entity=131 character=5 map=1 ch=0 pos=134,128 hp=120/120
-[TWO] B ENTER_WORLD entity=132 character=6 map=1 ch=0 pos=128,128 hp=120/120
+[TWO] A LOGIN ok account=e2etwoa chars=1 created=False
+[TWO] B LOGIN ok account=e2etwob chars=1 created=False
+[TWO] A ENTER_WORLD entity=131 character=5 map=1 ch=0 pos=134,128 hp=85/120
+[TWO] B ENTER_WORLD entity=132 character=6 map=1 ch=0 pos=128,128 hp=110/120
 CHECK 1 PASS  online(ch) A=1 B=2
 CHECK 2 PASS  A sees B: id=132 kind=0 name=e2etwochB pos=128,128 hp=111/120
               B sees A: id=131 kind=0 name=e2etwochA pos=134,128 hp=58/120

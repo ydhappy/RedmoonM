@@ -24,6 +24,7 @@ public sealed class GameDbContext : DbContext
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Mail> Mail => Set<Mail>();
     public DbSet<Operator> Operators => Set<Operator>();
+    public DbSet<EconomyIdempotency> EconomyIdempotency => Set<EconomyIdempotency>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -184,6 +185,18 @@ public sealed class GameDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.CharacterId)
                 .OnDelete(DeleteBehavior.Cascade);
+        });
+
+        b.Entity<EconomyIdempotency>(e =>
+        {
+            e.ToTable("economy_idempotency");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CharacterId, x.RequestKey }).IsUnique();
+            e.HasIndex(x => x.CreatedAtUtc);
+            e.Property(x => x.RequestKey).HasMaxLength(64).IsRequired();
+            e.Property(x => x.Kind).HasMaxLength(16).IsRequired();
+            e.Property(x => x.ResultJson).HasMaxLength(512);
+            e.Property(x => x.ResultHash).HasMaxLength(64);
         });
 
         b.Entity<Operator>(e =>

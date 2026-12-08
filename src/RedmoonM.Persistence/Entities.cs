@@ -263,3 +263,25 @@ public sealed class Operator
     public DateTime? LastLoginAtUtc { get; set; }
     public string LastLoginIp { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// economy_idempotency — 경제 명령(구매·판매·보상·드롭)의 멱등성 키. 표준 SV-09.
+/// (CharacterId, RequestKey) 가 유일하며, 같은 키가 다시 오면 저장된 결과를 그대로 돌려준다.
+/// 24시간이 지난 행은 기동 시 정리한다.
+/// </summary>
+public sealed class EconomyIdempotency
+{
+    public long Id { get; set; }
+    public long CharacterId { get; set; }
+    public string RequestKey { get; set; } = string.Empty;
+
+    /// <summary>shop_buy / shop_sell / kill_reward 같은 명령 종류.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>처리 결과 JSON(재요청 시 그대로 반환).</summary>
+    public string ResultJson { get; set; } = string.Empty;
+
+    /// <summary>결과 요약 해시(감사·대조용).</summary>
+    public string ResultHash { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; }
+}

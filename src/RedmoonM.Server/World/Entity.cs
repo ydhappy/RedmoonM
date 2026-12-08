@@ -4,6 +4,9 @@ public static class EntityKind
 {
     public const byte Player = 0;
     public const byte Monster = 1;
+
+    /// <summary>MVP 슬라이스: map-plaza.json 의 NPC. 움직이지 않고 공격 대상이 아니다.</summary>
+    public const byte Npc = 2;
 }
 
 /// <summary>A live thing on the map: a player or a spawned monster.</summary>
@@ -21,6 +24,15 @@ public sealed class Entity
     public int Level { get; set; } = 1;
     public int Attack { get; set; }
     public int Defense { get; set; }
+
+    /// <summary>Monster only: 마법 방어(seed-mvp mdef). 플레이어는 0.</summary>
+    public int MagicDefense { get; set; }
+
+    /// <summary>Monster only: 이동 속도 배율(seed-mvp speed).</summary>
+    public double MoveSpeed { get; set; } = 1.0;
+
+    /// <summary>NPC only: seed-mvp NPC id (7001~).</summary>
+    public int NpcId { get; init; }
 
     /// <summary>Player only.</summary>
     public long? CharacterId { get; init; }
@@ -84,10 +96,20 @@ public sealed record MonsterTemplate(
     int BossAoeRadius = 3,
     double BossAoeIntervalSeconds = 8.0,
     string Key = "",
-    IReadOnlyList<string>? SpawnMapKeys = null)
+    IReadOnlyList<string>? SpawnMapKeys = null,
+    int MagicDefense = 0,
+    double MoveSpeed = 1.0,
+    IReadOnlyList<string>? DropItemCodes = null)
 {
     /// <summary>Seed map keys this monster spawns on (empty when the seed does not say).</summary>
     public IReadOnlyList<string> SpawnMaps => SpawnMapKeys ?? Array.Empty<string>();
+
+    /// <summary>
+    /// 모든 드롭 후보(seed-mvp monsters.drop). 비어 있으면 <see cref="DropItemCode"/> 한 종류다.
+    /// 첫 후보가 기존 경로(전리품)와 호환되는 대표 드롭이다.
+    /// </summary>
+    public IReadOnlyList<string> DropCodes =>
+        DropItemCodes is { Count: > 0 } ? DropItemCodes : (DropItemCode.Length > 0 ? new[] { DropItemCode } : Array.Empty<string>());
 
     public static IReadOnlyList<MonsterTemplate> Default { get; } = new List<MonsterTemplate>
     {

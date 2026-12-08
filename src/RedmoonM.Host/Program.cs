@@ -2,14 +2,64 @@ using System.Net;
 using System.Net.WebSockets;
 using RedmoonM.Host;
 using RedmoonM.Persistence;
-using RedmoonM.Persistence.Entities;
-using RedmoonM.Server;
+using RedmoonM.Persistence.Entities;using RedmoonM.Server;
 using RedmoonM.Server.Seeding;
 using RedmoonM.Server.Admin;
 using RedmoonM.Server.Auth;
 using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.World;
 using RedmoonM.Server.Gm;
+using RedmoonM.Server.Mvp;
+
+// --dump-catalog [path]: 서버가 로드한 카탈로그 ID 집합을 JSON 으로 덤프하고 종료한다.
+// 게이트(scripts/gate.sh)가 seed-mvp ID 집합·아트 개수와 대조하는 데 쓴다.
+// DB·리스너를 열지 않으므로 빌드 산출물만 있으면 어디서든 돌릴 수 있다.
+var rawArgs = args.ToList();
+string? dumpPath = null;
+var dumpIndex = rawArgs.IndexOf("--dump-catalog");
+if (dumpIndex >= 0)
+{
+    dumpPath = "-";
+    if (dumpIndex + 1 < rawArgs.Count && !rawArgs[dumpIndex + 1].StartsWith("--", StringComparison.Ordinal))
+    {
+        dumpPath = rawArgs[dumpIndex + 1];
+        rawArgs.RemoveAt(dumpIndex + 1);
+    }
+
+    rawArgs.RemoveAt(dumpIndex);
+    args = rawArgs.ToArray();
+}
+
+if (dumpPath is not null)
+{
+    var profile = Environment.GetEnvironmentVariable("Game__SeedProfile") ?? "mvp";
+    var mvpDirectory = MvpSeedLoader.FindDirectory(Environment.GetEnvironmentVariable("Game__SeedDirectory"));
+    if (!string.Equals(profile, "mvp", StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine($"--dump-catalog 는 mvp 프로필만 덤프합니다 (요청: {profile})");
+        return 2;
+    }
+
+    if (mvpDirectory is null)
+    {
+        Console.Error.WriteLine("seed/mvp/*.json 을 찾지 못했습니다");
+        return 2;
+    }
+
+    var dump = MvpProfile.Activate(mvpDirectory).Dump();
+    var json = MvpCatalogDump.ToJson(dump);
+    if (dumpPath == "-")
+    {
+        Console.WriteLine(json);
+    }
+    else
+    {
+        File.WriteAllText(dumpPath, json);
+        Console.WriteLine($"catalog dumped: {dumpPath}");
+    }
+
+    return 0;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -17,6 +67,17 @@ var options = new ServerOptions();
 builder.Configuration.GetSection("Game").Bind(options);
 options.BindAddress = string.IsNullOrWhiteSpace(options.BindAddress) ? "0.0.0.0" : options.BindAddress;
 options.Port = options.Port <= 0 ? 5555 : options.Port;
+
+// 표준 SV-05 설정 키는 World:AoiRadius 다. 값이 있으면 Game:AoiRadius 기본값을 덮어쓴다.
+if (int.TryParse(builder.Configuration["World:AoiRadius"], out var aoiRadius) && aoiRadius > 0)
+{
+    options.AoiRadius = aoiRadius;
+}
+
+if (bool.TryParse(builder.Configuration["World:AoiPartyAlways"], out var aoiPartyAlways))
+{
+    options.AoiPartyAlways = aoiPartyAlways;
+}
 
 if (!Path.IsPathRooted(options.DatabasePath))
 {
@@ -34,17 +95,32 @@ var dbOptions = GameDatabase.BuildOptions(options.DatabasePath);
 // Load seed/ first: items, skills, classes, monsters, maps, experience curve and economy all
 // come from the seed bundle. Without it the server falls back to the generated catalog.
 var bootLogger = LoggerFactory.Create(b => b.AddSimpleConsole()).CreateLogger("RedmoonM.Host");
-var seeded = SeedWorld.ApplyFromDirectory(SeedLoader.FindDirectory(options.SeedDirectory));
-if (seeded is not null)
+if (string.Equals(options.SeedProfile, "mvp", StringComparison.OrdinalIgnoreCase))
 {
+    // MVP 슬라이스(docs/13): 4직업·10아이템·5몬스터·3NPC·12스킬·맵 1. 기존 seed/*.json 은 그대로 둔다.
+    var mvpDirectory = MvpSeedLoader.FindDirectory(options.SeedDirectory)
+                      ?? throw new InvalidOperationException(
+                          $"SeedProfile=mvp 이지만 seed/mvp/*.json 을 찾지 못했습니다 (SeedDirectory={options.SeedDirectory})");
+    var mvp = MvpProfile.Activate(mvpDirectory);
     bootLogger.LogInformation(
-        "seed loaded from {Directory}: items={Items} skills={Skills} classes={Classes} monsters={Monsters} maps={Maps} curve={Curve}",
-        seeded.Bundle.Directory, seeded.Items.Count, seeded.Skills.Count, seeded.Classes.Count,
-        seeded.MonsterTemplates.Count, seeded.Maps.Count, seeded.Bundle.Curve.Count);
+        "seed profile mvp from {Directory}: classes={Classes} items={Items} monsters={Monsters} npcs={Npcs} skills={Skills} maps={Maps} spawns={Spawns}",
+        mvp.Bundle.Directory, mvp.Classes.Count, mvp.Items.Count, mvp.Monsters.Count, mvp.Npcs.Count, mvp.Skills.Count,
+        1, mvp.SpawnPlan.Monsters.Sum(s => s.Count));
 }
 else
 {
-    bootLogger.LogWarning("seed/ 를 찾지 못해 코드 기본 카탈로그로 기동합니다 (개발 폴백)");
+    var seeded = SeedWorld.ApplyFromDirectory(SeedLoader.FindDirectory(options.SeedDirectory));
+    if (seeded is not null)
+    {
+        bootLogger.LogInformation(
+            "seed loaded from {Directory}: items={Items} skills={Skills} classes={Classes} monsters={Monsters} maps={Maps} curve={Curve}",
+            seeded.Bundle.Directory, seeded.Items.Count, seeded.Skills.Count, seeded.Classes.Count,
+            seeded.MonsterTemplates.Count, seeded.Maps.Count, seeded.Bundle.Curve.Count);
+    }
+    else
+    {
+        bootLogger.LogWarning("seed/ 를 찾지 못해 코드 기본 카탈로그로 기동합니다 (개발 폴백)");
+    }
 }
 
 // The item catalog is generated from seed/items.json; the manager sees the same rows.
@@ -108,6 +184,16 @@ if (schemaChanges.Count > 0)
     logger.LogInformation("schema upgrade applied: {Changes}", string.Join(", ", schemaChanges));
 }
 
+// 멱등성 키 보관 기간(24h)이 지난 행을 정리한다(SV-09).
+await using (var ledgerDb = new GameDbContext(dbOptions))
+{
+    var pruned = await RedmoonM.Server.Economy.EconomyLedger.PruneAsync(ledgerDb);
+    if (pruned > 0)
+    {
+        logger.LogInformation("pruned {Count} expired economy idempotency keys", pruned);
+    }
+}
+
 var purged = await core.PurgeExpiredCharactersAsync();
 if (purged > 0)
 {
@@ -150,6 +236,11 @@ app.MapGet("/health", () =>
         snapshotsSent = core.Metrics.TotalSnapshots,
         packetErrors = core.Metrics.TotalPacketErrors,
         reconnects = core.Metrics.TotalReconnects,
+        aoiRadius = options.AoiRadius,
+        aoiEntities = core.Metrics.LastAoiEntities,
+        aoiSnapshotBytes = core.Metrics.LastAoiBytes,
+        aoiEntered = core.Metrics.TotalAoiEntered,
+        aoiLeft = core.Metrics.TotalAoiLeft,
     });
 });
 
@@ -185,6 +276,18 @@ app.MapGet("/metrics", () =>
         # HELP redmoon_uptime_seconds Seconds since the game host started.
         # TYPE redmoon_uptime_seconds gauge
         redmoon_uptime_seconds {status.UptimeSeconds}
+        # HELP redmoon_aoi_entities Entities in the last AOI snapshot.
+        # TYPE redmoon_aoi_entities gauge
+        redmoon_aoi_entities {metrics.LastAoiEntities}
+        # HELP redmoon_aoi_snapshot_bytes Encoded bytes of the last AOI snapshot.
+        # TYPE redmoon_aoi_snapshot_bytes gauge
+        redmoon_aoi_snapshot_bytes {metrics.LastAoiBytes}
+        # HELP redmoon_aoi_entered_total Entities sent in EntityEnter deltas.
+        # TYPE redmoon_aoi_entered_total counter
+        redmoon_aoi_entered_total {metrics.TotalAoiEntered}
+        # HELP redmoon_aoi_left_total Entities sent in EntityLeave deltas.
+        # TYPE redmoon_aoi_left_total counter
+        redmoon_aoi_left_total {metrics.TotalAoiLeft}
         """;
     return Results.Text(text, "text/plain; version=0.0.4; charset=utf-8");
 });
@@ -290,6 +393,7 @@ app.MapPost("/internal/announce", async (HttpContext context) =>
 });
 
 app.Run();
+return 0;
 
 internal sealed record KickRequest(long AccountId, string? Reason);
 

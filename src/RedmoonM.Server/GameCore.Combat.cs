@@ -6,6 +6,7 @@ using RedmoonM.Protocol.Messages;
 using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.Combat;
 using RedmoonM.Server.World;
+using RedmoonM.Server.Mvp;
 
 namespace RedmoonM.Server;
 
@@ -47,6 +48,12 @@ public sealed partial class GameCore
                 return null;
             }
 
+            if (target.Kind == EntityKind.Npc)
+            {
+                SendError(session, ErrorCode.BadRequest, Opcode.Attack, "NPC 는 공격할 수 없습니다");
+                return null;
+            }
+
             if (target.Id == attacker.Id)
             {
                 SendError(session, ErrorCode.BadRequest, Opcode.Attack, "자신을 공격할 수 없습니다");
@@ -66,6 +73,21 @@ public sealed partial class GameCore
                 return null;
             }
 
+            // MVP: 공격 속도(baseAtkSpeed × 1.2)보다 빨리 연타할 수 없다.
+            if (MvpProfile.Active && MvpProfile.Catalog?.Class(session.Player.Class) is { } attackClass)
+            {
+                var interval = MvpFormulas.AttackIntervalMs(attackClass.AtkSpeed);
+                var last = session.LastAttackAtMs;
+                if (interval > 0 && last > 0 && nowMs - last < interval)
+                {
+                    SendError(session, ErrorCode.OnCooldown, Opcode.Attack,
+                        MvpErrorCodes.Format(ErrorCode.OnCooldown, $"공격 속도보다 빠릅니다 ({interval}ms)"));
+                    return null;
+                }
+
+                session.LastAttackAtMs = nowMs;
+            }
+
             // Accuracy/evasion only decides PvP swings; monsters are always hit (0.1.0 behaviour).
             if (targetIsPlayer && !CombatSystem.RollHit(session.Player.Accuracy, target.Evasion, _random))
             {
@@ -75,7 +97,9 @@ public sealed partial class GameCore
                 return outcome;
             }
 
-            outcome = CombatSystem.ApplyAttack(attacker, target, _random);
+            outcome = MvpProfile.Active
+                ? MvpBasicAttack(attacker, target, session)
+                : CombatSystem.ApplyAttack(attacker, target, _random);
             var damageKind = session.Player.IsMagicUser ? CombatEvent.KindMagic : CombatEvent.KindPhysical;
             Send(session, Opcode.CombatEvent, new CombatEvent(attacker.Id, target.Id, outcome.Damage, outcome.Critical,
                 outcome.Killed, damageKind, string.Empty, target.Hp).Encode());
@@ -112,12 +136,37 @@ public sealed partial class GameCore
         return outcome;
     }
 
+    /// <summary>MVP 기본 공격(power 100): 물리/마법 공식 + 치명타 min(0.35, agi/400) ×1.5.</summary>
+    private CombatOutcome MvpBasicAttack(Entity attacker, Entity target, GameSession session)
+    {
+        var player = session.Player!;
+        var magic = player.IsMagicUser;
+        var critical = _random.NextDouble() < player.CriticalChance;
+        var damage = MvpFormulas.SkillDamage(magic, magic ? player.AttackMagic : player.AttackPhysical, 100,
+            target.Defense, target.MagicDefense, MvpFormulas.DamageRoll(_random.NextDouble()), critical);
+
+        target.Hp = Math.Max(0, target.Hp - damage);
+        return new CombatOutcome(damage, critical, target.Hp <= 0, 0, 0, null);
+    }
+
     private GameSession? FindSessionByEntity(int entityId) =>
         _byAccount.Values.FirstOrDefault(s => s.InWorld && s.Entity?.Id == entityId);
 
     /// <summary>Experience, gold, loot, quest progress and party sharing for one monster kill.</summary>
     internal async Task<(int Exp, int Gold, string? DropItemCode)> RewardMonsterKillAsync(GameSession killer, Entity monster, CancellationToken ct)
     {
+        if (MvpProfile.Active)
+        {
+            return await RewardMonsterKillMvpAsync(killer, monster, ct);
+        }
+
+        var rewardNowMs = ServerMetrics.NowMs();
+        var legacyRewardKey = KillRewardKey(killer.Player!.CharacterId, monster.Id, rewardNowMs);
+        if (await FindKillReceiptAsync(killer.Player.CharacterId, legacyRewardKey, ct) is { } legacyPrevious)
+        {
+            return (legacyPrevious.Exp, legacyPrevious.Gold, legacyPrevious.DropItemCode);
+        }
+
         lock (_worldGate)
         {
             World.KillMonster(monster, ServerMetrics.NowMs());
@@ -180,6 +229,8 @@ public sealed partial class GameCore
             BroadcastSystemMessage($"{killer.Player.Name} 님이 {monster.Name} 을(를) 처치했습니다");
         }
 
+        await StoreKillReceiptAsync(killer.Player!.CharacterId, legacyRewardKey,
+            new KillRewardReceipt(exp, gold, dropCode), ct);
         return (exp, gold, dropCode);
     }
 

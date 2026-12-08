@@ -1,5 +1,7 @@
 .DS_Store
 *.log
+# 표준 §18: 완료 주장에는 증거 로그를 붙인다. 증거 폴더의 .log 는 커밋한다.
+!docs/evidence/*.log
 bin/
 obj/
 data/

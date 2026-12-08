@@ -1,4 +1,5 @@
 using RedmoonM.Server.Combat;
+using RedmoonM.Server.Mvp;
 
 namespace RedmoonM.Server.World;
 
@@ -14,6 +15,8 @@ public sealed class GameWorld
     private readonly IReadOnlyList<MonsterTemplate> _templates;
     private readonly Dictionary<int, MapDefinition> _maps;
     private readonly IRandom _random;
+    private readonly MvpSpawnPlan? _spawnPlan;
+    private readonly Dictionary<int, double> _stepCredit = new();
     private int _nextEntityId = 100;
     private int _tick;
 
@@ -22,7 +25,7 @@ public sealed class GameWorld
     {
     }
 
-    public GameWorld(IEnumerable<MapDefinition> maps, IEnumerable<MonsterTemplate> templates, IRandom? random = null)
+    public GameWorld(IEnumerable<MapDefinition> maps, IEnumerable<MonsterTemplate> templates, IRandom? random = null, MvpSpawnPlan? spawnPlan = null)
     {
         var list = maps.ToList();
         if (list.Count == 0)
@@ -34,8 +37,12 @@ public sealed class GameWorld
         Map = list[0];
         _templates = templates.ToList();
         _random = random ?? SharedRandom.Instance;
+        _spawnPlan = spawnPlan;
         SpawnInitialMonsters();
     }
+
+    /// <summary>MVP 프로필이면 seed-mvp 좌표·수치로 스폰했다는 뜻이다.</summary>
+    public bool UsesMvpRules => _spawnPlan is not null;
 
     /// <summary>Primary map (first one); kept for single-map callers.</summary>
     public MapDefinition Map { get; }
@@ -176,6 +183,12 @@ public sealed class GameWorld
     public Entity SpawnMonster(MonsterTemplate template, int x, int y, int mapId = 0)
     {
         var map = MapFor(mapId);
+        return CreateMonster(template, map, Math.Clamp(x, 0, map.Width - 1), Math.Clamp(y, 0, map.Height - 1));
+    }
+
+    /// <summary>Creates one monster entity at a tile and registers it.</summary>
+    private Entity CreateMonster(MonsterTemplate template, MapDefinition map, int x, int y)
+    {
         var entity = new Entity
         {
             MapId = map.Id,
@@ -188,10 +201,12 @@ public sealed class GameWorld
             MaxHp = template.MaxHp,
             Attack = template.Attack,
             Defense = template.Defense,
-            X = Math.Clamp(x, 0, map.Width - 1),
-            Y = Math.Clamp(y, 0, map.Height - 1),
-            HomeX = Math.Clamp(x, 0, map.Width - 1),
-            HomeY = Math.Clamp(y, 0, map.Height - 1),
+            MagicDefense = template.MagicDefense,
+            MoveSpeed = template.MoveSpeed,
+            X = x,
+            Y = y,
+            HomeX = x,
+            HomeY = y,
             SpawnGroupId = template.SpawnGroupId,
             AggroRadius = template.AggroRadius,
             AttackIntervalMs = (int)(template.AttackIntervalSeconds * 1000),
@@ -201,6 +216,32 @@ public sealed class GameWorld
         _entities[entity.Id] = entity;
         return entity;
     }
+
+    /// <summary>Places a non-combat NPC on the map (MVP map-plaza.json spawns).</summary>
+    public Entity SpawnNpc(string name, int npcId, int x, int y, int mapId = 0)
+    {
+        var map = MapFor(mapId);
+        var entity = new Entity
+        {
+            MapId = map.Id,
+            Id = _nextEntityId++,
+            Kind = EntityKind.Npc,
+            NpcId = npcId,
+            Name = name,
+            Level = 0,
+            Hp = 1,
+            MaxHp = 1,
+            X = Math.Clamp(x, 0, map.Width - 1),
+            Y = Math.Clamp(y, 0, map.Height - 1),
+        };
+
+        _entities[entity.Id] = entity;
+        return entity;
+    }
+
+    /// <summary>NPCs standing on a map (interact 거리 판정용).</summary>
+    public IReadOnlyList<Entity> Npcs(int mapId = 0) =>
+        _entities.Values.Where(e => e.Kind == EntityKind.Npc && (mapId == 0 || e.MapId == mapId)).ToList();
 
     public MonsterTemplate? Template(int templateId) => _templates.FirstOrDefault(t => t.TemplateId == templateId);
 
@@ -404,7 +445,19 @@ public sealed class GameWorld
 
     private void ExecuteAttack(Entity monster, Entity target)
     {
-        var hit = CombatSystem.ComputeAttack(monster.Attack, target.Defense, _random, out var critical);
+        int hit;
+        bool critical;
+        if (UsesMvpRules)
+        {
+            // MVP: 물리 공식(atk × 1.0 × (1 − def/(def+120)) × rand(0.9,1.1))
+            critical = false;
+            hit = MvpFormulas.PhysicalDamage(monster.Attack, 100, target.Defense, MvpFormulas.DamageRoll(_random.NextDouble()));
+        }
+        else
+        {
+            hit = CombatSystem.ComputeAttack(monster.Attack, target.Defense, _random, out critical);
+        }
+
         target.Hp = Math.Max(0, target.Hp - hit);
         var killed = target.Hp == 0;
         _events.Add(new WorldEvent(WorldEventKind.MonsterAttack, monster.Id, target.Id, hit, killed, monster.Name, critical));
@@ -456,10 +509,39 @@ public sealed class GameWorld
 
     private void StepTowards(Entity monster, Entity target)
     {
+        if (!MvpStep(monster))
+        {
+            return;
+        }
+
         var dx = Math.Sign(target.X - monster.X);
         var dy = Math.Sign(target.Y - monster.Y);
         monster.X = ClampX(monster.X + dx, monster.MapId);
         monster.Y = ClampY(monster.Y + dy, monster.MapId);
+    }
+
+    /// <summary>
+    /// MVP 이동 속도(seed-mvp speed 0.7~1.6)를 틱 누적기로 반영한다. 1.0 이면 매 틱 움직인다.
+    /// 속도가 1 미만인 몬스터는 몇 틱에 한 번만 한 칸 움직인다(20Hz 기준).
+    /// </summary>
+    private bool MvpStep(Entity monster)
+    {
+        if (!UsesMvpRules)
+        {
+            return true;
+        }
+
+        var speed = monster.MoveSpeed <= 0 ? 1.0 : Math.Min(monster.MoveSpeed, 4.0);
+        _stepCredit.TryGetValue(monster.Id, out var credit);
+        credit += speed;
+        if (credit < 1.0)
+        {
+            _stepCredit[monster.Id] = credit;
+            return false;
+        }
+
+        _stepCredit[monster.Id] = credit - 1.0;
+        return true;
     }
 
     private void ContinueHome(Entity monster)
@@ -484,6 +566,36 @@ public sealed class GameWorld
     /// </summary>
     private void SpawnInitialMonsters()
     {
+        // MVP: map-plaza.json 의 좌표 그대로 몬스터·NPC 를 배치한다.
+        if (_spawnPlan is not null)
+        {
+            var map = MapFor(_spawnPlan.MapId);
+            foreach (var spawn in _spawnPlan.Monsters)
+            {
+                var template = _templates.FirstOrDefault(t => t.TemplateId == spawn.MonsterId);
+                if (template is null)
+                {
+                    continue;
+                }
+
+                for (var i = 0; i < spawn.Count; i++)
+                {
+                    // 같은 좌표에 여러 마리가 서지 않도록 한 칸씩만 벌려 놓는다.
+                    var x = Math.Clamp(spawn.X + (i % 2), 0, map.Width - 1);
+                    var y = Math.Clamp(spawn.Y + (i / 2), 0, map.Height - 1);
+                    CreateMonster(template, map, x, y);
+                }
+            }
+
+            foreach (var spawn in _spawnPlan.Npcs)
+            {
+                var name = MvpProfile.Catalog?.Npc(spawn.NpcId)?.Name ?? $"NPC{spawn.NpcId}";
+                SpawnNpc(name, spawn.NpcId, spawn.X, spawn.Y, map.Id);
+            }
+
+            return;
+        }
+
         var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var map in _maps.Values)
@@ -548,29 +660,8 @@ public sealed class GameWorld
                 y = Math.Clamp(centreY + (int)Math.Round(Math.Sin(angle) * distance), 0, map.Height - 1);
             }
 
-            var entity = new Entity
-            {
-                MapId = map.Id,
-                Id = _nextEntityId++,
-                Kind = EntityKind.Monster,
-                Name = template.Name,
-                TemplateId = template.TemplateId,
-                Level = template.Level,
-                Hp = template.MaxHp,
-                MaxHp = template.MaxHp,
-                Attack = template.Attack,
-                Defense = template.Defense,
-                X = x,
-                Y = y,
-                HomeX = x,
-                HomeY = y,
-                SpawnGroupId = template.SpawnGroupId,
-                AggroRadius = template.AggroRadius,
-                AttackIntervalMs = (int)(template.AttackIntervalSeconds * 1000),
-                IsBoss = template.IsBoss,
-            };
-
-            _entities[entity.Id] = entity;
+            var entity = CreateMonster(template, map, x, y);
+            entity.SpawnGroupId = template.SpawnGroupId;
         }
     }
 

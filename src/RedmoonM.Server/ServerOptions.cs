@@ -58,6 +58,17 @@ public sealed class ServerOptions
 
     public int ViewRadius { get; set; } = 24;
 
+    /// <summary>
+    /// AOI(관심 영역) 반경, 타일 단위. 표준 SV-05: 기본 12타일 = 384px(32px 타일 기준).
+    /// 설정 키는 <c>World:AoiRadius</c> 이며 없으면 이 값이 쓰인다.
+    /// </summary>
+    public int AoiRadius { get; set; } = 12;
+
+    /// <summary>
+    /// 파티원은 AOI 반경 밖이어도 좌표만 축약해 스냅샷에 넣는다(<c>World:AoiPartyAlways</c>).
+    /// </summary>
+    public bool AoiPartyAlways { get; set; } = true;
+
     public int MaxSnapshotEntities { get; set; } = 32;
 
     /// <summary>Party experience is shared with members within this many tiles.</summary>
@@ -79,6 +90,12 @@ public sealed class ServerOptions
 
     /// <summary>Where //reload reads items.json / skills.json from (relative to the host's content root).</summary>
     public string SeedDirectory { get; set; } = "seed";
+
+    /// <summary>
+    /// Which seed profile to boot with: "legacy"(기본, seed/*.json 0.2.0 데이터) 또는
+    /// "mvp"(seed/mvp/*.json — docs/13 MVP 슬라이스 4직업·10아이템·5몬스터·3NPC·12스킬·맵 1).
+    /// </summary>
+    public string SeedProfile { get; set; } = "legacy";
 
     /// <summary>
     /// Development bootstrap: these account names are promoted to ADMIN on login so an operator can

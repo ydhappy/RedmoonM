@@ -513,6 +513,73 @@ public sealed class ClientLink
                 break;
             }
 
+            // ------------------------------------------------------------ MVP 슬라이스 (docs/13 §4)
+            case Opcode.MvpInteract:
+            {
+                if (!RequireSession(Opcode.MvpInteract, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpInteractAsync(session!, MvpInteractRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpShopBuy:
+            {
+                if (!RequireSession(Opcode.MvpShopBuy, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpShopBuyAsync(session!, MvpShopBuyRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpShopSell:
+            {
+                if (!RequireSession(Opcode.MvpShopSell, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpShopSellAsync(session!, MvpShopSellRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpInventory:
+            {
+                if (!RequireSession(Opcode.MvpInventory, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpInventoryAsync(session!, cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpUseSkill:
+            {
+                if (!RequireSession(Opcode.MvpUseSkill, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpUseSkillAsync(session!, MvpUseSkillRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpQuestAccept:
+            {
+                if (!RequireSession(Opcode.MvpQuestAccept, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpQuestAcceptAsync(session!, MvpQuestAcceptRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
             default:
                 await ReplyAsync(Opcode.ErrorResult,
                     new ErrorResult(ErrorCode.NotImplemented, "지원하지 않는 요청입니다", frame.Opcode).Encode(), cancellationToken);

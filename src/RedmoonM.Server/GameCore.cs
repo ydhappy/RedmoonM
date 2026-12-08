@@ -16,6 +16,7 @@ using RedmoonM.Server.Gm;
 using RedmoonM.Server.Social;
 using RedmoonM.Server.Stats;
 using RedmoonM.Server.World;
+using RedmoonM.Server.Mvp;
 
 namespace RedmoonM.Server;
 
@@ -83,9 +84,10 @@ public sealed partial class GameCore
         _options = options;
         _random = random ?? SharedRandom.Instance;
         _logger = logger;
-        _templates = templates?.ToList() ?? Seeding.SeedWorld.Templates.ToList();
+        _templates = templates?.ToList()
+                     ?? (MvpProfile.Catalog?.MonsterTemplates ?? Seeding.SeedWorld.Templates).ToList();
         _tickets = tickets ?? new LoginTicketStore();
-        World = new GameWorld(Seeding.SeedWorld.Maps, _templates, _random);
+        World = new GameWorld(Seeding.SeedWorld.Maps, _templates, _random, MvpProfile.Catalog?.SpawnPlan);
         Metrics = new ServerMetrics();
     }
 
@@ -453,6 +455,23 @@ public sealed partial class GameCore
             StatPoints = 0,
         };
 
+        // MVP 프로필: 직업별 base 스탯·HP/MP 와 스폰 좌표(seed-mvp)를 쓴다.
+        var mvpClass = MvpProfile.Catalog?.Class(request.Class);
+        if (mvpClass is not null)
+        {
+            var derived = MvpCatalog.Derive(mvpClass, 1);
+            character.Hp = derived.MaxHp;
+            character.MaxHp = derived.MaxHp;
+            character.Mp = derived.MaxMp;
+            character.MaxMp = derived.MaxMp;
+            character.Str = mvpClass.Str;
+            character.Spr = mvpClass.Int;
+            character.Dex = mvpClass.Agi;
+            character.Pow = mvpClass.Vit;
+            character.X = MvpProfile.Catalog!.Map.PlayerX;
+            character.Y = MvpProfile.Catalog.Map.PlayerY;
+        }
+
         db.Characters.Add(character);
         await db.SaveChangesAsync(ct);
 
@@ -539,6 +558,7 @@ public sealed partial class GameCore
             _byAccount[session.AccountId] = session;
             _byCharacter[session.Player.CharacterId] = session;
             session.NeedsReenterWorld = false;
+            session.AoiKnown.Clear();
             SendSnapshot(session, nowMs);
             _logger?.LogInformation("enter world re-entry account={Account} character={Character}",
                 session.AccountName, session.Player.Name);
@@ -601,6 +621,14 @@ public sealed partial class GameCore
             PvpKills = character.PvpKills,
             PvpDeaths = character.PvpDeaths,
         };
+
+        // MVP 프로필: 레벨업 성장치는 직업 growth.hp/mp 에서 온다.
+        var mvpClass = MvpProfile.Catalog?.Class(character.Class);
+        if (mvpClass is not null)
+        {
+            player.GrowthHp = mvpClass.GrowthHp;
+            player.GrowthMp = mvpClass.GrowthMp;
+        }
 
         // Session-scoped state loads fresh on every world entry.
         session.GmLevel = account.GmLevel;
@@ -679,6 +707,8 @@ public sealed partial class GameCore
         session.NeedsReenterWorld = false;
 
         // First snapshot immediately (no waiting for the next snapshot tick).
+        // AOI 상태는 새 연결 기준으로 다시 계산한다(진입 델타가 전체 목록이 된다).
+        session.AoiKnown.Clear();
         SendSnapshot(session, nowMs);
 
         _logger?.LogInformation("enter world account={Account} character={Character} channel={Channel} pos={X},{Y}",
@@ -849,43 +879,9 @@ public sealed partial class GameCore
         }
     }
 
-    public WorldSnapshot BuildSnapshot(GameSession session, long nowMs)
-    {
-        lock (_worldGate)
-        {
-            var entity = session.Entity!;
-            var player = session.Player!;
-            var nearby = World.Nearby(entity.X, entity.Y, _options.ViewRadius, _options.MaxSnapshotEntities, entity.Id, entity.MapId);
-
-            var entities = new List<EntitySnapshot>(nearby.Count + 1)
-            {
-                new(entity.Id, entity.Kind, entity.Name, entity.X, entity.Y, entity.Hp, entity.MaxHp, entity.Level),
-            };
-
-            foreach (var other in nearby)
-            {
-                entities.Add(new EntitySnapshot(other.Id, other.Kind, other.Name, other.X, other.Y, other.Hp, other.MaxHp, other.Level));
-            }
-
-            var events = session.PendingEvents.Count > 8
-                ? session.PendingEvents.GetRange(session.PendingEvents.Count - 8, 8)
-                : session.PendingEvents.ToList();
-            session.PendingEvents.Clear();
-
-            var online = _byAccount.Values.Count(s => s.InWorld && s.Player?.Channel == player.Channel);
-
-            return new WorldSnapshot(_tickCounter, nowMs, entity.Id, entity.Hp, player.MaxHp,
-                player.Mp, player.MaxMp, player.Exp, player.Level, player.Gold, entity.X, entity.Y,
-                player.MapId, player.Channel, online, entities, events);
-        }
-    }
-
-    private void SendSnapshot(GameSession session, long nowMs)
-    {
-        var snapshot = BuildSnapshot(session, nowMs);
-        Send(session, Opcode.WorldSnapshot, snapshot.Encode());
-        Metrics.SnapshotSent();
-    }
+    /// <summary>AOI 반경(<see cref="ServerOptions.AoiRadius"/>) 안의 엔티티만 싣는 스냅샷.</summary>
+    public WorldSnapshot BuildSnapshot(GameSession session, long nowMs) =>
+        BuildSnapshot(session, nowMs, CollectAoi(session, _options.AoiRadius));
 
     // ---------------------------------------------------------------- manager hooks
 

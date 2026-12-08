@@ -1,0 +1,57 @@
+RedmoonM.ClientSim → tcp 127.0.0.1:5555 clients=1 seconds=20
+[sim01] CONNECT tcp 127.0.0.1:5555
+[sim01] LOGIN ok account=sim01 token=a9c30132… characters=0 created=True
+[sim01] CHARACTER created name=simch01 id=1 class=0
+[sim01] ENTER_WORLD channel=0 entity=113 map=1 pos=128,140 hp=180/180 lv=1
+[sim01] MVP[1] snapshot
+[sim01] EFFECTS count=0
+[sim01] COMBAT attacker=102 target=113 dmg=11 crit=False killed=False hp=169
+[sim01] SNAPSHOT tick=26 entities=14 hp=169/180 exp=0 lv=1 gold=2000 pos=128,140 channel=0 online=1
+[sim01]   ok  world snapshot received
+[sim01]   pos=128,140 entities=14 hp=169/180 lv=1
+[sim01]   ok  monsters spawn (start village) = 10
+[sim01]   ok  npcs in snapshot = 3
+[sim01] MVP[2] useSkill
+[sim01]   skill=10001 target=104 (nearest=들늑대)
+[sim01]   ok  effect{skillId,x,y,targets[]} received
+[sim01]   effect skill=10001 fx=slash at=128,140 targets=1 mp=48 cd=4000
+[sim01]   ok  skill id echoes 10001
+[sim01]   ok  skill hit at least one monster
+[sim01] MVP[3] inventory
+[sim01]   ok  inventory{items[],gold} received
+[sim01]   inventory items=3 gold=2000
+[sim01] MVP[4] move to merchant + interact 7001
+[sim01] COMBAT attacker=107 target=113 dmg=35 crit=False killed=False hp=94
+[sim01] COMBAT attacker=108 target=113 dmg=40 crit=False killed=False hp=94
+[sim01]   ok  moved next to the merchant (122,139)
+[sim01]   ok  npcDialog received
+[sim01]   npc 상점 상인 kind=shop text="무엇을 사시겠습니까?" options=2
+[sim01]   ok  shop npc dialog (kind=shop)
+[sim01]   ok  shopList received
+[sim01]   shop 상점 상인 items=potion_hp_s:10/4,potion_mp_s:12/4,leather_armor:600/210,iron_sword:1200/420,short_bow:1100/385,oak_staff:1300/455,round_shield:900/315
+[sim01]   ok  merchant stock not empty
+[sim01] MVP[5] shopBuy 2001 x1
+[sim01]   ok  inventory after shopBuy
+[sim01]   bought potion_hp_s slot=4 qty=1 gold=1990
+[sim01]   ok  bought item is in the bag
+[sim01]   ok  gold -10
+[sim01] MVP[6] shopSell slot 4 x1
+[sim01]   ok  inventory after shopSell
+[sim01]   sold slot=4 gold=1994
+[sim01]   ok  gold +4 back
+[sim01] MVP[7] move to elder + interact 7002
+[sim01] EVENT 상점 구매: 회복 물약(소) x1 (-10 골드)
+[sim01] EVENT 상점 판매: 회복 물약(소) x1 (+4 골드)
+[sim01] UNKNOWN opcode=EntityLeave
+[sim01]   ok  moved next to the elder (133,140)
+[sim01]   ok  elder npcDialog received
+[sim01]   npc 촌장 kind=quest text="마을 밖 들늑대가 늘었네. 도와주겠나? (들늑대 0/5)"
+[sim01]   ok  quest npc dialog (kind=quest)
+[sim01] MVP[8] questAccept 9001
+[sim01]   ok  questUpdate received
+[sim01]   quest 9001 (의뢰 #9001) 0/5 state=1
+[sim01]   ok  quest 9001 accepted with goal 5
+[sim01]   ok  quest state active
+[sim01] MVP SCENARIO DONE steps=8 failures=0
+[sim01] SUMMARY sent=13 recv=25 snapshots=4 errors=0 kills=0 lv=1 avgRtt=-1ms success=True
+RESULT ok=1/1 elapsed=1.8s mode=tcp

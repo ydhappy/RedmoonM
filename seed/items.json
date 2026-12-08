@@ -1,26 +1,211 @@
 {
-  "_source": "아이템 이름·부위·착용레벨 구간은 원작 상점/드랍 목록(커뮤니티 위키 정리)을 참고했고, 수치는 60레벨 서버에 맞게 다시 설계했다.",
-  "_note": "이름과 '어느 레벨대에 나오는 장비인가'는 참고값. 공격력·방어력·가격·드랍처는 우리 서버 설계값이며 원작 수치가 아니다.",
+  "_source": "아이템 부위·등급 계열·강화 구조는 원작 공개 정보(상점 목록·공식 가이드·점검 공지)를 참고하고, 이름·수치·가격은 우리 서버 자체 설계.",
+  "_note": "표시 이름은 자체 작명표(잿돌→무쇠→물빛→별무리→자람)로 새로 지었고, 원작 목록에서 온 이름은 source_name 주석 필드에만 남긴다. 공격력·방어력·가격·드랍처는 60레벨 서버 설계값이며 원작 수치가 아니다. 강화 확률표(+1~+20)는 원작 미공개로 전부 설계값이다.",
   "design": {
     "grades": [
       "일반",
       "고급",
       "희귀",
-      "전설"
+      "전설",
+      "성장"
     ],
-    "grade_rule": "일반=상점 구매, 고급=상점/필드 드랍, 희귀=던전·보스 드랍, 전설=최상위 보스 전용(거래 불가 예정)",
-    "currency": "gold(지구 화폐). 후반 지역은 별도 화폐 tau 사용 예정",
+    "grade_series_mapping": {
+      "일반": "원작 상점 일반",
+      "고급": "원작 지구 레어(세미레어) 대응",
+      "희귀": "원작 시그너스 레어 대응",
+      "전설": "원작 최상위(시그너스 레어 상단) 대응",
+      "성장": "원작 성장 아이템(Sunset) 계열 — 경험치 소모 강화, 실패 시 파괴"
+    },
+    "grade_rule": "일반=상점 구매, 고급=상점/필드 드랍, 희귀=던전·보스 드랍, 전설=최종 보스 전용(거래 불가), 성장=천공 강화소 제작·경험치 강화",
+    "currency": {
+      "gold": "지구 구간(1~49) 상점·드랍",
+      "tau": "궤도 이후(50~60) 상점·드랍"
+    },
+    "stage_formula": "stage_formula: attack = base_attack + round((stage + str + spr + dex + pow) * 0.5) — 원작 성장 아이템의 '단수 + 4스탯' 규칙을 옮긴 설계식",
     "enhancement": {
       "max_level": 20,
       "safe_until": 5,
       "break_from": 13,
-      "note": "원작은 +0~+20 강화와 월장석·세이프가드 재료가 있었다(확인). 확률표는 미공개라 우리가 설계해야 한다."
+      "table": [
+        {
+          "level": 1,
+          "success_rate": 100,
+          "fail_effect": "유지",
+          "break_rate": 0,
+          "note": "안전 구간(+1~+5)"
+        },
+        {
+          "level": 2,
+          "success_rate": 100,
+          "fail_effect": "유지",
+          "break_rate": 0,
+          "note": "안전 구간(+1~+5)"
+        },
+        {
+          "level": 3,
+          "success_rate": 100,
+          "fail_effect": "유지",
+          "break_rate": 0,
+          "note": "안전 구간(+1~+5)"
+        },
+        {
+          "level": 4,
+          "success_rate": 100,
+          "fail_effect": "유지",
+          "break_rate": 0,
+          "note": "안전 구간(+1~+5)"
+        },
+        {
+          "level": 5,
+          "success_rate": 100,
+          "fail_effect": "유지",
+          "break_rate": 0,
+          "note": "안전 구간(+1~+5)"
+        },
+        {
+          "level": 6,
+          "success_rate": 70,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 7,
+          "success_rate": 55,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 8,
+          "success_rate": 45,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 9,
+          "success_rate": 35,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 10,
+          "success_rate": 25,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 11,
+          "success_rate": 22,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 12,
+          "success_rate": 19,
+          "fail_effect": "하락",
+          "break_rate": 0,
+          "note": "하락 구간(+6~+12)"
+        },
+        {
+          "level": 13,
+          "success_rate": 16,
+          "fail_effect": "파괴",
+          "break_rate": 5,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 14,
+          "success_rate": 14,
+          "fail_effect": "파괴",
+          "break_rate": 7,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 15,
+          "success_rate": 12,
+          "fail_effect": "파괴",
+          "break_rate": 9,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 16,
+          "success_rate": 10,
+          "fail_effect": "파괴",
+          "break_rate": 11,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 17,
+          "success_rate": 8,
+          "fail_effect": "파괴",
+          "break_rate": 13,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 18,
+          "success_rate": 6,
+          "fail_effect": "파괴",
+          "break_rate": 15,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 19,
+          "success_rate": 4,
+          "fail_effect": "파괴",
+          "break_rate": 17,
+          "note": "파괴 구간(+13~+20)"
+        },
+        {
+          "level": 20,
+          "success_rate": 2,
+          "fail_effect": "파괴",
+          "break_rate": 20,
+          "note": "파괴 구간(+13~+20)"
+        }
+      ],
+      "note": "원작은 +0~+20 강화와 월장석·세이프가드 재료가 있었다(확인). 성공·하락·파괴 확률은 비공개(U5)라 전부 우리 설계값이며, 06 문서 §5-2 권장안을 그대로 표로 옮겼다.",
+      "materials": {
+        "+1~+10": "월장석",
+        "+11~+20": "황장석",
+        "보조": "세이프가드(파괴→실패 전환)"
+      }
+    },
+    "slot_enum": {
+      "weapon": [
+        "sword",
+        "spear",
+        "bow",
+        "gun",
+        "heavy_gun",
+        "wand",
+        "ring"
+      ],
+      "armor": [
+        "helm",
+        "chest",
+        "pants",
+        "boots",
+        "shield",
+        "gloves",
+        "belt"
+      ],
+      "accessory": [
+        "necklace",
+        "ring",
+        "anklet"
+      ]
     }
   },
   "items": [
     {
       "_id": "wp_sword_01",
-      "name": "Oak Sword",
+      "name": "잿돌 장검",
+      "source_name": "Oak Sword",
       "grade": "일반",
       "slot": "weapon:sword",
       "required_level": 1,
@@ -32,61 +217,9 @@
       ]
     },
     {
-      "_id": "wp_spear_01",
-      "name": "Willow Spear",
-      "grade": "일반",
-      "slot": "weapon:spear",
-      "required_level": 1,
-      "attack": 15,
-      "range": 2,
-      "price": 6,
-      "classes": [
-        "pikeman"
-      ]
-    },
-    {
-      "_id": "wp_bow_01",
-      "name": "Short Bow",
-      "grade": "일반",
-      "slot": "weapon:bow",
-      "required_level": 1,
-      "attack": 13,
-      "range": 4,
-      "price": 6,
-      "classes": [
-        "archer"
-      ]
-    },
-    {
-      "_id": "wp_gun_01",
-      "name": "Sig P239",
-      "grade": "일반",
-      "slot": "weapon:gun",
-      "required_level": 1,
-      "attack": 16,
-      "range": 4,
-      "price": 8,
-      "classes": [
-        "gunner"
-      ]
-    },
-    {
-      "_id": "wp_wand_01",
-      "name": "Bronze Wand",
-      "grade": "일반",
-      "slot": "weapon:wand",
-      "required_level": 10,
-      "attack": 6,
-      "spirit_attack": 30,
-      "price": 400,
-      "classes": [
-        "invoker",
-        "shaman"
-      ]
-    },
-    {
       "_id": "wp_sword_02",
-      "name": "Long Sword",
+      "name": "무쇠 장검",
+      "source_name": "Long Sword",
       "grade": "고급",
       "slot": "weapon:sword",
       "required_level": 24,
@@ -98,47 +231,9 @@
       ]
     },
     {
-      "_id": "wp_spear_02",
-      "name": "Bronze Spear",
-      "grade": "고급",
-      "slot": "weapon:spear",
-      "required_level": 24,
-      "attack": 102,
-      "range": 2,
-      "price": 3400,
-      "classes": [
-        "pikeman"
-      ]
-    },
-    {
-      "_id": "wp_bow_02",
-      "name": "Long Bow",
-      "grade": "고급",
-      "slot": "weapon:bow",
-      "required_level": 24,
-      "attack": 92,
-      "range": 4,
-      "price": 3300,
-      "classes": [
-        "archer"
-      ]
-    },
-    {
-      "_id": "wp_gun_02",
-      "name": "Magnum .44",
-      "grade": "고급",
-      "slot": "weapon:gun",
-      "required_level": 24,
-      "attack": 100,
-      "range": 4,
-      "price": 3600,
-      "classes": [
-        "gunner"
-      ]
-    },
-    {
       "_id": "wp_sword_03",
-      "name": "Mithril Sword",
+      "name": "물빛 장검",
+      "source_name": "Mithril Sword",
       "grade": "희귀",
       "slot": "weapon:sword",
       "required_level": 46,
@@ -155,13 +250,59 @@
       ]
     },
     {
+      "_id": "wp_sword_04",
+      "name": "별무리 대검",
+      "source_name": "Nova Blade",
+      "grade": "전설",
+      "slot": "weapon:sword",
+      "required_level": 58,
+      "attack": 330,
+      "defense": 60,
+      "price": 0,
+      "classes": [
+        "swordsman"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ],
+      "dex_bonus": 120
+    },
+    {
+      "_id": "wp_spear_01",
+      "name": "잿돌 창",
+      "source_name": "Willow Spear",
+      "grade": "일반",
+      "slot": "weapon:spear",
+      "required_level": 1,
+      "attack": 15,
+      "price": 6,
+      "classes": [
+        "pikeman"
+      ],
+      "range": 2
+    },
+    {
+      "_id": "wp_spear_02",
+      "name": "무쇠 창",
+      "source_name": "Bronze Spear",
+      "grade": "고급",
+      "slot": "weapon:spear",
+      "required_level": 24,
+      "attack": 102,
+      "price": 3400,
+      "classes": [
+        "pikeman"
+      ],
+      "range": 2
+    },
+    {
       "_id": "wp_spear_03",
-      "name": "Mithril Spear",
+      "name": "물빛 창",
+      "source_name": "Mithril Spear",
       "grade": "희귀",
       "slot": "weapon:spear",
       "required_level": 46,
       "attack": 220,
-      "range": 2,
       "defense": 45,
       "price": 0,
       "classes": [
@@ -170,69 +311,299 @@
       "drop_from": [
         "mutant",
         "spy_king"
-      ]
+      ],
+      "range": 2
+    },
+    {
+      "_id": "wp_spear_04",
+      "name": "별무리 창",
+      "source_name": "Longinus Spear(구 자체명 없음)",
+      "grade": "전설",
+      "slot": "weapon:spear",
+      "required_level": 58,
+      "attack": 336,
+      "defense": 70,
+      "price": 0,
+      "classes": [
+        "pikeman"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ],
+      "pow_bonus": 100,
+      "range": 2
+    },
+    {
+      "_id": "wp_bow_01",
+      "name": "잿돌 활",
+      "source_name": "Short Bow",
+      "grade": "일반",
+      "slot": "weapon:bow",
+      "required_level": 1,
+      "attack": 13,
+      "price": 6,
+      "classes": [
+        "archer"
+      ],
+      "range": 4
+    },
+    {
+      "_id": "wp_bow_02",
+      "name": "무쇠 활",
+      "source_name": "Long Bow",
+      "grade": "고급",
+      "slot": "weapon:bow",
+      "required_level": 24,
+      "attack": 92,
+      "price": 3300,
+      "classes": [
+        "archer"
+      ],
+      "range": 4
     },
     {
       "_id": "wp_bow_03",
-      "name": "Hawk Bow",
+      "name": "물빛 활",
+      "source_name": "Hawk Bow",
       "grade": "희귀",
       "slot": "weapon:bow",
       "required_level": 46,
       "attack": 205,
-      "range": 5,
       "price": 0,
       "classes": [
         "archer"
       ],
       "drop_from": [
         "spy_king"
-      ]
+      ],
+      "range": 5
+    },
+    {
+      "_id": "wp_bow_04",
+      "name": "별무리 활",
+      "source_name": "자체 설계(원작 대응 없음)",
+      "grade": "전설",
+      "slot": "weapon:bow",
+      "required_level": 58,
+      "attack": 320,
+      "price": 0,
+      "classes": [
+        "archer"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ],
+      "dex_bonus": 140,
+      "range": 6
+    },
+    {
+      "_id": "wp_gun_01",
+      "name": "잿돌 권총",
+      "source_name": "Sig P239",
+      "grade": "일반",
+      "slot": "weapon:gun",
+      "required_level": 1,
+      "attack": 16,
+      "price": 8,
+      "classes": [
+        "gunner"
+      ],
+      "range": 4
+    },
+    {
+      "_id": "wp_gun_02",
+      "name": "무쇠 권총",
+      "source_name": "Magnum .44",
+      "grade": "고급",
+      "slot": "weapon:gun",
+      "required_level": 24,
+      "attack": 100,
+      "price": 3600,
+      "classes": [
+        "gunner"
+      ],
+      "range": 4
     },
     {
       "_id": "wp_gun_03",
-      "name": "Atomic Gun",
+      "name": "물빛 소총",
+      "source_name": "Atomic Gun",
       "grade": "희귀",
       "slot": "weapon:gun",
       "required_level": 46,
       "attack": 215,
-      "range": 5,
       "price": 0,
       "classes": [
         "gunner"
       ],
       "drop_from": [
         "spy_king"
+      ],
+      "range": 5
+    },
+    {
+      "_id": "wp_gun_04",
+      "name": "별무리 광선총",
+      "source_name": "Plasma Beam",
+      "grade": "전설",
+      "slot": "weapon:gun",
+      "required_level": 58,
+      "attack": 350,
+      "price": 0,
+      "classes": [
+        "gunner"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ],
+      "dex_bonus": 100,
+      "range": 6
+    },
+    {
+      "_id": "wp_hgun_01",
+      "name": "무쇠 중화기",
+      "source_name": "자체 설계(원작 중화기는 부위만 확인)",
+      "grade": "고급",
+      "slot": "weapon:heavy_gun",
+      "required_level": 30,
+      "attack": 150,
+      "price": 4800,
+      "classes": [
+        "gunner"
+      ],
+      "range": 5
+    },
+    {
+      "_id": "wp_hgun_02",
+      "name": "별무리 중화기",
+      "source_name": "자체 설계(원작 대응 없음)",
+      "grade": "전설",
+      "slot": "weapon:heavy_gun",
+      "required_level": 58,
+      "attack": 380,
+      "price": 0,
+      "classes": [
+        "gunner"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ],
+      "range": 6,
+      "dex_bonus": 60
+    },
+    {
+      "_id": "wp_wand_00",
+      "name": "잿돌 법봉",
+      "source_name": "자체 설계(1레벨 마법 무기)",
+      "grade": "일반",
+      "slot": "weapon:wand",
+      "required_level": 1,
+      "attack": 4,
+      "spirit_attack": 12,
+      "price": 5,
+      "classes": [
+        "invoker",
+        "shaman",
+        "archer"
       ]
     },
     {
-      "_id": "wp_sword_04",
-      "name": "Nova Blade",
-      "grade": "전설",
-      "slot": "weapon:sword",
-      "required_level": 58,
-      "attack": 330,
-      "defense": 60,
-      "dex_bonus": 120,
+      "_id": "wp_wand_01",
+      "name": "잿돌 긴 법봉",
+      "source_name": "Bronze Wand",
+      "grade": "일반",
+      "slot": "weapon:wand",
+      "required_level": 10,
+      "attack": 6,
+      "spirit_attack": 30,
+      "price": 400,
+      "classes": [
+        "invoker",
+        "shaman",
+        "archer"
+      ]
+    },
+    {
+      "_id": "wp_wand_02",
+      "name": "무쇠 법봉",
+      "source_name": "자체 설계(원작 고급 완드 미공개)",
+      "grade": "고급",
+      "slot": "weapon:wand",
+      "required_level": 24,
+      "attack": 12,
+      "spirit_attack": 90,
+      "price": 3200,
+      "classes": [
+        "invoker",
+        "shaman",
+        "archer"
+      ]
+    },
+    {
+      "_id": "wp_wand_03",
+      "name": "물빛 법봉",
+      "source_name": "자체 설계(원작 희귀 완드 미공개)",
+      "grade": "희귀",
+      "slot": "weapon:wand",
+      "required_level": 46,
+      "attack": 20,
+      "spirit_attack": 220,
       "price": 0,
       "classes": [
-        "swordsman"
+        "invoker",
+        "shaman"
+      ],
+      "drop_from": [
+        "temple_priest"
+      ]
+    },
+    {
+      "_id": "wp_wand_04",
+      "name": "별무리 법봉",
+      "source_name": "자체 설계(원작 전설 완드 미공개)",
+      "grade": "전설",
+      "slot": "weapon:wand",
+      "required_level": 58,
+      "attack": 34,
+      "spirit_attack": 340,
+      "price": 0,
+      "classes": [
+        "invoker",
+        "shaman"
       ],
       "drop_from": [
         "palace_guardian"
       ]
     },
     {
-      "_id": "wp_gun_04",
-      "name": "Plasma Beam",
-      "grade": "전설",
-      "slot": "weapon:gun",
-      "required_level": 58,
-      "attack": 350,
-      "range": 6,
-      "dex_bonus": 100,
+      "_id": "wp_ring_03",
+      "name": "물빛 마법고리",
+      "source_name": "자체 설계(반지 마법 무기)",
+      "grade": "희귀",
+      "slot": "weapon:ring",
+      "required_level": 46,
+      "spirit_attack": 130,
       "price": 0,
       "classes": [
-        "gunner"
+        "invoker",
+        "shaman"
+      ],
+      "drop_from": [
+        "spy_king"
+      ]
+    },
+    {
+      "_id": "wp_ring_04",
+      "name": "별무리 마법고리",
+      "source_name": "자체 설계(반지 마법 무기)",
+      "grade": "전설",
+      "slot": "weapon:ring",
+      "required_level": 58,
+      "spirit_attack": 240,
+      "price": 0,
+      "classes": [
+        "invoker",
+        "shaman"
       ],
       "drop_from": [
         "palace_guardian"
@@ -240,7 +611,8 @@
     },
     {
       "_id": "ar_chest_01",
-      "name": "T-Shirt",
+      "name": "잿돌 상의",
+      "source_name": "T-Shirt",
       "grade": "일반",
       "slot": "armor:chest",
       "required_level": 1,
@@ -252,7 +624,8 @@
     },
     {
       "_id": "ar_pants_01",
-      "name": "Leather Pants",
+      "name": "잿돌 하의",
+      "source_name": "Leather Pants",
       "grade": "일반",
       "slot": "armor:pants",
       "required_level": 1,
@@ -264,7 +637,8 @@
     },
     {
       "_id": "ar_helm_01",
-      "name": "Sports Cap",
+      "name": "잿돌 모자",
+      "source_name": "Sports Cap",
       "grade": "일반",
       "slot": "armor:helm",
       "required_level": 1,
@@ -276,12 +650,13 @@
     },
     {
       "_id": "ar_gloves_01",
-      "name": "Leather Gloves",
+      "name": "잿돌 장갑",
+      "source_name": "Leather Gloves",
       "grade": "일반",
       "slot": "armor:gloves",
       "required_level": 5,
-      "defense": 5,
       "attack": 2,
+      "defense": 5,
       "price": 8,
       "classes": [
         "all"
@@ -289,20 +664,22 @@
     },
     {
       "_id": "ar_boots_01",
-      "name": "Leather Boots",
+      "name": "잿돌 신발",
+      "source_name": "Leather Boots",
       "grade": "일반",
       "slot": "armor:boots",
       "required_level": 3,
       "defense": 5,
-      "dex_bonus": 10,
       "price": 8,
       "classes": [
         "all"
-      ]
+      ],
+      "dex_bonus": 10
     },
     {
       "_id": "ar_shield_01",
-      "name": "Leather Buckler",
+      "name": "잿돌 방패",
+      "source_name": "Leather Buckler",
       "grade": "일반",
       "slot": "armor:shield",
       "required_level": 8,
@@ -315,8 +692,22 @@
       ]
     },
     {
+      "_id": "ar_belt_01",
+      "name": "잿돌 허리띠",
+      "source_name": "자체 설계(원작 벨트 부위 확인)",
+      "grade": "일반",
+      "slot": "armor:belt",
+      "required_level": 10,
+      "defense": 8,
+      "price": 60,
+      "classes": [
+        "all"
+      ]
+    },
+    {
       "_id": "ar_chest_02",
-      "name": "Poly Vest",
+      "name": "무쇠 상의",
+      "source_name": "Poly Vest",
       "grade": "고급",
       "slot": "armor:chest",
       "required_level": 24,
@@ -331,7 +722,8 @@
     },
     {
       "_id": "ar_pants_02",
-      "name": "Poly Pants",
+      "name": "무쇠 하의",
+      "source_name": "Poly Pants",
       "grade": "고급",
       "slot": "armor:pants",
       "required_level": 24,
@@ -346,7 +738,8 @@
     },
     {
       "_id": "ar_helm_02",
-      "name": "Steel Cap",
+      "name": "무쇠 투구",
+      "source_name": "Steel Cap",
       "grade": "고급",
       "slot": "armor:helm",
       "required_level": 24,
@@ -358,12 +751,13 @@
     },
     {
       "_id": "ar_gloves_02",
-      "name": "Steel Gloves",
+      "name": "무쇠 장갑",
+      "source_name": "Steel Gloves",
       "grade": "고급",
       "slot": "armor:gloves",
       "required_level": 24,
-      "defense": 30,
       "attack": 10,
+      "defense": 30,
       "price": 2000,
       "classes": [
         "pikeman",
@@ -374,23 +768,25 @@
     },
     {
       "_id": "ar_boots_02",
-      "name": "Steel Boots",
+      "name": "무쇠 신발",
+      "source_name": "Steel Boots",
       "grade": "고급",
       "slot": "armor:boots",
       "required_level": 24,
       "defense": 70,
-      "dex_bonus": 80,
       "price": 2400,
       "classes": [
         "pikeman",
         "swordsman",
         "gunner",
         "archer"
-      ]
+      ],
+      "dex_bonus": 80
     },
     {
       "_id": "ar_shield_02",
-      "name": "Steel Shield",
+      "name": "무쇠 방패",
+      "source_name": "Steel Shield",
       "grade": "고급",
       "slot": "armor:shield",
       "required_level": 24,
@@ -404,12 +800,12 @@
     },
     {
       "_id": "ar_chest_03",
-      "name": "Mithril Hara-ate",
+      "name": "물빛 상의",
+      "source_name": "Mithril Hara-ate",
       "grade": "희귀",
       "slot": "armor:chest",
       "required_level": 46,
       "defense": 340,
-      "pow_bonus": 60,
       "price": 0,
       "classes": [
         "all"
@@ -417,11 +813,13 @@
       "drop_from": [
         "yeti",
         "destroyer"
-      ]
+      ],
+      "pow_bonus": 60
     },
     {
       "_id": "ar_pants_03",
-      "name": "Jupiter Pants",
+      "name": "물빛 하의",
+      "source_name": "Jupiter Pants",
       "grade": "희귀",
       "slot": "armor:pants",
       "required_level": 46,
@@ -439,7 +837,8 @@
     },
     {
       "_id": "ar_helm_03",
-      "name": "Mithril Cap",
+      "name": "물빛 투구",
+      "source_name": "Mithril Cap",
       "grade": "희귀",
       "slot": "armor:helm",
       "required_level": 46,
@@ -454,12 +853,13 @@
     },
     {
       "_id": "ar_gloves_03",
-      "name": "Mithril Gloves",
+      "name": "물빛 장갑",
+      "source_name": "Mithril Gloves",
       "grade": "희귀",
       "slot": "armor:gloves",
       "required_level": 46,
-      "defense": 150,
       "attack": 60,
+      "defense": 150,
       "price": 0,
       "classes": [
         "all"
@@ -470,23 +870,26 @@
     },
     {
       "_id": "ar_boots_03",
-      "name": "Mithril Boots",
+      "name": "물빛 신발",
+      "source_name": "Mithril Boots",
       "grade": "희귀",
       "slot": "armor:boots",
       "required_level": 46,
       "defense": 200,
-      "dex_bonus": 190,
       "price": 0,
       "classes": [
         "all"
       ],
       "drop_from": [
+        "scout_drone",
         "scout_robot"
-      ]
+      ],
+      "dex_bonus": 190
     },
     {
       "_id": "ar_shield_03",
-      "name": "Mithril Shield",
+      "name": "물빛 방패",
+      "source_name": "Mithril Shield",
       "grade": "희귀",
       "slot": "armor:shield",
       "required_level": 46,
@@ -502,31 +905,50 @@
       ]
     },
     {
+      "_id": "ar_belt_03",
+      "name": "물빛 허리띠",
+      "source_name": "자체 설계(원작 벨트 근력 +300 규칙)",
+      "grade": "희귀",
+      "slot": "armor:belt",
+      "required_level": 46,
+      "defense": 150,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "scout_robot"
+      ],
+      "str_bonus": 300
+    },
+    {
       "_id": "ar_chest_04",
-      "name": "Sun Armor",
+      "name": "별무리 상의",
+      "source_name": "Sun Armor",
       "grade": "전설",
       "slot": "armor:chest",
       "required_level": 58,
       "defense": 520,
-      "pow_bonus": 120,
       "price": 0,
       "classes": [
         "pikeman",
         "swordsman",
-        "gunner"
+        "gunner",
+        "archer"
       ],
       "drop_from": [
         "palace_guardian"
-      ]
+      ],
+      "pow_bonus": 120
     },
     {
       "_id": "ar_shield_04",
-      "name": "Sun Shield",
+      "name": "별무리 방패",
+      "source_name": "Sun Shield",
       "grade": "전설",
       "slot": "armor:shield",
       "required_level": 58,
       "defense": 560,
-      "pow_bonus": 100,
       "price": 0,
       "classes": [
         "pikeman",
@@ -534,79 +956,245 @@
       ],
       "drop_from": [
         "palace_guardian"
-      ]
+      ],
+      "pow_bonus": 100
     },
     {
       "_id": "ac_neck_01",
-      "name": "Silver Necklace",
+      "name": "잿돌 목걸이",
+      "source_name": "Silver Necklace",
       "grade": "일반",
       "slot": "accessory:necklace",
       "required_level": 10,
       "defense": 5,
-      "spr_bonus": 25,
-      "dex_bonus": 25,
-      "pow_bonus": 10,
       "price": 220,
       "classes": [
         "all"
-      ]
+      ],
+      "spr_bonus": 25,
+      "dex_bonus": 25,
+      "pow_bonus": 10
     },
     {
       "_id": "ac_neck_02",
-      "name": "Gold Necklace",
+      "name": "무쇠 목걸이",
+      "source_name": "Gold Necklace",
       "grade": "고급",
       "slot": "accessory:necklace",
       "required_level": 30,
       "defense": 10,
-      "spr_bonus": 50,
-      "dex_bonus": 50,
-      "pow_bonus": 50,
       "price": 5000,
       "classes": [
         "all"
-      ]
+      ],
+      "spr_bonus": 50,
+      "dex_bonus": 50,
+      "pow_bonus": 50
     },
     {
       "_id": "ac_neck_03",
-      "name": "Pearl Necklace",
+      "name": "물빛 목걸이",
+      "source_name": "Pearl Necklace",
       "grade": "희귀",
       "slot": "accessory:necklace",
       "required_level": 45,
       "defense": 15,
-      "spr_bonus": 100,
-      "dex_bonus": 100,
-      "pow_bonus": 50,
       "price": 0,
       "classes": [
         "all"
       ],
       "drop_from": [
         "spy_king"
-      ]
+      ],
+      "spr_bonus": 100,
+      "dex_bonus": 100,
+      "pow_bonus": 50
     },
     {
       "_id": "ac_ring_01",
-      "name": "Silver Ring of Strength",
+      "name": "잿돌 반지",
+      "source_name": "Silver Ring of Strength",
       "grade": "일반",
       "slot": "accessory:ring",
       "required_level": 10,
-      "str_bonus": 45,
       "price": 180,
       "classes": [
         "all"
-      ]
+      ],
+      "str_bonus": 45
     },
     {
-      "_id": "ac_ring_03",
-      "name": "Gold Ring of Spirit",
+      "_id": "ac_ring_02",
+      "name": "무쇠 반지",
+      "source_name": "자체 설계(결번 보정)",
       "grade": "고급",
       "slot": "accessory:ring",
       "required_level": 30,
-      "spr_bonus": 190,
       "price": 4200,
       "classes": [
         "all"
-      ]
+      ],
+      "spr_bonus": 190
+    },
+    {
+      "_id": "ac_ankle_01",
+      "name": "잿돌 발찌",
+      "source_name": "자체 설계(원작 발찌 부위 확인)",
+      "grade": "일반",
+      "slot": "accessory:anklet",
+      "required_level": 20,
+      "price": 900,
+      "classes": [
+        "all"
+      ],
+      "dex_bonus": 60
+    },
+    {
+      "_id": "ac_ankle_03",
+      "name": "물빛 발찌",
+      "source_name": "자체 설계(원작 발찌 강화 확인)",
+      "grade": "희귀",
+      "slot": "accessory:anklet",
+      "required_level": 46,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "temple_priest"
+      ],
+      "dex_bonus": 300
+    },
+    {
+      "_id": "gn_sword",
+      "name": "자람 장검",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "weapon:sword",
+      "required_level": 50,
+      "attack": 80,
+      "price": 0,
+      "classes": [
+        "swordsman",
+        "shaman"
+      ],
+      "acquisition": "제작(천공 강화소)",
+      "base_attack": 80,
+      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+    },
+    {
+      "_id": "gn_spear",
+      "name": "자람 창",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "weapon:spear",
+      "required_level": 50,
+      "attack": 85,
+      "price": 0,
+      "classes": [
+        "pikeman"
+      ],
+      "range": 2,
+      "acquisition": "제작(천공 강화소)",
+      "base_attack": 85,
+      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+    },
+    {
+      "_id": "gn_bow",
+      "name": "자람 활",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "weapon:bow",
+      "required_level": 50,
+      "attack": 78,
+      "price": 0,
+      "classes": [
+        "archer"
+      ],
+      "range": 5,
+      "acquisition": "제작(천공 강화소)",
+      "base_attack": 78,
+      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+    },
+    {
+      "_id": "gn_gun",
+      "name": "자람 총",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "weapon:gun",
+      "required_level": 50,
+      "attack": 88,
+      "price": 0,
+      "classes": [
+        "gunner"
+      ],
+      "range": 5,
+      "acquisition": "제작(천공 강화소)",
+      "base_attack": 88,
+      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+    },
+    {
+      "_id": "gn_wand",
+      "name": "자람 법봉",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "weapon:wand",
+      "required_level": 50,
+      "attack": 30,
+      "spirit_attack": 120,
+      "price": 0,
+      "classes": [
+        "invoker",
+        "shaman"
+      ],
+      "acquisition": "제작(천공 강화소)",
+      "base_attack": 30,
+      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+    },
+    {
+      "_id": "gn_armor",
+      "name": "자람 상의",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "armor:chest",
+      "required_level": 50,
+      "defense": 300,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "acquisition": "제작(천공 강화소)",
+      "stage_formula": "defense = base_defense + round((stage + pow) * 8)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "base_defense": 300
+    },
+    {
+      "_id": "gn_ring",
+      "name": "자람 고리",
+      "source_name": "성장 아이템(Sunset) 계열",
+      "grade": "성장",
+      "slot": "accessory:ring",
+      "required_level": 50,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "spr_bonus": 100,
+      "acquisition": "제작(천공 강화소)",
+      "stage_formula": "spirit_attack = round((stage + spr) * 2)",
+      "max_stage": 20,
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
     }
   ]
 }

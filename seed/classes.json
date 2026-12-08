@@ -1,6 +1,6 @@
 {
-  "_source": "원작 레드문 온라인/모바일 공식 가이드의 '캐릭터 별 포인트 당 증가하는 수치' 표(9캐릭터)를 근거로, 6개 역할군으로 재구성.",
-  "_note": "성장 계수(growth)는 원작 공식 수치를 그대로 옮긴 '확인' 값. 직업 이름은 자체 IP용으로 새로 지은 것이며, 원작 캐릭터명은 참고 주석으로만 남긴다.",
+  "_source": "원작 레드문 온라인/모바일 공식 가이드의 '캐릭터 별 포인트 당 증가하는 수치' 표(9캐릭터)를 근거로, 9계보(코어 6 + 확장 3)로 재구성.",
+  "_note": "성장 계수(growth)는 원작 공식 수치를 그대로 옮긴 '확인' 값. 직업 이름은 자체 작명이며 원작 캐릭터명은 source_archetype 주석에만 남긴다. weapons[]는 원작 착용 무기 구성(확인)이고, 무기 '슬롯'은 ring_slots로 분리했다.",
   "design": {
     "base_at_level_1": {
       "str": 10,
@@ -9,7 +9,9 @@
       "pow": 10
     },
     "bonus_points_per_level": 3,
-    "primary_stat_rule": "주 스탯 2개에 포인트를 몰아넣는 원작 관행(예: 창병=근력+기골, 술사=정신, 궁수=민첩)을 그대로 따른다."
+    "primary_stat_rule": "주 스탯 1~2개에 포인트를 몰아넣는 원작 관행을 따른다(예: 창병=근력+기골, 술사=정신+기골).",
+    "ring_slot_rule": "ring_slots 는 손가락 슬롯 수다. weapons[] 의 ring 개수와 일치해야 하며, 술사·아즐라 계열은 반지 3개를 착용해 마법 공격을 만든다.",
+    "role_rule": "정신(spr)이 최저값인 직업은 정신을 주 스탯으로 두지 않는다. 총잡이는 근력+민첩, 방어구는 medium."
   },
   "classes": [
     {
@@ -29,9 +31,10 @@
       "weapons": [
         "spear"
       ],
+      "ring_slots": 0,
       "armor_type": "heavy",
       "source_archetype": "박진희(Jarexx) 계열 — 근력/기골 15, 정신 8",
-      "source": "확인(공식 표)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
       "id": "swordsman",
@@ -44,14 +47,16 @@
         "pow": 13
       },
       "primary_stats": [
-        "str"
+        "str",
+        "pow"
       ],
       "weapons": [
         "sword"
       ],
+      "ring_slots": 0,
       "armor_type": "heavy",
       "source_archetype": "사다드(Sadad) 계열 — 근력 15, 기골 13",
-      "source": "확인(공식 표)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
       "id": "gunner",
@@ -65,15 +70,16 @@
       },
       "primary_stats": [
         "str",
-        "spr"
+        "dex"
       ],
       "weapons": [
         "gun",
         "heavy_gun"
       ],
-      "armor_type": "heavy",
+      "ring_slots": 0,
+      "armor_type": "medium",
       "source_archetype": "캐논(Canon) 계열 — 근력 14, 민첩 12",
-      "source": "확인(공식 표)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
       "id": "archer",
@@ -86,19 +92,22 @@
         "pow": 10
       },
       "primary_stats": [
-        "dex"
+        "dex",
+        "spr"
       ],
       "weapons": [
-        "bow"
+        "bow",
+        "wand"
       ],
+      "ring_slots": 0,
       "armor_type": "light",
       "source_archetype": "라비타(Lavita) 계열 — 민첩 20",
-      "source": "확인(공식 표)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
       "id": "invoker",
       "name": "술사",
-      "role": "마법 딜러",
+      "role": "정신형 서포터·힐러",
       "growth": {
         "str": 8,
         "spr": 20,
@@ -106,20 +115,23 @@
         "pow": 10
       },
       "primary_stats": [
-        "spr"
+        "spr",
+        "pow"
       ],
       "weapons": [
-        "wand",
+        "ring",
+        "ring",
         "ring"
       ],
+      "ring_slots": 3,
       "armor_type": "robe",
-      "source_archetype": "필라르(Philar) 계열 — 정신 20",
-      "source": "확인(공식 표)"
+      "source_archetype": "필라르(Philar) 계열 — 정신 20, 반지 3개 착용",
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
       "id": "shaman",
       "name": "주술사",
-      "role": "마법·서포트",
+      "role": "정신형 서포터·디버퍼",
       "growth": {
         "str": 10,
         "spr": 15,
@@ -132,43 +144,87 @@
       ],
       "weapons": [
         "sword",
-        "wand"
+        "gun",
+        "wand",
+        "ring"
       ],
+      "ring_slots": 1,
       "armor_type": "robe",
       "source_archetype": "한지화(Kitara) 계열 — 정신 15, 민첩 13",
-      "source": "확인(공식 표)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     }
   ],
   "extensions": [
     {
+      "id": "allrounder",
       "name": "균형형(만능)",
+      "role": "균형 딜러",
       "growth": {
         "str": 12,
         "spr": 12,
         "dex": 12,
         "pow": 12
       },
-      "note": "원작 루나레나 계열. 4스탯 균등 성장."
+      "primary_stats": [
+        "str",
+        "dex"
+      ],
+      "weapons": [
+        "sword",
+        "bow"
+      ],
+      "ring_slots": 0,
+      "armor_type": "medium",
+      "source_archetype": "루나레나(Lunarena) 계열 — 4스탯 균등 12",
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
+      "id": "arcanist",
       "name": "마법 근접 하이브리드",
+      "role": "마법 근접 딜러",
       "growth": {
         "str": 10,
         "spr": 18,
         "dex": 8,
         "pow": 12
       },
-      "note": "원작 아즐라 계열(반지 3개 착용, 무기 없음)."
+      "primary_stats": [
+        "spr",
+        "pow"
+      ],
+      "weapons": [
+        "ring",
+        "ring",
+        "ring"
+      ],
+      "ring_slots": 3,
+      "armor_type": "robe",
+      "source_archetype": "아즐라(Azlar) 계열 — 정신 18, 반지 3개 착용(무기 없음)",
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     },
     {
+      "id": "weaponmaster",
       "name": "다무기 올라운더",
+      "role": "다무기 딜러",
       "growth": {
         "str": 14,
         "spr": 10,
         "dex": 14,
         "pow": 10
       },
-      "note": "원작 데스티노 계열(검·활·총)."
+      "primary_stats": [
+        "str",
+        "dex"
+      ],
+      "weapons": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "ring_slots": 0,
+      "armor_type": "medium",
+      "source_archetype": "데스티노(Destino) 계열 — 검·활·총",
+      "source": "확인(원작 공식 표 — 포인트당 상승치)"
     }
   ]
 }

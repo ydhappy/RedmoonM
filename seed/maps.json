@@ -1,22 +1,30 @@
 {
-  "_source": "지역 구성(지구 주택가→번화가→폐차장→사막→설원→궤도→시그너스권)은 원작 진행 순서를 참고해 10곳으로 압축.",
-  "_note": "지역 이름은 자체 IP용으로 새로 지었다. 원작 대응 지역은 source_zone에만 남긴다. 권장 레벨은 progression.json과 몬스터 레벨에서 역산한 설계값.",
+  "_source": "지역 구성(지구 주거지→번화가→폐차장→사막→설원→궤도→자유 마을→천공)은 원작 진행 순서(커뮤니티 가이드)를 참고해 10곳으로 압축.",
+  "_note": "지역 표시명은 자체 작명표로 새로 지었고 원작 대응은 source_zone 주석에만 남긴다. 권장 레벨 밴드·연결 그래프(connections)·안전 구역 플래그는 60레벨 압축 설계값. 결투장은 진행 밴드가 없어 min/max 를 null, currency 를 null 로 둔다.",
+  "design": {
+    "level_band_rule": "진행 밴드는 1~60을 겹침·빈칸 없이 자른다. 결투장(arena)은 pvpOnly 로 밴드 검사에서 제외한다.",
+    "connections_rule": "connections 는 양방향 그래프다. A→B 가 있으면 B→A 도 있어야 한다."
+  },
   "maps": [
     {
       "_id": "train",
-      "name": "초보 수련장",
+      "name": "새벽 마당",
       "min_level": 1,
       "max_level": 2,
       "monsters": [
         "thug"
       ],
+      "connections": [
+        "residential"
+      ],
+      "safeZone": true,
       "currency": "gold",
-      "source_zone": "초보존",
-      "note": "사망하지 않는 안전 구역. 원작 초보존 규칙(죽지 않음)을 그대로 가져왔다."
+      "source_zone": "초보존(추정)",
+      "note": "사망 페널티가 없는 안전 구역. 처음 접속한 캐릭터가 조작을 익히는 곳."
     },
     {
       "_id": "residential",
-      "name": "주택가",
+      "name": "담장 골목",
       "min_level": 3,
       "max_level": 14,
       "monsters": [
@@ -24,13 +32,19 @@
         "hooligan",
         "spy"
       ],
+      "connections": [
+        "train",
+        "downtown",
+        "arena"
+      ],
+      "safeZone": false,
       "currency": "gold",
       "source_zone": "주택가 1~3(Street)",
-      "note": "상점·은행·병원·목걸이 상인이 모인 생활 거점."
+      "note": "상점·은행·치료소·목걸이 상인이 모인 생활 거점."
     },
     {
       "_id": "downtown",
-      "name": "번화가",
+      "name": "등불 거리",
       "min_level": 15,
       "max_level": 24,
       "monsters": [
@@ -38,13 +52,18 @@
         "bully",
         "spy"
       ],
+      "connections": [
+        "residential",
+        "junkyard"
+      ],
+      "safeZone": false,
       "currency": "gold",
       "source_zone": "번화가 1~4(Downtown)",
-      "note": "첫 퀘스트 관문 지역. 원작은 100레벨에 번화가로 진출했다."
+      "note": "첫 관문 지역. 사람이 많아 필드 PK 태그가 자주 붙는다."
     },
     {
       "_id": "junkyard",
-      "name": "폐차장",
+      "name": "고철 벌판",
       "min_level": 25,
       "max_level": 34,
       "monsters": [
@@ -52,83 +71,117 @@
         "jester",
         "dragon_infantry"
       ],
+      "connections": [
+        "downtown",
+        "desert"
+      ],
+      "safeZone": false,
       "currency": "gold",
       "source_zone": "폐차장(Junkyard)",
-      "note": "경험치 효율이 좋아 중반 성장의 중심."
+      "note": "경험치 효율이 좋아 중반 성장의 중심지."
     },
     {
       "_id": "desert",
-      "name": "사막 전초",
+      "name": "모래 관문",
       "min_level": 35,
       "max_level": 41,
       "monsters": [
         "mutant",
         "spy_king"
       ],
+      "connections": [
+        "junkyard",
+        "snowfield"
+      ],
+      "safeZone": false,
       "currency": "gold",
       "source_zone": "사하라 1~2, 첩보대장 던전",
-      "note": "중간 보스(첩자장)가 주기적으로 리스폰."
+      "note": "중간 보스가 주기적으로 리스폰하는 관문."
     },
     {
       "_id": "snowfield",
-      "name": "설원",
+      "name": "서리 고원",
       "min_level": 42,
       "max_level": 49,
       "monsters": [
         "yeti",
         "destroyer"
       ],
+      "connections": [
+        "desert",
+        "orbital"
+      ],
+      "safeZone": false,
       "currency": "gold",
-      "source_zone": "히말라야",
-      "note": "던전 입구가 있고, 원작처럼 얼어붙은 인물을 찾는 퀘스트를 둘 수 있다."
+      "source_zone": "히말라야(필드·던전)",
+      "note": "던전 입구가 있고, 얼어붙은 인물을 찾는 퀘스트를 둘 수 있다."
     },
     {
       "_id": "orbital",
-      "name": "궤도 정거장",
+      "name": "궤도 부두",
       "min_level": 50,
       "max_level": 53,
       "monsters": [
         "scout_drone",
         "scout_robot"
       ],
+      "connections": [
+        "snowfield",
+        "freetown"
+      ],
+      "safeZone": false,
       "currency": "tau",
       "source_zone": "우주선·시그너스 AX~DX",
       "note": "화폐가 gold에서 tau로 바뀌는 첫 지역."
     },
     {
       "_id": "freetown",
-      "name": "자유 마을",
+      "name": "쉼터 마을",
       "min_level": 54,
       "max_level": 57,
       "monsters": [
         "temple_priest",
         "scout_robot"
       ],
+      "connections": [
+        "orbital",
+        "skykeep"
+      ],
+      "safeZone": true,
       "currency": "tau",
       "source_zone": "자유의마을(Freedom Village)",
       "note": "안전지대+필드. 후반 물약·강화 NPC 배치."
     },
     {
       "_id": "skykeep",
-      "name": "천공 성채",
+      "name": "구름 왕좌",
       "min_level": 58,
       "max_level": 60,
       "monsters": [
         "palace_guardian"
       ],
+      "connections": [
+        "freetown"
+      ],
+      "safeZone": false,
       "currency": "tau",
       "source_zone": "천공도시(Uni/Anatu/Bau/Cyrn/Dyaus)·천공성",
-      "note": "최종 보스 구역. 원작 천공성 던전에 대응."
+      "note": "최종 보스 구역."
     },
     {
       "_id": "arena",
-      "name": "결투장",
-      "min_level": 1,
-      "max_level": 60,
+      "name": "겨루기 마당",
+      "min_level": null,
+      "max_level": null,
       "monsters": [],
-      "currency": "none",
+      "connections": [
+        "residential"
+      ],
+      "safeZone": true,
+      "currency": null,
       "source_zone": "결투장(Battle Arena)",
-      "note": "PvP 전용. 사망해도 경험치·아이템 손실 없음(원작 규칙)."
+      "note": "PvP 전용. 사망해도 경험치·아이템 손실 없음(원작 규칙). 진행 밴드에는 포함되지 않는다.",
+      "pvpOnly": true
     }
   ]
 }

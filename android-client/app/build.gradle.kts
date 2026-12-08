@@ -74,7 +74,16 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Robolectric 이 리소스·매니페스트를 읽는다(생명주기 시나리오 시험).
+        unitTests.isIncludeAndroidResources = true
     }
+}
+
+// 이 컨테이너의 기본 user.home 이 비ASCII 라 Robolectric 캐시 경로가 '?'로 깨진다.
+// 테스트 JVM 에서만 /workspace 로 고정한다.
+tasks.withType<Test>().configureEach {
+    systemProperty("user.home", "/workspace")
+    environment("HOME", "/workspace")
 }
 
 dependencies {
@@ -85,6 +94,9 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
 
     testImplementation("junit:junit:4.13.2")
+    // 안드로이드 런타임 시뮬레이션(에뮬레이터 없이 액티비티 생명주기·자원 접근을 시험한다).
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
     // 안드로이드의 org.json 은 단위 테스트에서 스텁이라 실제 구현을 따로 넣는다.
     testImplementation("org.json:json:20240303")
 }

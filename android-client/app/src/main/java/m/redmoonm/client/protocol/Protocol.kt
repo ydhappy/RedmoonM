@@ -83,6 +83,9 @@ object ServerError {
     const val NOT_IMPLEMENTED = 17
     const val DEAD = 52
 
+    /** 서버 ErrorCode.DuplicateLogin(61). 새 접속이 이기고 이전 세션에 이 코드를 보낸 뒤 끊는다. */
+    const val DUPLICATE_LOGIN = 61
+
     fun describe(code: Int): String = when (code) {
         NONE -> "ok"
         BAD_REQUEST -> "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."
@@ -102,6 +105,7 @@ object ServerError {
         ALREADY_IN_WORLD -> "이미 월드에 입장해 있습니다."
         CHARACTER_LIMIT_REACHED -> "캐릭터를 더 만들 수 없습니다(최대 3개)."
         NOT_IMPLEMENTED -> "아직 지원하지 않는 기능입니다."
+        DUPLICATE_LOGIN -> "다른 곳에서 접속하여 종료되었습니다."
         DEAD -> "캐릭터가 쓰러진 상태입니다."
         else -> "오류 코드 $code"
     }

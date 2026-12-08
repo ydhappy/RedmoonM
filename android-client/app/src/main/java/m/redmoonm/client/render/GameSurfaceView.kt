@@ -104,6 +104,12 @@ class GameSurfaceView @JvmOverloads constructor(
     var client: GameClient? = null
     var actions: Actions? = null
 
+    /**
+     * 렌더 스레드가 프레임을 마칠 때마다 부른다(성능 계측 CL-10).
+     * 렌더 루프는 이 콜백 하나만 추가로 호출한다 — 그리기 동작은 건드리지 않는다.
+     */
+    var frameObserver: ((Long) -> Unit)? = null
+
     init {
         holder.addCallback(this)
         isFocusable = true
@@ -245,6 +251,11 @@ class GameSurfaceView @JvmOverloads constructor(
             }
         }
         recordFrame((System.nanoTime() - drawStart) / 1_000_000.0f)
+        // 계측 콜백이 예외를 던져도 렌더 스레드가 죽지 않게 감싼다.
+        try {
+            frameObserver?.invoke(System.nanoTime())
+        } catch (_: Throwable) {
+        }
     }
 
     // ------------------------------------------------------------ 프레임 계측

@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "note": "예링 님 납품 전 목록(설계서 18·20). 파일이 아직 없는 id 는 재생 요청이 no-op 이 된다. 파일을 assets/audio/ 아래에 넣으면 코드 수정 없이 소리가 난다.",
+  "bgm": [
+    { "id": "bgm-01-title", "file": "bgm/bgm-01-title.ogg", "loop": true, "durationMs": 90000 },
+    { "id": "bgm-02-village", "file": "bgm/bgm-02-village.ogg", "loop": true, "durationMs": 120000 },
+    { "id": "bgm-03-field", "file": "bgm/bgm-03-field.ogg", "loop": true, "durationMs": 120000 },
+    { "id": "bgm-04-combat", "file": "bgm/bgm-04-combat.ogg", "loop": true, "durationMs": 60000 },
+    { "id": "bgm-05-boss", "file": "bgm/bgm-05-boss.ogg", "loop": true, "durationMs": 90000 }
+  ],
+  "sfx": [
+    { "id": "sfx-01-step-dirt", "file": "sfx/sfx-01-step-dirt-01.ogg", "loop": false, "durationMs": 180 },
+    { "id": "sfx-02-step-stone", "file": "sfx/sfx-02-step-stone-01.ogg", "loop": false, "durationMs": 180 },
+    { "id": "sfx-03-step-grass", "file": "sfx/sfx-03-step-grass-01.ogg", "loop": false, "durationMs": 180 },
+    { "id": "sfx-04-attack", "file": "sfx/sfx-04-attack.ogg", "loop": false, "durationMs": 260 },
+    { "id": "sfx-05-cast", "file": "sfx/sfx-05-cast.ogg", "loop": false, "durationMs": 420 },
+    { "id": "sfx-06-hit", "file": "sfx/sfx-06-hit.ogg", "loop": false, "durationMs": 200 },
+    { "id": "sfx-07-levelup", "file": "sfx/sfx-07-levelup.ogg", "loop": false, "durationMs": 1200 },
+    { "id": "sfx-08-ui-tap", "file": "sfx/sfx-08-ui-tap.ogg", "loop": false, "durationMs": 90 },
+    { "id": "sfx-09-ui-open", "file": "sfx/sfx-09-ui-open.ogg", "loop": false, "durationMs": 160 },
+    { "id": "sfx-10-death", "file": "sfx/sfx-10-death.ogg", "loop": false, "durationMs": 900 }
+  ]
+}

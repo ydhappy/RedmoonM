@@ -1,0 +1,174 @@
+{
+  "_source": "원작 레드문 온라인/모바일 공식 가이드의 '캐릭터 별 포인트 당 증가하는 수치' 표(9캐릭터)를 근거로, 6개 역할군으로 재구성.",
+  "_note": "성장 계수(growth)는 원작 공식 수치를 그대로 옮긴 '확인' 값. 직업 이름은 자체 IP용으로 새로 지은 것이며, 원작 캐릭터명은 참고 주석으로만 남긴다.",
+  "design": {
+    "base_at_level_1": {
+      "str": 10,
+      "spr": 10,
+      "dex": 10,
+      "pow": 10
+    },
+    "bonus_points_per_level": 3,
+    "primary_stat_rule": "주 스탯 2개에 포인트를 몰아넣는 원작 관행(예: 창병=근력+기골, 술사=정신, 궁수=민첩)을 그대로 따른다."
+  },
+  "classes": [
+    {
+      "id": "pikeman",
+      "name": "창병",
+      "role": "근접 딜탱",
+      "growth": {
+        "str": 15,
+        "spr": 8,
+        "dex": 10,
+        "pow": 15
+      },
+      "primary_stats": [
+        "str",
+        "pow"
+      ],
+      "weapons": [
+        "spear"
+      ],
+      "armor_type": "heavy",
+      "source_archetype": "박진희(Jarexx) 계열 — 근력/기골 15, 정신 8",
+      "source": "확인(공식 표)"
+    },
+    {
+      "id": "swordsman",
+      "name": "검사",
+      "role": "근접 딜러",
+      "growth": {
+        "str": 15,
+        "spr": 10,
+        "dex": 10,
+        "pow": 13
+      },
+      "primary_stats": [
+        "str"
+      ],
+      "weapons": [
+        "sword"
+      ],
+      "armor_type": "heavy",
+      "source_archetype": "사다드(Sadad) 계열 — 근력 15, 기골 13",
+      "source": "확인(공식 표)"
+    },
+    {
+      "id": "gunner",
+      "name": "총잡이",
+      "role": "원거리 딜러",
+      "growth": {
+        "str": 14,
+        "spr": 10,
+        "dex": 12,
+        "pow": 12
+      },
+      "primary_stats": [
+        "str",
+        "spr"
+      ],
+      "weapons": [
+        "gun",
+        "heavy_gun"
+      ],
+      "armor_type": "heavy",
+      "source_archetype": "캐논(Canon) 계열 — 근력 14, 민첩 12",
+      "source": "확인(공식 표)"
+    },
+    {
+      "id": "archer",
+      "name": "궁수",
+      "role": "원거리 민첩형",
+      "growth": {
+        "str": 8,
+        "spr": 10,
+        "dex": 20,
+        "pow": 10
+      },
+      "primary_stats": [
+        "dex"
+      ],
+      "weapons": [
+        "bow"
+      ],
+      "armor_type": "light",
+      "source_archetype": "라비타(Lavita) 계열 — 민첩 20",
+      "source": "확인(공식 표)"
+    },
+    {
+      "id": "invoker",
+      "name": "술사",
+      "role": "마법 딜러",
+      "growth": {
+        "str": 8,
+        "spr": 20,
+        "dex": 10,
+        "pow": 10
+      },
+      "primary_stats": [
+        "spr"
+      ],
+      "weapons": [
+        "wand",
+        "ring"
+      ],
+      "armor_type": "robe",
+      "source_archetype": "필라르(Philar) 계열 — 정신 20",
+      "source": "확인(공식 표)"
+    },
+    {
+      "id": "shaman",
+      "name": "주술사",
+      "role": "마법·서포트",
+      "growth": {
+        "str": 10,
+        "spr": 15,
+        "dex": 13,
+        "pow": 10
+      },
+      "primary_stats": [
+        "spr",
+        "dex"
+      ],
+      "weapons": [
+        "sword",
+        "wand"
+      ],
+      "armor_type": "robe",
+      "source_archetype": "한지화(Kitara) 계열 — 정신 15, 민첩 13",
+      "source": "확인(공식 표)"
+    }
+  ],
+  "extensions": [
+    {
+      "name": "균형형(만능)",
+      "growth": {
+        "str": 12,
+        "spr": 12,
+        "dex": 12,
+        "pow": 12
+      },
+      "note": "원작 루나레나 계열. 4스탯 균등 성장."
+    },
+    {
+      "name": "마법 근접 하이브리드",
+      "growth": {
+        "str": 10,
+        "spr": 18,
+        "dex": 8,
+        "pow": 12
+      },
+      "note": "원작 아즐라 계열(반지 3개 착용, 무기 없음)."
+    },
+    {
+      "name": "다무기 올라운더",
+      "growth": {
+        "str": 14,
+        "spr": 10,
+        "dex": 14,
+        "pow": 10
+      },
+      "note": "원작 데스티노 계열(검·활·총)."
+    }
+  ]
+}

@@ -1,0 +1,626 @@
+{
+  "_source": "우리 서버 설계값(2026-12-08). 원작 레드문의 성장 감각을 60레벨 구간으로 압축해 재설계.",
+  "_note": "경험치 공식은 원작에 공개된 바 없어 '설계(추정)'. 표본 값은 아래 식으로 계산했고, 몬스터 경험치는 '레벨당 목표 처치 수'에서 역산했다.",
+  "design": {
+    "level_cap": 60,
+    "formula": "exp_to_next(L) = round5(100 * L^2.5 * 1.03^L)",
+    "monster_exp_rule": "monster_exp(L) = round5(exp_to_next(L) / kills_target(L))",
+    "kills_target": {
+      "1-10": 10,
+      "11-30": 12,
+      "31-45": 16,
+      "46-55": 22,
+      "56-60": 30
+    },
+    "bonus_points_per_level": 3,
+    "bonus_points_total_at_60": 180,
+    "notes": [
+      "L^2.5 항이 구간 체감을, 1.03^L 항이 후반 가속을 만든다.",
+      "목표 처치 수를 10 → 30으로 올려 원작의 후반 슬로다운(900레벨 이후 급증)을 60레벨 안에 옮겼다.",
+      "원작 근거: 레벨업당 보너스 포인트 2(확인), 표기 만렙 1000(확인), 초반 몬스터 10마리 내외로 1레벨(커뮤니티), 900레벨 이후 필요 경험치 급증(커뮤니티 확인).",
+      "튜닝 지점: 100(기본 계수)과 1.03(후반 가속) 두 값만 바꿔 전체 난이도를 조절할 수 있다."
+    ]
+  },
+  "curve": [
+    {
+      "level": 1,
+      "exp_to_next": 105,
+      "exp_cumulative": 105,
+      "bonus_points": 3,
+      "recommended_map": "초보 수련장",
+      "typical_monster_exp": 10,
+      "kills_per_level": 10,
+      "recommended_map_id": "train"
+    },
+    {
+      "level": 2,
+      "exp_to_next": 600,
+      "exp_cumulative": 705,
+      "bonus_points": 3,
+      "recommended_map": "초보 수련장",
+      "typical_monster_exp": 60,
+      "kills_per_level": 10,
+      "recommended_map_id": "train"
+    },
+    {
+      "level": 3,
+      "exp_to_next": 1705,
+      "exp_cumulative": 2410,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 170,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 4,
+      "exp_to_next": 3600,
+      "exp_cumulative": 6010,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 360,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 5,
+      "exp_to_next": 6480,
+      "exp_cumulative": 12490,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 650,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 6,
+      "exp_to_next": 10530,
+      "exp_cumulative": 23020,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 1055,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 7,
+      "exp_to_next": 15945,
+      "exp_cumulative": 38965,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 1595,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 8,
+      "exp_to_next": 22930,
+      "exp_cumulative": 61895,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 2295,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 9,
+      "exp_to_next": 31705,
+      "exp_cumulative": 93600,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 3170,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 10,
+      "exp_to_next": 42500,
+      "exp_cumulative": 136100,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 4250,
+      "kills_per_level": 10,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 11,
+      "exp_to_next": 55550,
+      "exp_cumulative": 191650,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 4630,
+      "kills_per_level": 12,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 12,
+      "exp_to_next": 71120,
+      "exp_cumulative": 262770,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 5925,
+      "kills_per_level": 12,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 13,
+      "exp_to_next": 89485,
+      "exp_cumulative": 352255,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 7455,
+      "kills_per_level": 12,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 14,
+      "exp_to_next": 110930,
+      "exp_cumulative": 463185,
+      "bonus_points": 3,
+      "recommended_map": "주택가",
+      "typical_monster_exp": 9245,
+      "kills_per_level": 12,
+      "recommended_map_id": "residential"
+    },
+    {
+      "level": 15,
+      "exp_to_next": 135765,
+      "exp_cumulative": 598950,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 11315,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 16,
+      "exp_to_next": 164320,
+      "exp_cumulative": 763270,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 13695,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 17,
+      "exp_to_next": 196950,
+      "exp_cumulative": 960220,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 16410,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 18,
+      "exp_to_next": 234020,
+      "exp_cumulative": 1194240,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 19500,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 19,
+      "exp_to_next": 275925,
+      "exp_cumulative": 1470165,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 22995,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 20,
+      "exp_to_next": 323085,
+      "exp_cumulative": 1793250,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 26925,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 21,
+      "exp_to_next": 375950,
+      "exp_cumulative": 2169200,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 31330,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 22,
+      "exp_to_next": 434985,
+      "exp_cumulative": 2604185,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 36250,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 23,
+      "exp_to_next": 500700,
+      "exp_cumulative": 3104885,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 41725,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 24,
+      "exp_to_next": 573615,
+      "exp_cumulative": 3678500,
+      "bonus_points": 3,
+      "recommended_map": "번화가",
+      "typical_monster_exp": 47800,
+      "kills_per_level": 12,
+      "recommended_map_id": "downtown"
+    },
+    {
+      "level": 25,
+      "exp_to_next": 654305,
+      "exp_cumulative": 4332805,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 54525,
+      "kills_per_level": 12,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 26,
+      "exp_to_next": 743365,
+      "exp_cumulative": 5076170,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 61945,
+      "kills_per_level": 12,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 27,
+      "exp_to_next": 841425,
+      "exp_cumulative": 5917595,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 70120,
+      "kills_per_level": 12,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 28,
+      "exp_to_next": 949155,
+      "exp_cumulative": 6866750,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 79095,
+      "kills_per_level": 12,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 29,
+      "exp_to_next": 1067270,
+      "exp_cumulative": 7934020,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 88940,
+      "kills_per_level": 12,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 30,
+      "exp_to_next": 1196520,
+      "exp_cumulative": 9130540,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 99710,
+      "kills_per_level": 12,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 31,
+      "exp_to_next": 1337700,
+      "exp_cumulative": 10468240,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 83605,
+      "kills_per_level": 16,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 32,
+      "exp_to_next": 1491645,
+      "exp_cumulative": 11959885,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 93230,
+      "kills_per_level": 16,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 33,
+      "exp_to_next": 1659255,
+      "exp_cumulative": 13619140,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 103705,
+      "kills_per_level": 16,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 34,
+      "exp_to_next": 1841465,
+      "exp_cumulative": 15460605,
+      "bonus_points": 3,
+      "recommended_map": "폐차장",
+      "typical_monster_exp": 115090,
+      "kills_per_level": 16,
+      "recommended_map_id": "junkyard"
+    },
+    {
+      "level": 35,
+      "exp_to_next": 2039260,
+      "exp_cumulative": 17499865,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 127455,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 36,
+      "exp_to_next": 2253700,
+      "exp_cumulative": 19753565,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 140855,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 37,
+      "exp_to_next": 2485890,
+      "exp_cumulative": 22239455,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 155370,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 38,
+      "exp_to_next": 2736990,
+      "exp_cumulative": 24976445,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 171060,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 39,
+      "exp_to_next": 3008245,
+      "exp_cumulative": 27984690,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 188015,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 40,
+      "exp_to_next": 3300950,
+      "exp_cumulative": 31285640,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 206310,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 41,
+      "exp_to_next": 3616480,
+      "exp_cumulative": 34902120,
+      "bonus_points": 3,
+      "recommended_map": "사막 전초",
+      "typical_monster_exp": 226030,
+      "kills_per_level": 16,
+      "recommended_map_id": "desert"
+    },
+    {
+      "level": 42,
+      "exp_to_next": 3956275,
+      "exp_cumulative": 38858395,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 247265,
+      "kills_per_level": 16,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 43,
+      "exp_to_next": 4321870,
+      "exp_cumulative": 43180265,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 270115,
+      "kills_per_level": 16,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 44,
+      "exp_to_next": 4714870,
+      "exp_cumulative": 47895135,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 294680,
+      "kills_per_level": 16,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 45,
+      "exp_to_next": 5136965,
+      "exp_cumulative": 53032100,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 321060,
+      "kills_per_level": 16,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 46,
+      "exp_to_next": 5589935,
+      "exp_cumulative": 58622035,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 254090,
+      "kills_per_level": 22,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 47,
+      "exp_to_next": 6075670,
+      "exp_cumulative": 64697705,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 276165,
+      "kills_per_level": 22,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 48,
+      "exp_to_next": 6596140,
+      "exp_cumulative": 71293845,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 299825,
+      "kills_per_level": 22,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 49,
+      "exp_to_next": 7153430,
+      "exp_cumulative": 78447275,
+      "bonus_points": 3,
+      "recommended_map": "설원",
+      "typical_monster_exp": 325155,
+      "kills_per_level": 22,
+      "recommended_map_id": "snowfield"
+    },
+    {
+      "level": 50,
+      "exp_to_next": 7749725,
+      "exp_cumulative": 86197000,
+      "bonus_points": 3,
+      "recommended_map": "궤도 정거장",
+      "typical_monster_exp": 352260,
+      "kills_per_level": 22,
+      "recommended_map_id": "orbital"
+    },
+    {
+      "level": 51,
+      "exp_to_next": 8387335,
+      "exp_cumulative": 94584335,
+      "bonus_points": 3,
+      "recommended_map": "궤도 정거장",
+      "typical_monster_exp": 381240,
+      "kills_per_level": 22,
+      "recommended_map_id": "orbital"
+    },
+    {
+      "level": 52,
+      "exp_to_next": 9068680,
+      "exp_cumulative": 103653015,
+      "bonus_points": 3,
+      "recommended_map": "궤도 정거장",
+      "typical_monster_exp": 412215,
+      "kills_per_level": 22,
+      "recommended_map_id": "orbital"
+    },
+    {
+      "level": 53,
+      "exp_to_next": 9796310,
+      "exp_cumulative": 113449325,
+      "bonus_points": 3,
+      "recommended_map": "궤도 정거장",
+      "typical_monster_exp": 445285,
+      "kills_per_level": 22,
+      "recommended_map_id": "orbital"
+    },
+    {
+      "level": 54,
+      "exp_to_next": 10572910,
+      "exp_cumulative": 124022235,
+      "bonus_points": 3,
+      "recommended_map": "자유 마을",
+      "typical_monster_exp": 480585,
+      "kills_per_level": 22,
+      "recommended_map_id": "freetown"
+    },
+    {
+      "level": 55,
+      "exp_to_next": 11401290,
+      "exp_cumulative": 135423525,
+      "bonus_points": 3,
+      "recommended_map": "자유 마을",
+      "typical_monster_exp": 518240,
+      "kills_per_level": 22,
+      "recommended_map_id": "freetown"
+    },
+    {
+      "level": 56,
+      "exp_to_next": 12284420,
+      "exp_cumulative": 147707945,
+      "bonus_points": 3,
+      "recommended_map": "자유 마을",
+      "typical_monster_exp": 409480,
+      "kills_per_level": 30,
+      "recommended_map_id": "freetown"
+    },
+    {
+      "level": 57,
+      "exp_to_next": 13225405,
+      "exp_cumulative": 160933350,
+      "bonus_points": 3,
+      "recommended_map": "자유 마을",
+      "typical_monster_exp": 440845,
+      "kills_per_level": 30,
+      "recommended_map_id": "freetown"
+    },
+    {
+      "level": 58,
+      "exp_to_next": 14227515,
+      "exp_cumulative": 175160865,
+      "bonus_points": 3,
+      "recommended_map": "천공 성채",
+      "typical_monster_exp": 474250,
+      "kills_per_level": 30,
+      "recommended_map_id": "skykeep"
+    },
+    {
+      "level": 59,
+      "exp_to_next": 15294185,
+      "exp_cumulative": 190455050,
+      "bonus_points": 3,
+      "recommended_map": "천공 성채",
+      "typical_monster_exp": 509805,
+      "kills_per_level": 30,
+      "recommended_map_id": "skykeep"
+    },
+    {
+      "level": 60,
+      "exp_to_next": 16429020,
+      "exp_cumulative": 206884070,
+      "bonus_points": 3,
+      "recommended_map": "천공 성채",
+      "typical_monster_exp": 547635,
+      "kills_per_level": 30,
+      "recommended_map_id": "skykeep"
+    }
+  ]
+}

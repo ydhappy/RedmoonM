@@ -1,0 +1,85 @@
+{
+  "_source": "원작 공식 Q&A(redgames.oqupie.com/portals/1224/articles/24506) + 모바일 공식 가이드의 능력치 설명을 근거로, 파생 공식은 우리 서버 설계값.",
+  "_note": "능력치 이름·의미·캐릭터별 포인트당 상승치는 '확인'. 파생 공식(HP/공격력/방어력/명중)은 원작 미공개로 '설계(추정)'.",
+  "primary": [
+    {
+      "key": "str",
+      "name": "근력",
+      "perks": [
+        "기본 공격력 상승",
+        "근접 계열 스킬 피해량 상승",
+        "소지 무게 한도 상승"
+      ],
+      "source": "공식"
+    },
+    {
+      "key": "spr",
+      "name": "정신",
+      "perks": [
+        "마법 계열 스킬 피해량·명중률 상승",
+        "버프/디버프 지속시간 상승",
+        "MP 한도 상승"
+      ],
+      "source": "공식"
+    },
+    {
+      "key": "dex",
+      "name": "민첩",
+      "perks": [
+        "근접/원거리 명중률·크리티컬 확률 상승",
+        "이동·공격 속도 소폭 상승"
+      ],
+      "source": "공식"
+    },
+    {
+      "key": "pow",
+      "name": "기골",
+      "perks": [
+        "최대 생명력 상승",
+        "피격 시 방어력 상승"
+      ],
+      "source": "공식"
+    }
+  ],
+  "secondary": [
+    {
+      "key": "honor",
+      "name": "명성",
+      "min": -1000,
+      "max": 1000,
+      "rule": "양수(+)면 선 계열, 음수(-)면 악 계열. 명성에 따라 사용 가능한 스킬이 갈린다.",
+      "source": "공식(모바일 가이드) + 커뮤니티(스킬표)"
+    },
+    {
+      "key": "bp",
+      "name": "보너스 포인트",
+      "rule": "레벨업마다 3pt(설계). 스탯 1pt 투자 시 클래스 계수만큼 상승.",
+      "source": "원작 2pt/레벨(확인) → 우리 서버 3pt/레벨(설계)"
+    }
+  ],
+  "base_at_level_1": {
+    "str": 10,
+    "spr": 10,
+    "dex": 10,
+    "pow": 10,
+    "source": "원작 극약 사용 시 10-10-10-10으로 초기화(커뮤니티 확인)"
+  },
+  "derived_formulas": {
+    "hp_max": "150 + pow*4 + level*8",
+    "mp_max": "60 + spr*2.5",
+    "attack_physical": "str*0.8 + weapon.attack",
+    "attack_magic": "spr*0.9 + weapon.spirit_attack",
+    "defense": "pow*0.6 + armor.defense_sum",
+    "accuracy": "dex*0.6 + level*2",
+    "evasion": "dex*0.3",
+    "crit_chance": "min(0.35, dex/4000)",
+    "crit_damage": "1.5 + dex/20000",
+    "weight_limit": "300 + str*0.25",
+    "move_speed": "100 + min(60, dex*0.02)",
+    "damage_roll": "uniform(0.85, 1.15) — 원작은 공격력의 20~80%가 타격치(공식 Q&A), 우리 서버는 편차를 줄여 0.85~1.15로 설계"
+  },
+  "notes": [
+    "원작 캐릭터별 '포인트당 상승치'(근력/정신/민첩/기골)는 공식 모바일 가이드 표로 확인됨 — classes.json의 growth 값이 그것이다.",
+    "원작 명성 범위는 퀘스트 진행에 따라 확장되며 500레벨 퀘스트 완료 후 ±1000까지 열린다(커뮤니티 확인)."
+  ]
+}

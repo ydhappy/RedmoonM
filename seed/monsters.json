@@ -1,0 +1,286 @@
+{
+  "_source": "원작 몬스터 이름·등장 지역 감각은 커뮤니티 위키/육성 가이드 참고. HP·공격력·방어력·경험치는 우리 서버 설계값.",
+  "_note": "원작은 몬스터별 Str/Spr/Dex/Pow와 경험치가 알려져 있으나(예: 깡패 10/10/10/10·경험치 2, 첩자1 100/60/125/125·48, 건달 350/350/400/350·513, 사이보그 900/800/800/1000·1,166, 용족보병 900/800/800/950·5,004, 돌연변이 1350/1250/1250/1500·12,523) HP는 공개돼 있지 않다. 우리 HP/공격력은 그 감각을 60레벨로 옮긴 설계값.",
+  "formula": {
+    "hp": "round(20 + 9*level^1.55) (보스 ×4.5)",
+    "attack": "round(6 + 3.2*level^1.25) (보스 ×1.6)",
+    "defense": "round(1.5*level^1.15) (보스 ×1.6)",
+    "exp": "progression.json의 typical_monster_exp(level) (보스 ×6)"
+  },
+  "monsters": [
+    {
+      "_id": "thug",
+      "name": "깡패",
+      "level": 2,
+      "is_boss": false,
+      "hp": 46,
+      "attack": 14,
+      "defense": 3,
+      "exp": 60,
+      "zone": "residential",
+      "drops": [
+        "gold"
+      ],
+      "note": "쓰러진 주먹을 휘두르는 뒷골목 건달. 원작 주택가 초반 몬스터와 같은 자리.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "hooligan",
+      "name": "불량배",
+      "level": 4,
+      "is_boss": false,
+      "hp": 97,
+      "attack": 24,
+      "defense": 7,
+      "exp": 360,
+      "zone": "residential",
+      "drops": [
+        "gold"
+      ],
+      "note": "무리를 지어 붙는 기본 잡몹.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "spy",
+      "name": "첩자",
+      "level": 8,
+      "is_boss": false,
+      "hp": 246,
+      "attack": 49,
+      "defense": 16,
+      "exp": 2295,
+      "zone": "residential",
+      "drops": [
+        "gold"
+      ],
+      "note": "가끔 홀드(이동 불가)를 걸어온다. 원작 첩자 계열.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "robber",
+      "name": "도둑",
+      "level": 13,
+      "is_boss": false,
+      "hp": 500,
+      "attack": 85,
+      "defense": 29,
+      "exp": 7455,
+      "zone": "downtown",
+      "drops": [
+        "gold"
+      ],
+      "note": "원거리 견제와 근접을 섞는다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "bully",
+      "name": "건달",
+      "level": 18,
+      "is_boss": false,
+      "hp": 814,
+      "attack": 125,
+      "defense": 42,
+      "exp": 19500,
+      "zone": "downtown",
+      "drops": [
+        "gold"
+      ],
+      "note": "점프킥으로 넉백을 준다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "cyborg",
+      "name": "사이보그",
+      "level": 27,
+      "is_boss": false,
+      "hp": 1509,
+      "attack": 203,
+      "defense": 66,
+      "exp": 70120,
+      "zone": "junkyard",
+      "drops": [
+        "gold"
+      ],
+      "note": "방어력이 높고 느리다. 원작 폐차장 계열.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "jester",
+      "name": "광대",
+      "level": 31,
+      "is_boss": false,
+      "hp": 1864,
+      "attack": 240,
+      "defense": 78,
+      "exp": 83605,
+      "zone": "junkyard",
+      "drops": [
+        "gold"
+      ],
+      "note": "경험치 효율이 좋은 중반 사냥 대상.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "dragon_infantry",
+      "name": "용족 보병",
+      "level": 34,
+      "is_boss": false,
+      "hp": 2148,
+      "attack": 269,
+      "defense": 87,
+      "exp": 115090,
+      "zone": "junkyard",
+      "drops": [
+        "gold"
+      ],
+      "note": "원작 용족 보병 계열. 방어구 드랍.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "mutant",
+      "name": "돌연변이",
+      "level": 38,
+      "is_boss": false,
+      "hp": 2549,
+      "attack": 308,
+      "defense": 98,
+      "exp": 171060,
+      "zone": "desert",
+      "drops": [
+        "wp_sword_03",
+        "wp_spear_03",
+        "gold"
+      ],
+      "note": "체력이 두껍고 한 방이 아프다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "spy_king",
+      "name": "첩자장",
+      "level": 41,
+      "is_boss": true,
+      "hp": 12892,
+      "attack": 540,
+      "defense": 171,
+      "exp": 1356180,
+      "zone": "desert",
+      "drops": [
+        "wp_sword_03",
+        "wp_spear_03",
+        "wp_bow_03",
+        "wp_gun_03",
+        "ac_neck_03",
+        "gold"
+      ],
+      "note": "중간 보스. 은신 후 기습한다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "yeti",
+      "name": "설인",
+      "level": 45,
+      "is_boss": false,
+      "hp": 3306,
+      "attack": 379,
+      "defense": 119,
+      "exp": 321060,
+      "zone": "snowfield",
+      "drops": [
+        "ar_chest_03",
+        "ar_helm_03",
+        "ar_gloves_03",
+        "tau"
+      ],
+      "note": "체력이 닳수록 공격력이 오른다(원작 설인 특성).",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "destroyer",
+      "name": "파괴자",
+      "level": 48,
+      "is_boss": false,
+      "hp": 3652,
+      "attack": 410,
+      "defense": 129,
+      "exp": 299825,
+      "zone": "snowfield",
+      "drops": [
+        "ar_chest_03",
+        "ar_pants_03",
+        "ar_shield_03",
+        "tau"
+      ],
+      "note": "원거리 광역 공격을 사용한다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "scout_drone",
+      "name": "정찰기",
+      "level": 52,
+      "is_boss": false,
+      "hp": 4132,
+      "attack": 453,
+      "defense": 141,
+      "exp": 412215,
+      "zone": "orbital",
+      "drops": [
+        "tau"
+      ],
+      "note": "빠르게 붙었다 빠지는 원거리형.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "scout_robot",
+      "name": "정찰로봇",
+      "level": 56,
+      "is_boss": false,
+      "hp": 4632,
+      "attack": 496,
+      "defense": 154,
+      "exp": 409480,
+      "zone": "orbital",
+      "drops": [
+        "ar_boots_03",
+        "tau"
+      ],
+      "note": "방어력이 높은 기계형.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "temple_priest",
+      "name": "성전 사제",
+      "level": 57,
+      "is_boss": false,
+      "hp": 4761,
+      "attack": 507,
+      "defense": 157,
+      "exp": 440845,
+      "zone": "freetown",
+      "drops": [
+        "tau"
+      ],
+      "note": "정신 공격과 회복을 함께 쓴다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    },
+    {
+      "_id": "palace_guardian",
+      "name": "궁정 수호자",
+      "level": 60,
+      "is_boss": true,
+      "hp": 23188,
+      "attack": 864,
+      "defense": 265,
+      "exp": 3285810,
+      "zone": "skykeep",
+      "drops": [
+        "wp_sword_04",
+        "wp_gun_04",
+        "ar_chest_04",
+        "ar_shield_04",
+        "tau"
+      ],
+      "note": "최종 보스. 광역기와 버프 해제를 사용한다.",
+      "source": "이름·계열 위치는 원작 참고(커뮤니티 위키·가이드), 수치는 우리 서버 설계값"
+    }
+  ]
+}

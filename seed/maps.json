@@ -1,0 +1,134 @@
+{
+  "_source": "지역 구성(지구 주택가→번화가→폐차장→사막→설원→궤도→시그너스권)은 원작 진행 순서를 참고해 10곳으로 압축.",
+  "_note": "지역 이름은 자체 IP용으로 새로 지었다. 원작 대응 지역은 source_zone에만 남긴다. 권장 레벨은 progression.json과 몬스터 레벨에서 역산한 설계값.",
+  "maps": [
+    {
+      "_id": "train",
+      "name": "초보 수련장",
+      "min_level": 1,
+      "max_level": 2,
+      "monsters": [
+        "thug"
+      ],
+      "currency": "gold",
+      "source_zone": "초보존",
+      "note": "사망하지 않는 안전 구역. 원작 초보존 규칙(죽지 않음)을 그대로 가져왔다."
+    },
+    {
+      "_id": "residential",
+      "name": "주택가",
+      "min_level": 3,
+      "max_level": 14,
+      "monsters": [
+        "thug",
+        "hooligan",
+        "spy"
+      ],
+      "currency": "gold",
+      "source_zone": "주택가 1~3(Street)",
+      "note": "상점·은행·병원·목걸이 상인이 모인 생활 거점."
+    },
+    {
+      "_id": "downtown",
+      "name": "번화가",
+      "min_level": 15,
+      "max_level": 24,
+      "monsters": [
+        "robber",
+        "bully",
+        "spy"
+      ],
+      "currency": "gold",
+      "source_zone": "번화가 1~4(Downtown)",
+      "note": "첫 퀘스트 관문 지역. 원작은 100레벨에 번화가로 진출했다."
+    },
+    {
+      "_id": "junkyard",
+      "name": "폐차장",
+      "min_level": 25,
+      "max_level": 34,
+      "monsters": [
+        "cyborg",
+        "jester",
+        "dragon_infantry"
+      ],
+      "currency": "gold",
+      "source_zone": "폐차장(Junkyard)",
+      "note": "경험치 효율이 좋아 중반 성장의 중심."
+    },
+    {
+      "_id": "desert",
+      "name": "사막 전초",
+      "min_level": 35,
+      "max_level": 41,
+      "monsters": [
+        "mutant",
+        "spy_king"
+      ],
+      "currency": "gold",
+      "source_zone": "사하라 1~2, 첩보대장 던전",
+      "note": "중간 보스(첩자장)가 주기적으로 리스폰."
+    },
+    {
+      "_id": "snowfield",
+      "name": "설원",
+      "min_level": 42,
+      "max_level": 49,
+      "monsters": [
+        "yeti",
+        "destroyer"
+      ],
+      "currency": "gold",
+      "source_zone": "히말라야",
+      "note": "던전 입구가 있고, 원작처럼 얼어붙은 인물을 찾는 퀘스트를 둘 수 있다."
+    },
+    {
+      "_id": "orbital",
+      "name": "궤도 정거장",
+      "min_level": 50,
+      "max_level": 53,
+      "monsters": [
+        "scout_drone",
+        "scout_robot"
+      ],
+      "currency": "tau",
+      "source_zone": "우주선·시그너스 AX~DX",
+      "note": "화폐가 gold에서 tau로 바뀌는 첫 지역."
+    },
+    {
+      "_id": "freetown",
+      "name": "자유 마을",
+      "min_level": 54,
+      "max_level": 57,
+      "monsters": [
+        "temple_priest",
+        "scout_robot"
+      ],
+      "currency": "tau",
+      "source_zone": "자유의마을(Freedom Village)",
+      "note": "안전지대+필드. 후반 물약·강화 NPC 배치."
+    },
+    {
+      "_id": "skykeep",
+      "name": "천공 성채",
+      "min_level": 58,
+      "max_level": 60,
+      "monsters": [
+        "palace_guardian"
+      ],
+      "currency": "tau",
+      "source_zone": "천공도시(Uni/Anatu/Bau/Cyrn/Dyaus)·천공성",
+      "note": "최종 보스 구역. 원작 천공성 던전에 대응."
+    },
+    {
+      "_id": "arena",
+      "name": "결투장",
+      "min_level": 1,
+      "max_level": 60,
+      "monsters": [],
+      "currency": "none",
+      "source_zone": "결투장(Battle Arena)",
+      "note": "PvP 전용. 사망해도 경험치·아이템 손실 없음(원작 규칙)."
+    }
+  ]
+}

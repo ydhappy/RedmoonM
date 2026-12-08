@@ -1,0 +1,612 @@
+{
+  "_source": "아이템 이름·부위·착용레벨 구간은 원작 상점/드랍 목록(커뮤니티 위키 정리)을 참고했고, 수치는 60레벨 서버에 맞게 다시 설계했다.",
+  "_note": "이름과 '어느 레벨대에 나오는 장비인가'는 참고값. 공격력·방어력·가격·드랍처는 우리 서버 설계값이며 원작 수치가 아니다.",
+  "design": {
+    "grades": [
+      "일반",
+      "고급",
+      "희귀",
+      "전설"
+    ],
+    "grade_rule": "일반=상점 구매, 고급=상점/필드 드랍, 희귀=던전·보스 드랍, 전설=최상위 보스 전용(거래 불가 예정)",
+    "currency": "gold(지구 화폐). 후반 지역은 별도 화폐 tau 사용 예정",
+    "enhancement": {
+      "max_level": 20,
+      "safe_until": 5,
+      "break_from": 13,
+      "note": "원작은 +0~+20 강화와 월장석·세이프가드 재료가 있었다(확인). 확률표는 미공개라 우리가 설계해야 한다."
+    }
+  },
+  "items": [
+    {
+      "_id": "wp_sword_01",
+      "name": "Oak Sword",
+      "grade": "일반",
+      "slot": "weapon:sword",
+      "required_level": 1,
+      "attack": 14,
+      "price": 5,
+      "classes": [
+        "swordsman",
+        "shaman"
+      ]
+    },
+    {
+      "_id": "wp_spear_01",
+      "name": "Willow Spear",
+      "grade": "일반",
+      "slot": "weapon:spear",
+      "required_level": 1,
+      "attack": 15,
+      "range": 2,
+      "price": 6,
+      "classes": [
+        "pikeman"
+      ]
+    },
+    {
+      "_id": "wp_bow_01",
+      "name": "Short Bow",
+      "grade": "일반",
+      "slot": "weapon:bow",
+      "required_level": 1,
+      "attack": 13,
+      "range": 4,
+      "price": 6,
+      "classes": [
+        "archer"
+      ]
+    },
+    {
+      "_id": "wp_gun_01",
+      "name": "Sig P239",
+      "grade": "일반",
+      "slot": "weapon:gun",
+      "required_level": 1,
+      "attack": 16,
+      "range": 4,
+      "price": 8,
+      "classes": [
+        "gunner"
+      ]
+    },
+    {
+      "_id": "wp_wand_01",
+      "name": "Bronze Wand",
+      "grade": "일반",
+      "slot": "weapon:wand",
+      "required_level": 10,
+      "attack": 6,
+      "spirit_attack": 30,
+      "price": 400,
+      "classes": [
+        "invoker",
+        "shaman"
+      ]
+    },
+    {
+      "_id": "wp_sword_02",
+      "name": "Long Sword",
+      "grade": "고급",
+      "slot": "weapon:sword",
+      "required_level": 24,
+      "attack": 96,
+      "price": 3200,
+      "classes": [
+        "swordsman",
+        "shaman"
+      ]
+    },
+    {
+      "_id": "wp_spear_02",
+      "name": "Bronze Spear",
+      "grade": "고급",
+      "slot": "weapon:spear",
+      "required_level": 24,
+      "attack": 102,
+      "range": 2,
+      "price": 3400,
+      "classes": [
+        "pikeman"
+      ]
+    },
+    {
+      "_id": "wp_bow_02",
+      "name": "Long Bow",
+      "grade": "고급",
+      "slot": "weapon:bow",
+      "required_level": 24,
+      "attack": 92,
+      "range": 4,
+      "price": 3300,
+      "classes": [
+        "archer"
+      ]
+    },
+    {
+      "_id": "wp_gun_02",
+      "name": "Magnum .44",
+      "grade": "고급",
+      "slot": "weapon:gun",
+      "required_level": 24,
+      "attack": 100,
+      "range": 4,
+      "price": 3600,
+      "classes": [
+        "gunner"
+      ]
+    },
+    {
+      "_id": "wp_sword_03",
+      "name": "Mithril Sword",
+      "grade": "희귀",
+      "slot": "weapon:sword",
+      "required_level": 46,
+      "attack": 208,
+      "defense": 40,
+      "price": 0,
+      "classes": [
+        "swordsman",
+        "shaman"
+      ],
+      "drop_from": [
+        "mutant",
+        "spy_king"
+      ]
+    },
+    {
+      "_id": "wp_spear_03",
+      "name": "Mithril Spear",
+      "grade": "희귀",
+      "slot": "weapon:spear",
+      "required_level": 46,
+      "attack": 220,
+      "range": 2,
+      "defense": 45,
+      "price": 0,
+      "classes": [
+        "pikeman"
+      ],
+      "drop_from": [
+        "mutant",
+        "spy_king"
+      ]
+    },
+    {
+      "_id": "wp_bow_03",
+      "name": "Hawk Bow",
+      "grade": "희귀",
+      "slot": "weapon:bow",
+      "required_level": 46,
+      "attack": 205,
+      "range": 5,
+      "price": 0,
+      "classes": [
+        "archer"
+      ],
+      "drop_from": [
+        "spy_king"
+      ]
+    },
+    {
+      "_id": "wp_gun_03",
+      "name": "Atomic Gun",
+      "grade": "희귀",
+      "slot": "weapon:gun",
+      "required_level": 46,
+      "attack": 215,
+      "range": 5,
+      "price": 0,
+      "classes": [
+        "gunner"
+      ],
+      "drop_from": [
+        "spy_king"
+      ]
+    },
+    {
+      "_id": "wp_sword_04",
+      "name": "Nova Blade",
+      "grade": "전설",
+      "slot": "weapon:sword",
+      "required_level": 58,
+      "attack": 330,
+      "defense": 60,
+      "dex_bonus": 120,
+      "price": 0,
+      "classes": [
+        "swordsman"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ]
+    },
+    {
+      "_id": "wp_gun_04",
+      "name": "Plasma Beam",
+      "grade": "전설",
+      "slot": "weapon:gun",
+      "required_level": 58,
+      "attack": 350,
+      "range": 6,
+      "dex_bonus": 100,
+      "price": 0,
+      "classes": [
+        "gunner"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ]
+    },
+    {
+      "_id": "ar_chest_01",
+      "name": "T-Shirt",
+      "grade": "일반",
+      "slot": "armor:chest",
+      "required_level": 1,
+      "defense": 5,
+      "price": 5,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ar_pants_01",
+      "name": "Leather Pants",
+      "grade": "일반",
+      "slot": "armor:pants",
+      "required_level": 1,
+      "defense": 5,
+      "price": 5,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ar_helm_01",
+      "name": "Sports Cap",
+      "grade": "일반",
+      "slot": "armor:helm",
+      "required_level": 1,
+      "defense": 5,
+      "price": 5,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ar_gloves_01",
+      "name": "Leather Gloves",
+      "grade": "일반",
+      "slot": "armor:gloves",
+      "required_level": 5,
+      "defense": 5,
+      "attack": 2,
+      "price": 8,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ar_boots_01",
+      "name": "Leather Boots",
+      "grade": "일반",
+      "slot": "armor:boots",
+      "required_level": 3,
+      "defense": 5,
+      "dex_bonus": 10,
+      "price": 8,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ar_shield_01",
+      "name": "Leather Buckler",
+      "grade": "일반",
+      "slot": "armor:shield",
+      "required_level": 8,
+      "defense": 20,
+      "price": 40,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner"
+      ]
+    },
+    {
+      "_id": "ar_chest_02",
+      "name": "Poly Vest",
+      "grade": "고급",
+      "slot": "armor:chest",
+      "required_level": 24,
+      "defense": 110,
+      "price": 4200,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner",
+        "archer"
+      ]
+    },
+    {
+      "_id": "ar_pants_02",
+      "name": "Poly Pants",
+      "grade": "고급",
+      "slot": "armor:pants",
+      "required_level": 24,
+      "defense": 60,
+      "price": 2600,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner",
+        "archer"
+      ]
+    },
+    {
+      "_id": "ar_helm_02",
+      "name": "Steel Cap",
+      "grade": "고급",
+      "slot": "armor:helm",
+      "required_level": 24,
+      "defense": 40,
+      "price": 1800,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ar_gloves_02",
+      "name": "Steel Gloves",
+      "grade": "고급",
+      "slot": "armor:gloves",
+      "required_level": 24,
+      "defense": 30,
+      "attack": 10,
+      "price": 2000,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner",
+        "archer"
+      ]
+    },
+    {
+      "_id": "ar_boots_02",
+      "name": "Steel Boots",
+      "grade": "고급",
+      "slot": "armor:boots",
+      "required_level": 24,
+      "defense": 70,
+      "dex_bonus": 80,
+      "price": 2400,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner",
+        "archer"
+      ]
+    },
+    {
+      "_id": "ar_shield_02",
+      "name": "Steel Shield",
+      "grade": "고급",
+      "slot": "armor:shield",
+      "required_level": 24,
+      "defense": 120,
+      "price": 5000,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner"
+      ]
+    },
+    {
+      "_id": "ar_chest_03",
+      "name": "Mithril Hara-ate",
+      "grade": "희귀",
+      "slot": "armor:chest",
+      "required_level": 46,
+      "defense": 340,
+      "pow_bonus": 60,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "yeti",
+        "destroyer"
+      ]
+    },
+    {
+      "_id": "ar_pants_03",
+      "name": "Jupiter Pants",
+      "grade": "희귀",
+      "slot": "armor:pants",
+      "required_level": 46,
+      "defense": 260,
+      "price": 0,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner",
+        "archer"
+      ],
+      "drop_from": [
+        "destroyer"
+      ]
+    },
+    {
+      "_id": "ar_helm_03",
+      "name": "Mithril Cap",
+      "grade": "희귀",
+      "slot": "armor:helm",
+      "required_level": 46,
+      "defense": 180,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "yeti"
+      ]
+    },
+    {
+      "_id": "ar_gloves_03",
+      "name": "Mithril Gloves",
+      "grade": "희귀",
+      "slot": "armor:gloves",
+      "required_level": 46,
+      "defense": 150,
+      "attack": 60,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "yeti"
+      ]
+    },
+    {
+      "_id": "ar_boots_03",
+      "name": "Mithril Boots",
+      "grade": "희귀",
+      "slot": "armor:boots",
+      "required_level": 46,
+      "defense": 200,
+      "dex_bonus": 190,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "scout_robot"
+      ]
+    },
+    {
+      "_id": "ar_shield_03",
+      "name": "Mithril Shield",
+      "grade": "희귀",
+      "slot": "armor:shield",
+      "required_level": 46,
+      "defense": 380,
+      "price": 0,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner"
+      ],
+      "drop_from": [
+        "destroyer"
+      ]
+    },
+    {
+      "_id": "ar_chest_04",
+      "name": "Sun Armor",
+      "grade": "전설",
+      "slot": "armor:chest",
+      "required_level": 58,
+      "defense": 520,
+      "pow_bonus": 120,
+      "price": 0,
+      "classes": [
+        "pikeman",
+        "swordsman",
+        "gunner"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ]
+    },
+    {
+      "_id": "ar_shield_04",
+      "name": "Sun Shield",
+      "grade": "전설",
+      "slot": "armor:shield",
+      "required_level": 58,
+      "defense": 560,
+      "pow_bonus": 100,
+      "price": 0,
+      "classes": [
+        "pikeman",
+        "swordsman"
+      ],
+      "drop_from": [
+        "palace_guardian"
+      ]
+    },
+    {
+      "_id": "ac_neck_01",
+      "name": "Silver Necklace",
+      "grade": "일반",
+      "slot": "accessory:necklace",
+      "required_level": 10,
+      "defense": 5,
+      "spr_bonus": 25,
+      "dex_bonus": 25,
+      "pow_bonus": 10,
+      "price": 220,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ac_neck_02",
+      "name": "Gold Necklace",
+      "grade": "고급",
+      "slot": "accessory:necklace",
+      "required_level": 30,
+      "defense": 10,
+      "spr_bonus": 50,
+      "dex_bonus": 50,
+      "pow_bonus": 50,
+      "price": 5000,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ac_neck_03",
+      "name": "Pearl Necklace",
+      "grade": "희귀",
+      "slot": "accessory:necklace",
+      "required_level": 45,
+      "defense": 15,
+      "spr_bonus": 100,
+      "dex_bonus": 100,
+      "pow_bonus": 50,
+      "price": 0,
+      "classes": [
+        "all"
+      ],
+      "drop_from": [
+        "spy_king"
+      ]
+    },
+    {
+      "_id": "ac_ring_01",
+      "name": "Silver Ring of Strength",
+      "grade": "일반",
+      "slot": "accessory:ring",
+      "required_level": 10,
+      "str_bonus": 45,
+      "price": 180,
+      "classes": [
+        "all"
+      ]
+    },
+    {
+      "_id": "ac_ring_03",
+      "name": "Gold Ring of Spirit",
+      "grade": "고급",
+      "slot": "accessory:ring",
+      "required_level": 30,
+      "spr_bonus": 190,
+      "price": 4200,
+      "classes": [
+        "all"
+      ]
+    }
+  ]
+}

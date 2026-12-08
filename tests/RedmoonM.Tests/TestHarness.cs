@@ -5,6 +5,7 @@ using RedmoonM.Persistence;
 using RedmoonM.Protocol;
 using RedmoonM.Protocol.Messages;
 using RedmoonM.Server;
+using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.World;
 
 namespace RedmoonM.Tests;
@@ -40,7 +41,12 @@ internal sealed class FakeTransport : ISessionTransport
 
     public int Count(Opcode opcode) => _frames.Count(f => f.Opcode == opcode);
 
-    public FrameMessage? Last(Opcode opcode) => _frames.LastOrDefault(f => f.Opcode == opcode);
+    /// <summary>Last frame with the opcode, or null. (LastOrDefault on a struct queue would lie.)</summary>
+    public FrameMessage? Last(Opcode opcode)
+    {
+        var matches = _frames.Where(f => f.Opcode == opcode).ToList();
+        return matches.Count == 0 ? null : matches[^1];
+    }
 
     public void Clear()
     {
@@ -57,7 +63,7 @@ internal sealed class GameFixture : IDisposable
     {
         DatabasePath = Path.Combine(Path.GetTempPath(), $"redmoon-test-{Guid.NewGuid():N}.db");
         DbOptions = GameDatabase.BuildOptions(DatabasePath);
-        GameDatabase.Initialize(DbOptions);
+        GameDatabase.Initialize(DbOptions, itemCatalog: ItemCatalog.ToItemRows().Concat(GameDatabase.DefaultItems()).ToList());
 
         Options = new ServerOptions
         {
@@ -125,6 +131,15 @@ internal static class Flow
         var characterId = await CreateCharacterAsync(core, session, character);
         var enter = await core.EnterWorldAsync(session, new EnterWorldRequest(characterId, channel));
         Assert.True(enter.Success, $"enter world failed: {enter.Code} {enter.Message}");
+        return session;
+    }
+
+    /// <summary>Joins the world and gives the session an access level (as a GM account would have).</summary>
+    public static async Task<GameSession> JoinAsOperatorAsync(GameCore core, FakeTransport transport,
+        string account = "gm01", string character = "운영자", byte level = 2, int channel = 0)
+    {
+        var session = await JoinAsync(core, transport, account, character, channel);
+        session.GmLevel = level;
         return session;
     }
 

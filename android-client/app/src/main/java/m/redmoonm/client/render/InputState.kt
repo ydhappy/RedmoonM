@@ -34,6 +34,10 @@ class InputState {
     @Volatile
     var menuOpen: Boolean = false
 
+    /** 채팅 펼침(4줄) 여부. 기본은 접힘(2줄) — 화면 아래 1/4을 비워 둔다. */
+    @Volatile
+    var chatExpanded: Boolean = false
+
     /** 플로팅 조이스틱 원점(화면 px)과 반지름. 손가락을 댄 자리에 그린다. */
     @Volatile
     var joyOriginX: Float = 0f

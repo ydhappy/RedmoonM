@@ -234,14 +234,47 @@ class GameSurfaceView @JvmOverloads constructor(
         } catch (_: Exception) {
             null
         } ?: return
+        val drawStart = System.nanoTime()
         try {
-            renderer.draw(canvas, state, input, fx, System.currentTimeMillis(), fps, droppedFrames)
+            renderer.draw(canvas, state, input, fx, System.currentTimeMillis(), fps, droppedFrames, statP50, statP99)
         } finally {
             try {
                 holder.unlockCanvasAndPost(canvas)
             } catch (_: Exception) {
                 // 서피스가 사라진 뒤의 unlock 은 무시한다.
             }
+        }
+        recordFrame((System.nanoTime() - drawStart) / 1_000_000.0f)
+    }
+
+    // ------------------------------------------------------------ 프레임 계측
+    // 그리기 1회에 걸린 시간(lockCanvas 이후~unlock 직후)을 180표본 링에 담고 p50·p99 를 낸다.
+    // 60프레임마다 갱신하고 2초에 한 번 logcat(tag=RedmoonM/frame)에 남긴다 — 실기기 측정용.
+
+    private val frameSamples = FloatArray(FRAME_SAMPLE_CAP)
+    private var frameSampleIdx = 0
+    private var lastStatLogAt = 0L
+
+    @Volatile
+    private var statP50 = 0f
+
+    @Volatile
+    private var statP99 = 0f
+
+    private fun recordFrame(ms: Float) {
+        frameSamples[frameSampleIdx % FRAME_SAMPLE_CAP] = ms
+        frameSampleIdx++
+        if (frameSampleIdx % 60 != 0) return
+        val n = minOf(frameSampleIdx, FRAME_SAMPLE_CAP)
+        val sorted = frameSamples.copyOf(n).also { it.sort() }
+        statP50 = sorted[(n * 0.50f).toInt().coerceAtMost(n - 1)]
+        statP99 = sorted[(n * 0.99f).toInt().coerceAtMost(n - 1)]
+        val now = SystemClock.elapsedRealtime()
+        if (now - lastStatLogAt >= 2000L) {
+            lastStatLogAt = now
+            Log.i(TAG_FRAME, "fps=$fps draw p50=${"%.1f".format(statP50)}ms p99=${"%.1f".format(statP99)}ms " +
+                "max=${"%.1f".format(sorted[n - 1])}ms drop=$droppedFrames entities=${renderer.drawnEntities} " +
+                "scale=${"%.2f".format(renderer.currentGeometry().scale)} ${renderer.currentGeometry().screenW}x${renderer.currentGeometry().screenH}")
         }
     }
 
@@ -367,7 +400,7 @@ class GameSurfaceView @JvmOverloads constructor(
         }
 
         // ---------------- HUD
-        val hit = geometry.hitTest(x, y)
+        val hit = geometry.hitTest(x, y, input.chatExpanded)
         if (hit != null) {
             when (hit.target) {
                 HudTarget.MENU_TRIGGER -> {
@@ -403,13 +436,11 @@ class GameSurfaceView @JvmOverloads constructor(
                     actions?.onNotice("퀵슬롯 ${hit.index + 1} — 아이템 사용은 v2에서 지원 예정입니다")
                 }
 
-                HudTarget.CHAT -> actions?.onOpenChat()
-                HudTarget.MINIMAP -> actions?.onNotice("지도는 준비 중입니다")
-                HudTarget.ICON -> {
-                    input.pressedTarget = HudTarget.ICON
-                    input.pressedIndex = hit.index
-                    dispatchIcon(hit.index)
+                HudTarget.CHAT -> {
+                    // 접힘 → 펼치기, 펼침 → 채팅 창 열기(한 번 더).
+                    if (input.chatExpanded) actions?.onOpenChat() else input.chatExpanded = true
                 }
+                HudTarget.MINIMAP -> actions?.onNotice("지도는 준비 중입니다")
 
                 HudTarget.MENU_ITEM -> Unit
             }
@@ -425,6 +456,7 @@ class GameSurfaceView @JvmOverloads constructor(
         }
     }
 
+    /** 드롭다운 12항목(4열 × 3행) 동작. 상단 아이콘 행을 없애고 그 기능을 그대로 옮겼다. */
     private fun dispatchMenu(index: Int) {
         when (index) {
             0 -> actions?.onOpenCharacter()
@@ -432,22 +464,13 @@ class GameSurfaceView @JvmOverloads constructor(
             2 -> actions?.onSkillLocked()
             3 -> actions?.onQuest()
             4 -> actions?.onGuild()
-            else -> actions?.onOpenMenu()
-        }
-    }
-
-    private fun dispatchIcon(index: Int) {
-        when (index) {
-            HudGlyphs.MAP - 0 -> actions?.onNotice("지도는 준비 중입니다")
-            HudGlyphs.QUEST -> actions?.onQuest()
-            HudGlyphs.PARTY -> actions?.onNotice("파티는 v2에서 지원 예정입니다")
-            HudGlyphs.GUILD -> actions?.onGuild()
-            HudGlyphs.MAIL -> actions?.onNotice("우편함이 비어 있습니다")
-            HudGlyphs.TRADE -> actions?.onNotice("거래는 v2에서 지원 예정입니다")
-            HudGlyphs.SHOP -> actions?.onNotice("상점은 v2에서 지원 예정입니다")
-            HudGlyphs.BOOK -> actions?.onNotice("도감은 v2에서 지원 예정입니다")
-            HudGlyphs.MEDAL -> actions?.onNotice("업적은 v2에서 지원 예정입니다")
-            HudGlyphs.GEAR -> actions?.onOpenSettings()
+            5 -> actions?.onNotice("지도는 준비 중입니다")
+            6 -> actions?.onNotice("파티는 v2에서 지원 예정입니다")
+            7 -> actions?.onNotice("우편함이 비어 있습니다")
+            8 -> actions?.onNotice("거래는 v2에서 지원 예정입니다")
+            9 -> actions?.onNotice("상점은 v2에서 지원 예정입니다")
+            10 -> actions?.onNotice("도감은 v2에서 지원 예정입니다")
+            11 -> actions?.onOpenSettings()
             else -> actions?.onNotice("준비 중입니다")
         }
     }
@@ -466,7 +489,7 @@ class GameSurfaceView @JvmOverloads constructor(
         }
 
         if (quickTap && !joystickArmed && !moved && !input.menuOpen &&
-            geometry.hitTest(x, y) == null && (!isJoystick || joystickPointer >= 0)
+            geometry.hitTest(x, y, input.chatExpanded) == null && (!isJoystick || joystickPointer >= 0)
         ) {
             val state = client?.state ?: return
             val now = System.currentTimeMillis()
@@ -574,6 +597,8 @@ class GameSurfaceView @JvmOverloads constructor(
     }
 
     companion object {
+        const val FRAME_SAMPLE_CAP = 180
+        const val TAG_FRAME = "RedmoonM/frame"
         private const val TAG = "RedmoonM"
         private const val WALK_INTERVAL_MS = 200L
         private const val RUN_INTERVAL_MS = 250L

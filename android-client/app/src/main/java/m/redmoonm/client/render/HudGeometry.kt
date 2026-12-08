@@ -66,30 +66,29 @@ object LayoutContract {
 
     // --- 상단 좌: 프로필 / 버프
     val profile = BaseRect(16, SAFE, 436, 150, HAnchor.LEFT, VAnchor.TOP)
-    val buff = BaseRect(476, SAFE + 4, 176, 48, HAnchor.LEFT, VAnchor.TOP)
 
     /**
-     * 상단 기능 아이콘 10종(지도·임무·파티·혈맹·우편·거래·상점·도감·업적·설정).
-     * 터치 120px를 지키면 한 줄(1200px)은 버프와 미니맵 사이(948px)에 들어가지 않으므로
-     * **2행 × 5열**로 둔다. 이 블록은 계약 스크립트의 요소 목록에는 없지만 어떤 요소와도 겹치지 않는다.
+     * 버프 영역은 **예약**이다. 서버 스냅샷에 버프 데이터가 없어 지금은 아무것도 그리지 않는다.
+     * (기존 41px 사각형 4개는 24px 격자·간격 8을 어겨 지웠다. 버프 시스템이 들어오면
+     *  48×48 칸 4개 + 간격 8 = 216×48 로 그린다.)
      */
-    const val ICON_COLS = 5
-    const val ICON_ROWS = 2
-    const val ICON_COUNT = 10
-    const val ICON_GAP = 8
-    const val ICON_SIZE = HudTokens.ICON_DISPLAY
-    const val ICON_X = 668
-    const val ICON_Y = SAFE
-    const val ICON_STRIDE_X = TOUCH + ICON_GAP
-    const val ICON_STRIDE_Y = TOUCH + ICON_GAP
-    val iconRow = BaseRect(ICON_X, ICON_Y, ICON_COLS * TOUCH + (ICON_COLS - 1) * ICON_GAP, ICON_ROWS * TOUCH + (ICON_ROWS - 1) * ICON_GAP, HAnchor.LEFT, VAnchor.TOP)
+    val buff = BaseRect(476, SAFE + 4, 216, 48, HAnchor.LEFT, VAnchor.TOP)
+
+    /**
+     * 상단 상시 기능 아이콘 행은 없다(2026-12-08 제거). 지도·파티·혈맹·우편·거래·상점·도감·설정은
+     * 드롭다운 메뉴 항목으로 옮겼다. 화면 가운데 상단은 월드가 그대로 보인다.
+     */
 
     // --- 상단 우: 미니맵 / 퀘스트
     val minimap = BaseRect(BASE_W - 320, SAFE, 300, 300, HAnchor.RIGHT, VAnchor.TOP)
-    val quest = BaseRect(BASE_W - 320, SAFE + 316, 300, 196, HAnchor.RIGHT, VAnchor.TOP)
+    /** 퀘스트 3줄: 제목 34 + 줄 3×25.6 + 아래 여백 → 160이면 충분하다(계약 196은 여유 과다). */
+    val quest = BaseRect(BASE_W - 320, SAFE + 316, 300, 160, HAnchor.RIGHT, VAnchor.TOP)
 
-    // --- 하단 좌: 채팅(탭 4 + 로그 4줄)
+    // --- 하단 좌: 채팅(탭 32 + 로그 4줄 240 / 접힘 2줄 120)
     val chat = BaseRect(16, 640, 504, 240, HAnchor.LEFT, VAnchor.BOTTOM)
+
+    /** 접힌 채팅 높이(탭 32 + 2줄 56 + 안내 28). 아래 기준선은 그대로. */
+    const val CHAT_COLLAPSED_H = 120
 
     // --- 퀵슬롯 8칸: 칸 120×120, 간격 8
     const val QUICK_COUNT = 8
@@ -117,18 +116,27 @@ object LayoutContract {
     // --- 메뉴 트리거(우하단). 닫힌 상태에서 메뉴는 이 120×120 하나뿐이다.
     val menuTrigger = BaseRect(1790, 925, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM)
 
-    // --- 드롭다운(열림 상태 오버레이): 2열 × 3행, 셀 152×120
-    val menuPanel = BaseRect(1180, 560, 304, 375, HAnchor.RIGHT, VAnchor.BOTTOM)
-    const val MENU_COLS = 2
+    /**
+     * 드롭다운(열림 상태 오버레이): 4열 × 3행, 셀 152×125, 12항목.
+     *
+     * 자리는 퀵슬롯 바로 위 빈 영역이다. 퀵슬롯 왼쪽 기준선(x 520)에 맞추고 위로 12px 띄운다
+     * (패널 아래 y 768, 퀵슬롯 위 y 780). 이 자리에서 패널은 프로필·미니맵·퀘스트·퀵슬롯·
+     * 전투 버튼·AUTO·트리거를 하나도 가리지 않고 월드만 덮는다.
+     */
+    val menuPanel = BaseRect(520, 393, 608, 375, HAnchor.LEFT, VAnchor.BOTTOM)
+    const val MENU_COLS = 4
     const val MENU_ROWS = 3
     const val MENU_CELL_W = 152
     const val MENU_CELL_H = 125
-    const val MENU_COUNT = 6
+    const val MENU_COUNT = 12
+
+    /** EXP 라벨: 바 위 6px, 16px 글자, 왼쪽 정렬(x 150부터). 바 본체를 가리지 않는다. */
+    const val EXP_LABEL_W = 240
+    const val EXP_LABEL_GAP = 6
 
     fun closedRect(name: String): BaseRect = when (name) {
         "profile" -> profile
         "buff" -> buff
-        "iconRow" -> iconRow
         "minimap" -> minimap
         "quest" -> quest
         "chat" -> chat
@@ -145,13 +153,13 @@ object LayoutContract {
     }
 
     val closedNames = listOf(
-        "profile", "buff", "iconRow", "minimap", "quest", "chat", "quickslot",
+        "profile", "buff", "minimap", "quest", "chat", "quickslot",
         "exp", "attack", "skill1", "skill2", "skill3", "skill4", "auto", "menuTrigger",
     )
 }
 
 /** UI 히트 대상 종류. */
-enum class HudTarget { CHAT, QUICKSLOT, ATTACK, SKILL, AUTO, ICON, MINIMAP, MENU_TRIGGER, MENU_ITEM }
+enum class HudTarget { CHAT, QUICKSLOT, ATTACK, SKILL, AUTO, MINIMAP, MENU_TRIGGER, MENU_ITEM }
 
 data class HudHit(val target: HudTarget, val index: Int = 0)
 
@@ -236,28 +244,13 @@ class HudGeometry(
     val autoRect = rectOf(LayoutContract.auto)
     val menuTriggerRect = rectOf(LayoutContract.menuTrigger)
     val menuPanelRect = rectOf(LayoutContract.menuPanel)
-    val iconRowRect = rectOf(LayoutContract.iconRow)
-
-    val iconRects: List<IntRect> = (0 until LayoutContract.ICON_COUNT).map { i ->
-        val col = i % LayoutContract.ICON_COLS
-        val row = i / LayoutContract.ICON_COLS
-        val left = iconRowRect.left + px(col * LayoutContract.ICON_STRIDE_X)
-        val top = iconRowRect.top + px(row * LayoutContract.ICON_STRIDE_Y)
-        IntRect(left, top, left + px(LayoutContract.TOUCH), top + px(LayoutContract.TOUCH))
-    }
-
-    /** 아이콘 그림(96px)은 120px 터치 칸 안에 12px 여백으로 중앙 정렬한다. */
-    fun iconVisualRect(index: Int): IntRect {
-        val pad = px((LayoutContract.TOUCH - LayoutContract.ICON_SIZE) / 2)
-        return iconRects[index].inset(pad, pad)
-    }
 
     val quickRects: List<IntRect> = (0 until LayoutContract.QUICK_COUNT).map { i ->
         val left = quickslotRect.left + px(i * LayoutContract.QUICK_STRIDE)
         IntRect(left, quickslotRect.top, left + px(LayoutContract.QUICK_SIZE), quickslotRect.top + px(LayoutContract.QUICK_SIZE))
     }
 
-    /** 드롭다운 6칸(2열 × 3행). */
+    /** 드롭다운 12칸(4열 × 3행). */
     val menuCellRects: List<IntRect> = (0 until LayoutContract.MENU_COUNT).map { i ->
         val col = i % LayoutContract.MENU_COLS
         val row = i / LayoutContract.MENU_COLS
@@ -276,31 +269,46 @@ class HudGeometry(
     /** 카메라가 캐릭터를 두는 세로 위치(화면 위에서 0.55 지점). */
     val cameraAnchorY: Int = (screenH * 0.55f).roundToInt()
 
-    /** 대상 카드(상단 중앙, 아이콘 블록 아래). */
+    /** 대상 카드(상단 중앙, 세이프 인셋 아래). 상단 아이콘 행을 없애 그만큼 위로 올렸다. */
     val targetCardRect: IntRect = run {
         val w = (300 * scale).roundToInt()
         val h = (54 * scale).roundToInt()
         val left = (safeLeft + safeRight) / 2 - w / 2
-        val top = iconRowRect.bottom + (12 * scale).roundToInt()
+        val top = safeTop + ((LayoutContract.SAFE + HudTokens.SP_3) * scale).roundToInt()
         IntRect(left, top, left + w, top + h)
     }
+
+    /** EXP 라벨 영역(바 위 6px, 16px 글자, 왼쪽 정렬). 바 본체를 가리지 않는다. */
+    val expLabelRect: IntRect = IntRect(
+        expRect.left,
+        expRect.top - px(HudTokens.TYPE_CAPTION + LayoutContract.EXP_LABEL_GAP),
+        expRect.left + px(LayoutContract.EXP_LABEL_W),
+        expRect.top - px(LayoutContract.EXP_LABEL_GAP),
+    )
 
     // ---------------------------------------------------------------- 터치
 
     /** 닫힌 상태 히트 판정. 히트박스는 서로 겹치지 않는다(테스트가 단언한다). */
-    fun hitTest(x: Float, y: Float): HudHit? {
+    /** 채팅 사각형(접힘/펼침). 아래 기준선은 고정이라 펼치면 위로 자란다. */
+    fun chatRectOf(expanded: Boolean): IntRect {
+        val full = rectOf(LayoutContract.chat)
+        if (expanded) return full
+        val h = px(LayoutContract.CHAT_COLLAPSED_H)
+        return IntRect(full.left, full.bottom - h, full.right, full.bottom)
+    }
+
+    fun hitTest(x: Float, y: Float, chatExpanded: Boolean = false): HudHit? {
         if (menuTriggerRect.contains(x, y)) return HudHit(HudTarget.MENU_TRIGGER)
-        iconRects.forEachIndexed { i, r -> if (r.contains(x, y)) return HudHit(HudTarget.ICON, i) }
         for (i in quickRects.indices) if (quickRects[i].contains(x, y)) return HudHit(HudTarget.QUICKSLOT, i)
         if (attackCircle.contains(x, y)) return HudHit(HudTarget.ATTACK)
         for (i in skillCircles.indices) if (skillCircles[i].contains(x, y)) return HudHit(HudTarget.SKILL, i)
         if (autoCircle.contains(x, y)) return HudHit(HudTarget.AUTO)
-        if (chatRect.contains(x, y)) return HudHit(HudTarget.CHAT)
+        if (chatRectOf(chatExpanded).contains(x, y)) return HudHit(HudTarget.CHAT)
         if (minimapRect.contains(x, y)) return HudHit(HudTarget.MINIMAP)
         return null
     }
 
-    /** 열린 드롭다운 판정: -1 없음, 0~5 항목, 100 = 트리거. */
+    /** 열린 드롭다운 판정: -1 없음, 0~11 항목, 100 = 트리거. */
     fun menuHitTest(x: Float, y: Float): Int {
         if (menuTriggerRect.contains(x, y)) return MENU_TRIGGER_HIT
         menuCellRects.forEachIndexed { i, r -> if (r.contains(x, y)) return i }
@@ -311,7 +319,6 @@ class HudGeometry(
     fun elementRects(): List<Pair<String, IntRect>> = listOf(
         "profile" to profileRect,
         "buff" to buffRect,
-        "iconRow" to iconRowRect,
         "minimap" to minimapRect,
         "quest" to questRect,
         "chat" to chatRect,
@@ -337,7 +344,6 @@ class HudGeometry(
         add("skill2" to skillRects[1])
         add("skill3" to skillRects[2])
         add("skill4" to skillRects[3])
-        for (i in iconRects.indices) add("icon$i" to iconRects[i])
         for (i in quickRects.indices) add("quick$i" to quickRects[i])
     }
 

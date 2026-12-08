@@ -172,7 +172,22 @@ internal static class SeedTestData
     private static readonly object Gate = new();
     private static bool _loaded;
 
-    public static string Directory { get; private set; } = string.Empty;
+    private static string _directory = string.Empty;
+
+    /// <summary>
+    /// 시드 폴더. 읽는 순간 로딩을 보장한다 — SeedMatchTests 처럼 GameFixture 없이 카탈로그를
+    /// 직접 읽는 테스트가 실행 순서에 따라 빈 경로를 보던 문제를 막는다.
+    /// </summary>
+    public static string Directory
+    {
+        get
+        {
+            EnsureLoaded();
+            return _directory;
+        }
+
+        private set => _directory = value;
+    }
 
     public static void EnsureLoaded()
     {

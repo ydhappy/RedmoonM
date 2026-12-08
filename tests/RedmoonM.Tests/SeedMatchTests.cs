@@ -374,6 +374,8 @@ public class ClassCreationTests
         var ringCode = ClassCatalog.ById(7).ClassId; // arcanist
         var codes = check.Inventory.Where(i => i.CharacterId == id)
             .Join(check.Items, i => i.ItemId, it => it.Id, (i, it) => it.Code)
+            // EF 가 StringComparison 을 SQL 로 옮기지 못한다. 조인 결과는 메모리에서 거른다.
+            .AsEnumerable()
             .Where(c => c.StartsWith("wp_ring", StringComparison.Ordinal))
             .ToList();
 

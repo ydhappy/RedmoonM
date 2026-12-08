@@ -74,7 +74,8 @@ public static class CombatSystem
     }
 
     /// <summary>Experience needed to reach the next level.</summary>
-    public static int ExpForLevel(int level) => 50 + (level - 1) * 40;
+    /// <summary>다음 레벨까지 필요한 경험치. seed/progression.json 의 곡선을 따른다.</summary>
+    public static int ExpForLevel(int level) => Seeding.SeedWorld.Exp.ExpToNext(level);
 
     /// <summary>Death penalty: 3% of the experience banked towards the next level (design value).</summary>
     public static int DeathPenalty(int currentExp) => (int)Math.Round(currentExp * 0.03);

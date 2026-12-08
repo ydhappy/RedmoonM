@@ -173,6 +173,17 @@ public sealed class ClientLink
                 break;
             }
 
+            case Opcode.ChangeMap:
+            {
+                if (!RequireSession(Opcode.ChangeMap, out var session))
+                {
+                    return;
+                }
+
+                _core.ChangeMap(session!, ChangeMapRequest.Parse(frame.Body));
+                break;
+            }
+
             case Opcode.Attack:
             {
                 if (!RequireSession(Opcode.Attack, out var session))

@@ -86,6 +86,9 @@ public enum Opcode : ushort
     /// <summary>Game-server login using a one-time ticket issued by the login server.</summary>
     TicketLogin = 62,
 
+    /// <summary>Move to a connected map (seed maps.json connections).</summary>
+    ChangeMap = 63,
+
     // ------------------------------------------------------------ client -> login server
     AuthLogin = 70,
     AuthSelectServer = 71,
@@ -139,6 +142,7 @@ public enum Opcode : ushort
     StatUpdate = 142,
     ChatDelivered = 143,
     TradeInviteNotice = 144,
+    MapChangeResult = 145,
 
     AuthLoginResult = 150,
     AuthServerList = 151,

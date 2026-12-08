@@ -83,9 +83,9 @@ public sealed partial class GameCore
         _options = options;
         _random = random ?? SharedRandom.Instance;
         _logger = logger;
-        _templates = templates?.ToList() ?? MonsterTemplate.Default.ToList();
+        _templates = templates?.ToList() ?? Seeding.SeedWorld.Templates.ToList();
         _tickets = tickets ?? new LoginTicketStore();
-        World = new GameWorld(MapDefinition.Default, _templates, _random);
+        World = new GameWorld(Seeding.SeedWorld.Maps, _templates, _random);
         Metrics = new ServerMetrics();
     }
 
@@ -417,6 +417,18 @@ public sealed partial class GameCore
             return new CharacterListResponse(Array.Empty<CharacterSummary>(), "캐릭터를 더 만들 수 없습니다", ErrorCode.CharacterLimitReached);
         }
 
+        // 확장 계보(균형형·마법 근접·다무기)는 레벨/전직 퀘스트 조건을 만족해야 만든다.
+        var classGate = ClassCatalog.ById(request.Class);
+        if (classGate.IsExtension)
+        {
+            var gate = await ClassUnlockRule.CheckAsync(db, session.AccountId, classGate, ct);
+            if (!gate.Allowed)
+            {
+                Metrics.Error();
+                return new CharacterListResponse(Array.Empty<CharacterSummary>(), gate.Message, ErrorCode.RequirementNotMet);
+            }
+        }
+
         var character = new Character
         {
             AccountId = session.AccountId,
@@ -429,10 +441,10 @@ public sealed partial class GameCore
             Mp = _options.StartingMp,
             MaxMp = _options.StartingMp,
             Gold = _options.StartingGold,
-            MapId = MapDefinition.Default.Id,
+            MapId = Seeding.SeedWorld.Maps[0].Id,
             Channel = 0,
-            X = MapDefinition.Default.Width / 2,
-            Y = MapDefinition.Default.Height / 2,
+            X = Seeding.SeedWorld.Maps[0].Width / 2,
+            Y = Seeding.SeedWorld.Maps[0].Height / 2,
             CreatedAtUtc = DateTime.UtcNow,
             Str = StatFormulas.BaseStat,
             Spr = StatFormulas.BaseStat,
@@ -457,11 +469,28 @@ public sealed partial class GameCore
     private async Task GrantStartingKitAsync(GameDbContext db, Character character, CancellationToken ct)
     {
         var classDef = ClassCatalog.ById(character.Class);
-        var weapon = ItemCatalog.All.FirstOrDefault(i =>
-            i.Kind == ItemKinds.Weapon && i.RequiredLevel <= 1 && i.UsableBy(classDef.ClassId));
-        var armor = ItemCatalog.Find("ar_chest_01");
+        // Starting weapons come from seed classes.json startingWeapons; without seed data, the
+        // cheapest weapon the class can wear is used.
+        var weapons = classDef.StartingWeapons
+            .Select(code => ItemCatalog.Find(code))
+            .Where(item => item is not null)
+            .Select(item => item!)
+            .DistinctBy(item => item.Code)
+            .ToList();
 
-        foreach (var definition in new[] { weapon, armor })
+        if (weapons.Count == 0)
+        {
+            var fallback = ItemCatalog.All.FirstOrDefault(i =>
+                i.Kind == ItemKinds.Weapon && i.RequiredLevel <= 1 && i.UsableBy(classDef.ClassId));
+            if (fallback is not null)
+            {
+                weapons.Add(fallback);
+            }
+        }
+
+        var armor = ItemCatalog.Find("ar_chest_01") ?? ItemCatalog.All.FirstOrDefault(i => i.Kind == ItemKinds.Armor && i.RequiredLevel <= 1);
+
+        foreach (var definition in weapons.Concat(new[] { armor }))
         {
             if (definition is null)
             {
@@ -617,7 +646,7 @@ public sealed partial class GameCore
             if (existing is null)
             {
                 entity = World.AddPlayer(player.Name, player.CharacterId, session.AccountId, session.Id,
-                    player.X, player.Y, player.Hp, player.MaxHp, player.Mp, player.MaxMp, player.Level);
+                    player.X, player.Y, player.Hp, player.MaxHp, player.Mp, player.MaxMp, player.Level, player.MapId);
             }
             else
             {
@@ -625,6 +654,7 @@ public sealed partial class GameCore
                 entity.Hp = player.Hp;
                 entity.X = player.X;
                 entity.Y = player.Y;
+                entity.MapId = player.MapId;
                 entity.IsDead = false;
             }
 
@@ -694,6 +724,47 @@ public sealed partial class GameCore
         session.Player!.X = session.Entity.X;
         session.Player.Y = session.Entity.Y;
         return request;
+    }
+
+    /// <summary>Moves the player to a connected seed map and answers with the new position.</summary>
+    public bool ChangeMap(GameSession session, ChangeMapRequest request)
+    {
+        if (!session.InWorld || session.Entity is null || session.Player is null)
+        {
+            SendError(session, ErrorCode.NotInWorld, Opcode.ChangeMap);
+            return false;
+        }
+
+        MapChangeResult result;
+        lock (_worldGate)
+        {
+            if (!World.HasMap(request.TargetMapId))
+            {
+                result = new MapChangeResult(false, ErrorCode.BadRequest, "없는 지역입니다", session.Entity.MapId,
+                    World.MapFor(session.Entity.MapId).Name, session.Entity.X, session.Entity.Y);
+                Send(session, Opcode.MapChangeResult, result.Encode());
+                return false;
+            }
+
+            if (!World.ChangeMap(session.Entity, request.TargetMapId, out _))
+            {
+                result = new MapChangeResult(false, ErrorCode.BadRequest, "연결되지 않은 지역입니다", session.Entity.MapId,
+                    World.MapFor(session.Entity.MapId).Name, session.Entity.X, session.Entity.Y);
+                Send(session, Opcode.MapChangeResult, result.Encode());
+                return false;
+            }
+
+            var map = World.MapFor(session.Entity.MapId);
+            session.Player.MapId = map.Id;
+            session.Player.X = session.Entity.X;
+            session.Player.Y = session.Entity.Y;
+            result = new MapChangeResult(true, ErrorCode.None, $"{map.Name} 에 도착했습니다", map.Id, map.Name,
+                session.Entity.X, session.Entity.Y);
+        }
+
+        Send(session, Opcode.MapChangeResult, result.Encode());
+        SendSnapshot(session, ServerMetrics.NowMs());
+        return true;
     }
 
     public bool Chat(GameSession session, ChatRequest request) =>
@@ -784,7 +855,7 @@ public sealed partial class GameCore
         {
             var entity = session.Entity!;
             var player = session.Player!;
-            var nearby = World.Nearby(entity.X, entity.Y, _options.ViewRadius, _options.MaxSnapshotEntities, entity.Id);
+            var nearby = World.Nearby(entity.X, entity.Y, _options.ViewRadius, _options.MaxSnapshotEntities, entity.Id, entity.MapId);
 
             var entities = new List<EntitySnapshot>(nearby.Count + 1)
             {

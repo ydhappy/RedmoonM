@@ -6,6 +6,7 @@ using RedmoonM.Protocol;
 using RedmoonM.Protocol.Messages;
 using RedmoonM.Server;
 using RedmoonM.Server.Catalogs;
+using RedmoonM.Server.Seeding;
 using RedmoonM.Server.World;
 
 namespace RedmoonM.Tests;
@@ -59,6 +60,16 @@ internal sealed class FakeTransport : ISessionTransport
 /// <summary>A GameCore on a throwaway SQLite file.</summary>
 internal sealed class GameFixture : IDisposable
 {
+    /// <summary>
+    /// The tests run against the real seed data: items, skills, classes, monsters, maps, experience
+    /// curve and economy all come from seed/. A missing seed fails loudly instead of silently
+    /// falling back, so drift between seed and server shows up here.
+    /// </summary>
+    static GameFixture()
+    {
+        SeedTestData.EnsureLoaded();
+    }
+
     public GameFixture(IRandom? random = null, IEnumerable<MonsterTemplate>? templates = null, Action<ServerOptions>? configure = null)
     {
         DatabasePath = Path.Combine(Path.GetTempPath(), $"redmoon-test-{Guid.NewGuid():N}.db");
@@ -151,5 +162,41 @@ internal static class Flow
             .FirstOrDefault();
         Assert.NotNull(monster);
         return monster!;
+    }
+}
+
+
+/// <summary>시드 로딩을 테스트 프로세스당 한 번만 수행한다.</summary>
+internal static class SeedTestData
+{
+    private static readonly object Gate = new();
+    private static bool _loaded;
+
+    public static string Directory { get; private set; } = string.Empty;
+
+    public static void EnsureLoaded()
+    {
+        lock (Gate)
+        {
+            if (_loaded)
+            {
+                return;
+            }
+
+            var directory = SeedLoader.FindDirectory();
+            if (directory is null)
+            {
+                throw new InvalidOperationException("seed/ 를 찾을 수 없습니다. 시드 없이 테스트를 돌리면 매칭이 검증되지 않습니다.");
+            }
+
+            var runtime = SeedWorld.ApplyFromDirectory(directory);
+            if (runtime is null)
+            {
+                throw new InvalidOperationException($"seed 를 읽지 못했습니다: {directory}");
+            }
+
+            Directory = directory;
+            _loaded = true;
+        }
     }
 }

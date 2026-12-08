@@ -675,7 +675,7 @@ public sealed partial class GameCore
         {
             for (var i = 0; i < total; i++)
             {
-                World.SpawnMonster(template, session.Player!.X + _random.Next(-2, 3), session.Player.Y + _random.Next(-2, 3));
+                World.SpawnMonster(template, session.Player!.X + _random.Next(-2, 3), session.Player.Y + _random.Next(-2, 3), session.Entity?.MapId ?? 0);
                 spawned++;
             }
         }

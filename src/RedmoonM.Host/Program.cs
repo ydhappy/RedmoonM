@@ -4,6 +4,7 @@ using RedmoonM.Host;
 using RedmoonM.Persistence;
 using RedmoonM.Persistence.Entities;
 using RedmoonM.Server;
+using RedmoonM.Server.Seeding;
 using RedmoonM.Server.Admin;
 using RedmoonM.Server.Auth;
 using RedmoonM.Server.Catalogs;
@@ -30,6 +31,22 @@ if (!string.IsNullOrEmpty(databaseDirectory))
 
 var dbOptions = GameDatabase.BuildOptions(options.DatabasePath);
 
+// Load seed/ first: items, skills, classes, monsters, maps, experience curve and economy all
+// come from the seed bundle. Without it the server falls back to the generated catalog.
+var bootLogger = LoggerFactory.Create(b => b.AddSimpleConsole()).CreateLogger("RedmoonM.Host");
+var seeded = SeedWorld.ApplyFromDirectory(SeedLoader.FindDirectory(options.SeedDirectory));
+if (seeded is not null)
+{
+    bootLogger.LogInformation(
+        "seed loaded from {Directory}: items={Items} skills={Skills} classes={Classes} monsters={Monsters} maps={Maps} curve={Curve}",
+        seeded.Bundle.Directory, seeded.Items.Count, seeded.Skills.Count, seeded.Classes.Count,
+        seeded.MonsterTemplates.Count, seeded.Maps.Count, seeded.Bundle.Curve.Count);
+}
+else
+{
+    bootLogger.LogWarning("seed/ 를 찾지 못해 코드 기본 카탈로그로 기동합니다 (개발 폴백)");
+}
+
 // The item catalog is generated from seed/items.json; the manager sees the same rows.
 var catalog = ItemCatalog.ToItemRows().Concat(GameDatabase.DefaultItems()).ToList();
 
@@ -47,7 +64,7 @@ builder.Services.AddSingleton(sp => new GameCore(
     options,
     SharedRandom.Instance,
     sp.GetRequiredService<ILogger<GameCore>>(),
-    MonsterTemplate.Default,
+    SeedWorld.Templates,
     sp.GetRequiredService<LoginTicketStore>()));
 builder.Services.AddSingleton<TcpGameServer>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<TcpGameServer>());

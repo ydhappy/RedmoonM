@@ -36,6 +36,9 @@ public sealed class Entity
     public int HomeY { get; set; }
     public int SpawnGroupId { get; set; }
 
+    /// <summary>Which map this entity lives on (players move between seed maps).</summary>
+    public int MapId { get; set; }
+
     /// <summary>Monster only: current aggro target (entity id), 0 when idle.</summary>
     public int TargetEntityId { get; set; }
 
@@ -79,8 +82,13 @@ public sealed record MonsterTemplate(
     bool IsBoss = false,
     int SpawnGroupId = 0,
     int BossAoeRadius = 3,
-    double BossAoeIntervalSeconds = 8.0)
+    double BossAoeIntervalSeconds = 8.0,
+    string Key = "",
+    IReadOnlyList<string>? SpawnMapKeys = null)
 {
+    /// <summary>Seed map keys this monster spawns on (empty when the seed does not say).</summary>
+    public IReadOnlyList<string> SpawnMaps => SpawnMapKeys ?? Array.Empty<string>();
+
     public static IReadOnlyList<MonsterTemplate> Default { get; } = new List<MonsterTemplate>
     {
         new(1, "들늑대", 1, 40, 6, 1, 12, 8, "moon_shard", 0.35, 12, 8, 5, 2.5),
@@ -91,10 +99,30 @@ public sealed record MonsterTemplate(
     };
 }
 
-/// <summary>One map. The project ships a single open field map plus the boss arena corner.</summary>
-public sealed record MapDefinition(int Id, string Name, int Width, int Height)
+/// <summary>
+/// One map. With seed data the server runs all seed maps and moves players along the seed
+/// connections; without it, one open field is used.
+/// </summary>
+public sealed record MapDefinition(
+    int Id,
+    string Name,
+    int Width,
+    int Height,
+    string Key = "",
+    int MinLevel = 1,
+    int MaxLevel = 60,
+    bool SafeZone = true,
+    string Currency = "gold",
+    IReadOnlyList<int>? Connections = null,
+    IReadOnlyList<string>? MonsterKeys = null)
 {
-    public static MapDefinition Default { get; } = new(1, "달빛 평원", 256, 256);
+    public static MapDefinition Default { get; } = new(1, "달빛 평원", 256, 256, "field", 1, 60, true, "gold");
+
+    public IReadOnlyList<int> Links => Connections ?? Array.Empty<int>();
+
+    public IReadOnlyList<string> SpawnKeys => MonsterKeys ?? Array.Empty<string>();
+
+    public bool ConnectsTo(int mapId) => Links.Contains(mapId);
 }
 
 /// <summary>What happened in the world during one tick that the core must deliver to players.</summary>

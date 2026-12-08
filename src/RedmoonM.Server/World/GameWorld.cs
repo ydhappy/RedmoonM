@@ -12,19 +12,39 @@ public sealed class GameWorld
     private readonly Dictionary<int, long> _monsterRespawnAtMs = new();
     private readonly List<WorldEvent> _events = new();
     private readonly IReadOnlyList<MonsterTemplate> _templates;
+    private readonly Dictionary<int, MapDefinition> _maps;
     private readonly IRandom _random;
     private int _nextEntityId = 100;
     private int _tick;
 
     public GameWorld(MapDefinition map, IEnumerable<MonsterTemplate> templates, IRandom? random = null)
+        : this(new[] { map }, templates, random)
     {
-        Map = map;
+    }
+
+    public GameWorld(IEnumerable<MapDefinition> maps, IEnumerable<MonsterTemplate> templates, IRandom? random = null)
+    {
+        var list = maps.ToList();
+        if (list.Count == 0)
+        {
+            list.Add(MapDefinition.Default);
+        }
+
+        _maps = list.GroupBy(m => m.Id).ToDictionary(g => g.Key, g => g.First());
+        Map = list[0];
         _templates = templates.ToList();
         _random = random ?? SharedRandom.Instance;
         SpawnInitialMonsters();
     }
 
+    /// <summary>Primary map (first one); kept for single-map callers.</summary>
     public MapDefinition Map { get; }
+
+    public IReadOnlyCollection<MapDefinition> Maps => _maps.Values;
+
+    public MapDefinition MapFor(int mapId) => _maps.TryGetValue(mapId, out var map) ? map : Map;
+
+    public bool HasMap(int mapId) => _maps.ContainsKey(mapId);
 
     public int TickCount => _tick;
 
@@ -37,20 +57,22 @@ public sealed class GameWorld
 
     public Entity? FindEntity(int entityId) => _entities.TryGetValue(entityId, out var entity) ? entity : null;
 
-    public Entity AddPlayer(string name, long characterId, long accountId, Guid sessionId, int x, int y, int hp, int maxHp, int mp, int maxMp, int level)
+    public Entity AddPlayer(string name, long characterId, long accountId, Guid sessionId, int x, int y, int hp, int maxHp, int mp, int maxMp, int level, int mapId = 0)
     {
+        var map = MapFor(mapId);
         var entity = new Entity
         {
+            MapId = map.Id,
             Id = _nextEntityId++,
             Kind = EntityKind.Player,
             Name = name,
             CharacterId = characterId,
             AccountId = accountId,
             SessionId = sessionId,
-            X = ClampX(x),
-            Y = ClampY(y),
-            HomeX = ClampX(x),
-            HomeY = ClampY(y),
+            X = Math.Clamp(x, 0, map.Width - 1),
+            Y = Math.Clamp(y, 0, map.Height - 1),
+            HomeX = Math.Clamp(x, 0, map.Width - 1),
+            HomeY = Math.Clamp(y, 0, map.Height - 1),
             Hp = hp,
             MaxHp = maxHp,
             Mp = mp,
@@ -75,9 +97,40 @@ public sealed class GameWorld
         return _entities.Remove(entityId);
     }
 
-    public int ClampX(int x) => Math.Clamp(x, 0, Map.Width - 1);
+    public int ClampX(int x, int mapId = 0) => Math.Clamp(x, 0, MapFor(mapId).Width - 1);
 
-    public int ClampY(int y) => Math.Clamp(y, 0, Map.Height - 1);
+    public int ClampY(int y, int mapId = 0) => Math.Clamp(y, 0, MapFor(mapId).Height - 1);
+
+    /// <summary>Moves a player to another map along a seed connection and places them at its centre.</summary>
+    public bool ChangeMap(Entity player, int targetMapId, out string? rejection)
+    {
+        rejection = null;
+        if (player.Kind != EntityKind.Player)
+        {
+            rejection = "only players move between maps";
+            return false;
+        }
+
+        if (!_maps.TryGetValue(targetMapId, out var target))
+        {
+            rejection = "unknown map";
+            return false;
+        }
+
+        if (!MapFor(player.MapId).ConnectsTo(targetMapId))
+        {
+            rejection = "maps are not connected";
+            return false;
+        }
+
+        player.MapId = target.Id;
+        player.TargetEntityId = 0;
+        player.X = target.Width / 2;
+        player.Y = target.Height / 2;
+        player.HomeX = player.X;
+        player.HomeY = player.Y;
+        return true;
+    }
 
     /// <summary>Moves a player at most <paramref name="maxStep"/> tiles towards the requested tile.</summary>
     public bool TryMove(Entity entity, int targetX, int targetY, int maxStep, out string? rejection)
@@ -95,8 +148,8 @@ public sealed class GameWorld
             return false;
         }
 
-        var cx = ClampX(targetX);
-        var cy = ClampY(targetY);
+        var cx = ClampX(targetX, entity.MapId);
+        var cy = ClampY(targetY, entity.MapId);
         var dx = cx - entity.X;
         var dy = cy - entity.Y;
 
@@ -115,15 +168,17 @@ public sealed class GameWorld
     /// <summary>Places a player at a tile (respawn, GM teleport).</summary>
     public void Teleport(Entity entity, int x, int y)
     {
-        entity.X = ClampX(x);
-        entity.Y = ClampY(y);
+        entity.X = ClampX(x, entity.MapId);
+        entity.Y = ClampY(y, entity.MapId);
     }
 
     /// <summary>Spawns one extra monster at a tile (GM summon).</summary>
-    public Entity SpawnMonster(MonsterTemplate template, int x, int y)
+    public Entity SpawnMonster(MonsterTemplate template, int x, int y, int mapId = 0)
     {
+        var map = MapFor(mapId);
         var entity = new Entity
         {
+            MapId = map.Id,
             Id = _nextEntityId++,
             Kind = EntityKind.Monster,
             Name = template.Name,
@@ -133,10 +188,10 @@ public sealed class GameWorld
             MaxHp = template.MaxHp,
             Attack = template.Attack,
             Defense = template.Defense,
-            X = ClampX(x),
-            Y = ClampY(y),
-            HomeX = ClampX(x),
-            HomeY = ClampY(y),
+            X = Math.Clamp(x, 0, map.Width - 1),
+            Y = Math.Clamp(y, 0, map.Height - 1),
+            HomeX = Math.Clamp(x, 0, map.Width - 1),
+            HomeY = Math.Clamp(y, 0, map.Height - 1),
             SpawnGroupId = template.SpawnGroupId,
             AggroRadius = template.AggroRadius,
             AttackIntervalMs = (int)(template.AttackIntervalSeconds * 1000),
@@ -150,12 +205,12 @@ public sealed class GameWorld
     public MonsterTemplate? Template(int templateId) => _templates.FirstOrDefault(t => t.TemplateId == templateId);
 
     /// <summary>Living entities within manhattan radius, closest first.</summary>
-    public List<Entity> Nearby(int x, int y, int radius, int max, int excludeEntityId)
+    public List<Entity> Nearby(int x, int y, int radius, int max, int excludeEntityId, int mapId = 0)
     {
         var result = new List<Entity>();
         foreach (var entity in _entities.Values)
         {
-            if (entity.Id == excludeEntityId || !entity.IsAlive)
+            if (entity.Id == excludeEntityId || !entity.IsAlive || (mapId != 0 && entity.MapId != mapId))
             {
                 continue;
             }
@@ -182,10 +237,11 @@ public sealed class GameWorld
     }
 
     /// <summary>Living monsters inside a radius, used by area skills.</summary>
-    public List<Entity> NearbyMonsters(int x, int y, int radius, int max)
+    public List<Entity> NearbyMonsters(int x, int y, int radius, int max, int mapId = 0)
     {
         var result = _entities.Values
             .Where(e => e.Kind == EntityKind.Monster && e.IsAlive
+                        && (mapId == 0 || e.MapId == mapId)
                         && Math.Abs(e.X - x) + Math.Abs(e.Y - y) <= radius)
             .OrderBy(e => Math.Abs(e.X - x) + Math.Abs(e.Y - y))
             .ThenBy(e => e.Id)
@@ -255,8 +311,8 @@ public sealed class GameWorld
 
             if (_random.NextDouble() < 0.02)
             {
-                entity.X = ClampX(entity.X + _random.Next(-1, 2));
-                entity.Y = ClampY(entity.Y + _random.Next(-1, 2));
+                entity.X = ClampX(entity.X + _random.Next(-1, 2), entity.MapId);
+                entity.Y = ClampY(entity.Y + _random.Next(-1, 2), entity.MapId);
             }
         }
     }
@@ -305,6 +361,7 @@ public sealed class GameWorld
             var target = monster.TargetEntityId != 0 ? FindEntity(monster.TargetEntityId) : null;
 
             if (target is not null && (!target.IsAlive || target.Kind != EntityKind.Player
+                                       || target.MapId != monster.MapId
                                        || target.DistanceTo(monster) > leash))
             {
                 monster.TargetEntityId = 0;
@@ -314,7 +371,7 @@ public sealed class GameWorld
             if (target is null)
             {
                 target = players
-                    .Where(p => p.DistanceTo(monster) <= monster.AggroRadius)
+                    .Where(p => p.MapId == monster.MapId && p.DistanceTo(monster) <= monster.AggroRadius)
                     .OrderBy(p => p.DistanceTo(monster))
                     .ThenBy(p => p.Id)
                     .FirstOrDefault();
@@ -375,7 +432,7 @@ public sealed class GameWorld
         }
 
         var targets = _entities.Values
-            .Where(e => e.Kind == EntityKind.Player && e.IsAlive && e.DistanceTo(boss) <= radius)
+            .Where(e => e.Kind == EntityKind.Player && e.IsAlive && e.MapId == boss.MapId && e.DistanceTo(boss) <= radius)
             .ToList();
 
         if (targets.Count == 0)
@@ -401,8 +458,8 @@ public sealed class GameWorld
     {
         var dx = Math.Sign(target.X - monster.X);
         var dy = Math.Sign(target.Y - monster.Y);
-        monster.X = ClampX(monster.X + dx);
-        monster.Y = ClampY(monster.Y + dy);
+        monster.X = ClampX(monster.X + dx, monster.MapId);
+        monster.Y = ClampY(monster.Y + dy, monster.MapId);
     }
 
     private void ContinueHome(Entity monster)
@@ -412,60 +469,108 @@ public sealed class GameWorld
             return;
         }
 
-        monster.X = ClampX(monster.X + Math.Sign(monster.HomeX - monster.X));
-        monster.Y = ClampY(monster.Y + Math.Sign(monster.HomeY - monster.Y));
+        monster.X = ClampX(monster.X + Math.Sign(monster.HomeX - monster.X), monster.MapId);
+        monster.Y = ClampY(monster.Y + Math.Sign(monster.HomeY - monster.Y), monster.MapId);
     }
 
     /// <summary>
     /// Spawns monsters in a ring around the map centre (where new characters appear) so a player
     /// meets one within a few seconds of entering the world. Bosses spawn once, in a fixed corner.
     /// </summary>
+    /// <summary>
+    /// Spawns monsters per map. Maps that list their own monsters (seed maps.json) get exactly those,
+    /// around the map centre; templates that name spawn maps are placed there; everything else falls
+    /// back to the primary map ring so a single-map world still works.
+    /// </summary>
     private void SpawnInitialMonsters()
     {
-        var centreX = Map.Width / 2;
-        var centreY = Map.Height / 2;
+        var placed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
+        foreach (var map in _maps.Values)
+        {
+            foreach (var key in map.SpawnKeys)
+            {
+                var template = _templates.FirstOrDefault(t => string.Equals(t.Key, key, StringComparison.OrdinalIgnoreCase));
+                if (template is null)
+                {
+                    continue;
+                }
+
+                placed.Add($"{map.Id}:{template.TemplateId}");
+                SpawnRing(map, template);
+            }
+
+            foreach (var template in _templates.Where(t => t.SpawnMaps.Any(k => string.Equals(k, map.Key, StringComparison.OrdinalIgnoreCase))))
+            {
+                if (placed.Contains($"{map.Id}:{template.TemplateId}"))
+                {
+                    continue;
+                }
+
+                placed.Add($"{map.Id}:{template.TemplateId}");
+                SpawnRing(map, template);
+            }
+        }
+
+        // Fallback: either a map without seed spawns or templates without seed map lists go on the primary map.
         foreach (var template in _templates)
         {
-            for (var i = 0; i < template.SpawnCount; i++)
+            if (placed.Any(p => p.Split(':')[1] == template.TemplateId.ToString()))
             {
-                int x;
-                int y;
-                if (template.IsBoss)
-                {
-                    x = ClampX(centreX + 40);
-                    y = ClampY(centreY - 40);
-                }
-                else
-                {
-                    var angle = _random.NextDouble() * Math.PI * 2;
-                    var distance = 5.0 + _random.NextDouble() * 22.0;
-                    x = ClampX(centreX + (int)Math.Round(Math.Cos(angle) * distance));
-                    y = ClampY(centreY + (int)Math.Round(Math.Sin(angle) * distance));
-                }
-
-                var entity = new Entity
-                {
-                    Id = _nextEntityId++,
-                    Kind = EntityKind.Monster,
-                    Name = template.Name,
-                    TemplateId = template.TemplateId,
-                    Level = template.Level,
-                    Hp = template.MaxHp,
-                    MaxHp = template.MaxHp,
-                    Attack = template.Attack,
-                    Defense = template.Defense,
-                    X = x,
-                    Y = y,
-                    HomeX = x,
-                    HomeY = y,
-                    SpawnGroupId = template.SpawnGroupId,
-                    AggroRadius = template.AggroRadius,
-                    AttackIntervalMs = (int)(template.AttackIntervalSeconds * 1000),
-                    IsBoss = template.IsBoss,
-                };
-                _entities[entity.Id] = entity;
+                continue;
             }
+
+            placed.Add($"{Map.Id}:{template.TemplateId}");
+            SpawnRing(Map, template);
+        }
+    }
+
+    private void SpawnRing(MapDefinition map, MonsterTemplate template)
+    {
+        var centreX = map.Width / 2;
+        var centreY = map.Height / 2;
+        var count = Math.Max(1, template.SpawnCount);
+
+        for (var i = 0; i < count; i++)
+        {
+            int x;
+            int y;
+            if (template.IsBoss)
+            {
+                x = Math.Clamp(centreX + 40, 0, map.Width - 1);
+                y = Math.Clamp(centreY - 40, 0, map.Height - 1);
+            }
+            else
+            {
+                var angle = _random.NextDouble() * Math.PI * 2;
+                var distance = 5.0 + _random.NextDouble() * 22.0;
+                x = Math.Clamp(centreX + (int)Math.Round(Math.Cos(angle) * distance), 0, map.Width - 1);
+                y = Math.Clamp(centreY + (int)Math.Round(Math.Sin(angle) * distance), 0, map.Height - 1);
+            }
+
+            var entity = new Entity
+            {
+                MapId = map.Id,
+                Id = _nextEntityId++,
+                Kind = EntityKind.Monster,
+                Name = template.Name,
+                TemplateId = template.TemplateId,
+                Level = template.Level,
+                Hp = template.MaxHp,
+                MaxHp = template.MaxHp,
+                Attack = template.Attack,
+                Defense = template.Defense,
+                X = x,
+                Y = y,
+                HomeX = x,
+                HomeY = y,
+                SpawnGroupId = template.SpawnGroupId,
+                AggroRadius = template.AggroRadius,
+                AttackIntervalMs = (int)(template.AttackIntervalSeconds * 1000),
+                IsBoss = template.IsBoss,
+            };
+
+            _entities[entity.Id] = entity;
         }
     }
 

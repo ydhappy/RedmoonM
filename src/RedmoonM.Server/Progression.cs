@@ -8,10 +8,11 @@ public static class Progression
     public static int ExpForLevel(int level) => CombatSystem.ExpForLevel(level);
 
     /// <summary>Consumes experience and applies level ups, raising max HP/MP and refilling.</summary>
-    public static int ApplyLevelUps(PlayerState player, int maxLevel = 100)
+    public static int ApplyLevelUps(PlayerState player, int maxLevel = 0)
     {
         var levels = 0;
-        while (player.Exp >= ExpForLevel(player.Level) && player.Level < maxLevel)
+        var cap = maxLevel > 0 ? maxLevel : Seeding.SeedWorld.Exp.LevelCap;
+        while (player.Level < cap && ExpForLevel(player.Level) > 0 && player.Exp >= ExpForLevel(player.Level))
         {
             player.Exp -= ExpForLevel(player.Level);
             player.Level++;

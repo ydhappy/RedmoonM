@@ -50,6 +50,12 @@ android {
         jvmTarget = "17"
     }
 
+    // 로컬(비ASCII user.home) 환경에서 AGP가 디버그 키스토어 경로를 '?/.android/...'로 깨뜨리는 문제 회피.
+    // ANDROID_DEBUG_KEYSTORE 가 있을 때만 덮어쓴다 — CI에는 영향이 없다.
+    System.getenv("ANDROID_DEBUG_KEYSTORE")?.let { path ->
+        signingConfigs.getByName("debug").storeFile = file(path)
+    }
+
     buildTypes {
         release {
             // 난독화는 쓰지 않는다(디버그 편의 + 프로토콜 필드 이름 보존). 필요해지면 켠다.

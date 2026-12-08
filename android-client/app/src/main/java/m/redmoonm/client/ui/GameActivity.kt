@@ -72,6 +72,13 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private lateinit var reconnectBanner: LinearLayout
     private lateinit var reconnectText: TextView
 
+    private lateinit var splashOverlay: LinearLayout
+    private lateinit var loadingOverlay: LinearLayout
+    private lateinit var loadingMapName: TextView
+    private lateinit var loadingText: TextView
+    private lateinit var loadingProgress: android.widget.ProgressBar
+    private lateinit var loadingRetry: Button
+
     private lateinit var chatSheet: LinearLayout
     private lateinit var chatList: LinearLayout
     private lateinit var chatInput: EditText
@@ -115,6 +122,55 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         showStartPanel(true)
 
         main.postDelayed({ checkForUpdates(silent = true) }, 1_200)
+        showSplash()
+    }
+
+    /** S0 스플래시: 최대 900ms, 준비가 끝나면 바로 사라진다. */
+    private fun showSplash() {
+        splashOverlay.visibility = View.VISIBLE
+        splashOverlay.alpha = 1f
+        main.postDelayed({
+            splashOverlay.animate().alpha(0f).setDuration(180).withEndAction {
+                splashOverlay.visibility = View.GONE
+            }.start()
+        }, 900)
+    }
+
+    /** S5 월드 로딩: 첫 WorldSnapshot 이 올 때까지 유지한다. */
+    private var loadingEnteredAt = 0L
+
+    private fun showLoading(show: Boolean) {
+        loadingOverlay.visibility = if (show) View.VISIBLE else View.GONE
+        if (show) {
+            loadingEnteredAt = System.currentTimeMillis()
+            loadingProgress.progress = 40
+            loadingText.text = "캐릭터를 불러오는 중…"
+            loadingRetry.visibility = View.GONE
+            loadingMapName.text = "월드 로딩"
+            main.post(snapshotWatcher)
+        } else {
+            main.removeCallbacks(snapshotWatcher)
+        }
+    }
+
+    private val snapshotWatcher = object : Runnable {
+        override fun run() {
+            if (loadingOverlay.visibility != View.VISIBLE) return
+            val state = client.state
+            if (state.lastSnapshotAtMs >= loadingEnteredAt) {
+                loadingProgress.progress = 100
+                loadingOverlay.animate().alpha(0f).setDuration(150).withEndAction {
+                    loadingOverlay.visibility = View.GONE
+                    loadingOverlay.alpha = 1f
+                }.start()
+                return
+            }
+            if (System.currentTimeMillis() - loadingEnteredAt > 2_000) {
+                loadingText.text = "월드 응답이 느립니다"
+                loadingRetry.visibility = View.VISIBLE
+            }
+            main.postDelayed(this, 100)
+        }
     }
 
     // ------------------------------------------------------------ 뷰
@@ -142,6 +198,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         footerText = findViewById(R.id.footer_text)
         reconnectBanner = findViewById(R.id.reconnect_banner)
         reconnectText = findViewById(R.id.reconnect_text)
+        splashOverlay = findViewById(R.id.splash_overlay)
+        loadingOverlay = findViewById(R.id.loading_overlay)
+        loadingMapName = findViewById(R.id.loading_map_name)
+        loadingText = findViewById(R.id.loading_text)
+        loadingProgress = findViewById(R.id.loading_progress)
+        loadingRetry = findViewById(R.id.loading_retry)
         chatSheet = findViewById(R.id.chat_sheet)
         chatList = findViewById(R.id.chat_list)
         chatInput = findViewById(R.id.chat_input)
@@ -159,9 +221,10 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private fun wireInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.root)) { view, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            surface.setSafeInsets(bars.top, bars.bottom, bars.left, bars.right)
-            surface.refreshViewport()
+            // SurfaceView 는 패딩 안쪽에 있으므로 인셋은 이미 빠져 있다(이중 적용하면 HUD 가 두 번 밀린다).
             view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            surface.setSafeInsets(0, 0, 0, 0)
+            surface.refreshViewport()
             insets
         }
     }
@@ -204,6 +267,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             hideReconnectBanner()
             client.disconnect()
             showStartPanel(true)
+        }
+        loadingRetry.setOnClickListener {
+            loadingText.text = "다시 시도하는 중…"
+            loadingRetry.visibility = View.GONE
+            loadingEnteredAt = System.currentTimeMillis()
+            client.reconnectNow()
         }
     }
 
@@ -297,6 +366,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             enter.setOnClickListener {
                 selectedCharacterId = character.id
                 selectedCharacterName = character.name
+                // 8방향 아트(기사·궁수·마법사·사제)로 직업을 맞춘다.
+                surface.setSelfClassIndex(m.redmoonm.client.render.SpriteBank.classIndexOfJob(character.characterClass))
                 client.setCharacterForResume(character.id, character.name)
                 client.enterWorld(character.id, character.name)
                 showStartPanel(false)
@@ -394,10 +465,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                 createSection.visibility = View.GONE
                 showStartPanel(true)
                 hideReconnectBanner()
+                showLoading(false)
             }
 
             GameClient.Phase.ENTERING_WORLD -> {
                 showStartPanel(false)
+                showLoading(true)
             }
 
             GameClient.Phase.IN_WORLD -> {
@@ -465,6 +538,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         selectedCharacterId = result.characterId
         selectedCharacterName = result.name
         client.setCharacterForResume(result.characterId, result.name)
+        loadingMapName.text = "맵 ${result.mapId} · 채널 ${result.channel}"
+        loadingProgress.progress = 70
+        loadingText.text = "캐릭터를 불러오는 중…"
         showStartPanel(false)
         hideReconnectBanner()
     }
@@ -496,6 +572,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             showReconnectBanner("연결이 끊겼습니다 · 자동 재접속 중")
         } else {
             hideReconnectBanner()
+            showLoading(false)
             main.postDelayed({
                 if (client.state.self == null) {
                     showStartPanel(true)
@@ -521,14 +598,35 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     override fun onError(code: Int, text: String, relatedOpcode: Int) {
         val message = text.ifBlank { ServerError.describe(code) }
         when (code) {
-            ServerError.INVALID_CREDENTIALS, ServerError.ACCOUNT_NOT_FOUND, ServerError.BAD_REQUEST -> {
-                showLoginError(message)
+            // 2·4 아이디/비밀번호 → 로그인 필드 하단
+            ServerError.INVALID_CREDENTIALS, ServerError.ACCOUNT_NOT_FOUND -> {
                 loginSection.visibility = View.VISIBLE
+                showStartPanel(true)
+                showLoginError(message)
+                passwordInput.requestFocus()
             }
 
-            ServerError.ACCOUNT_BANNED, ServerError.SESSION_EXPIRED -> {
+            // 1 잘못된 요청 → 토스트, 화면 유지(잘못 입력된 필드는 포커스)
+            ServerError.BAD_REQUEST -> {
+                showNoticeBanner(message)
+                if (createSection.visibility == View.VISIBLE) newCharacterName.requestFocus()
+            }
+
+            ServerError.ACCOUNT_BANNED -> {
                 AlertDialog.Builder(this)
-                    .setTitle(if (code == ServerError.SESSION_EXPIRED) "세션 만료" else "이용 제한")
+                    .setTitle("이용 제한")
+                    .setMessage(message)
+                    .setPositiveButton("확인") { _, _ ->
+                        client.disconnect()
+                        loginSection.visibility = View.VISIBLE
+                        showStartPanel(true)
+                    }
+                    .show()
+            }
+
+            ServerError.SESSION_EXPIRED -> {
+                AlertDialog.Builder(this)
+                    .setTitle("세션 만료")
                     .setMessage(message)
                     .setPositiveButton("확인") { _, _ ->
                         loginSection.visibility = View.VISIBLE
@@ -537,16 +635,65 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                     .show()
             }
 
+            // 5 캐릭터 없음 → 목록 재요청
+            ServerError.CHARACTER_NOT_FOUND -> {
+                showNoticeBanner(message)
+                client.requestCharacterList()
+            }
+
+            // 6·7 이름 문제 → 생성 화면의 이름 필드
+            ServerError.DUPLICATE_CHARACTER_NAME, ServerError.INVALID_CHARACTER_NAME -> {
+                newCharacterName.error = message
+                showCreateSection(true)
+                newCharacterName.requestFocus()
+            }
+
+            // 9 요청 과다 → 토스트 + 1초 입력 억제(GameState.rateLimitedUntilMs)
+            ServerError.RATE_LIMITED -> showNoticeBanner(message)
+
+            // 10 서버 정원 → 다이얼로그 + 채널 안내
+            ServerError.SERVER_FULL -> {
+                AlertDialog.Builder(this)
+                    .setTitle("서버 정원")
+                    .setMessage(message)
+                    .setPositiveButton("확인", null)
+                    .show()
+            }
+
+            // 11 버전 불일치 → 차단 다이얼로그
             ServerError.UNSUPPORTED_VERSION -> {
                 AlertDialog.Builder(this)
                     .setTitle("버전 안내")
-                    .setMessage("지원하지 않는 프로토콜입니다. 앱을 업데이트해 주세요.")
+                    .setMessage(message)
+                    .setCancelable(false)
                     .setPositiveButton("업데이트 확인") { _, _ -> checkForUpdates(silent = false) }
                     .setNegativeButton("나중에", null)
                     .show()
             }
 
-            ServerError.CHARACTER_NOT_FOUND -> client.requestCharacterList()
+            // 12 서버 내부 오류 → 토스트(자동 재시도는 보낼 요청 본문이 없어 수동 안내)
+            ServerError.INTERNAL_ERROR -> showNoticeBanner(message)
+
+            // 14 대상 사라짐 → 대상 카드 해제
+            ServerError.TARGET_NOT_FOUND -> {
+                client.state.targetId = null
+                showNoticeBanner(message)
+            }
+
+            // 16 캐릭터 한도 → 생성 진입 차단
+            ServerError.CHARACTER_LIMIT_REACHED -> {
+                showCreateSection(false)
+                newCharacterButton.isEnabled = false
+                newCharacterButton.text = "캐릭터 최대 3개"
+                showNoticeBanner(message)
+            }
+
+            // 17 미구현 → 토스트(스킬·인벤토리 버튼은 이미 비활성/안내)
+            ServerError.NOT_IMPLEMENTED -> showNoticeBanner(message)
+
+            // 8·15 는 GameClient 가 이어서 처리한다(재입장·스냅샷 대기).
+            ServerError.NOT_IN_WORLD, ServerError.ALREADY_IN_WORLD -> showNoticeBanner(message)
+
             else -> showNoticeBanner(message)
         }
     }
@@ -601,10 +748,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     override fun onOpenChat() {
+        surface.closeMenu()
         showChatSheet(chatSheet.visibility != View.VISIBLE)
     }
 
     override fun onOpenInventory() {
+        surface.closeMenu()
         inventorySheet.visibility = View.VISIBLE
         inventoryNotice.text = "불러오는 중…"
         inventoryList.removeAllViews()
@@ -617,6 +766,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     override fun onOpenMenu() {
+        surface.closeMenu()
         val me = client.state.self
         menuCharacterInfo.text = if (me == null) "캐릭터 정보 없음" else buildString {
             append("${me.name}   Lv.${me.level}\n")
@@ -636,6 +786,35 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     override fun onSkillLocked() {
         Toast.makeText(this, "스킬은 v2에서 지원 예정입니다", Toast.LENGTH_SHORT).show()
     }
+
+    override fun onOpenCharacter() {
+        val me = client.state.self
+        val text = if (me == null) "캐릭터 정보 없음" else buildString {
+            append("${me.name}   Lv.${me.level}\n")
+            append("HP ${me.hp}/${me.maxHp} · MP ${me.mp}/${me.maxMp}\n")
+            append("EXP ${me.exp} · ${me.gold} G\n")
+            append("채널 ${me.channel} · 접속 ${me.onlineInChannel}명")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("캐릭터")
+            .setMessage(text)
+            .setPositiveButton("확인", null)
+            .show()
+    }
+
+    override fun onOpenSettings() = openSettings()
+
+    override fun onQuest() {
+        client.state.showNotice("진행 중인 임무가 없습니다")
+        showNoticeBanner("진행 중인 임무가 없습니다 · 퀘스트는 v2에서 열립니다")
+    }
+
+    override fun onGuild() {
+        client.state.showNotice("혈맹 시스템은 v2입니다")
+        showNoticeBanner("혈맹 시스템은 v2에서 열립니다")
+    }
+
+    override fun onIconCommand(index: Int) = Unit
 
     // ------------------------------------------------------------ 채팅
 
@@ -736,6 +915,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             .setMessage("연결을 닫고 로그인 화면으로 돌아갑니다.")
             .setPositiveButton("나가기") { _, _ ->
                 client.disconnect()
+                client.state.clearChat()
                 showStartPanel(true)
                 loginSection.visibility = View.VISIBLE
                 characterSection.visibility = View.GONE
@@ -796,6 +976,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     override fun onBackPressed() {
         when {
+            surface.isMenuOpen() -> surface.closeMenu()
             chatSheet.visibility == View.VISIBLE -> showChatSheet(false)
             inventorySheet.visibility == View.VISIBLE -> inventorySheet.visibility = View.GONE
             menuSheet.visibility == View.VISIBLE -> menuSheet.visibility = View.GONE

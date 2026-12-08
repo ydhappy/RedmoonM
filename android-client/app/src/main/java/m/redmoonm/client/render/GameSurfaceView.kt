@@ -2,25 +2,32 @@ package m.redmoonm.client.render
 
 import android.content.Context
 import android.os.Handler
+import android.os.HandlerThread
 import android.os.Looper
 import android.os.SystemClock
 import android.util.AttributeSet
+import android.util.Log
+import android.view.Choreographer
+import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
-import android.view.HapticFeedbackConstants
 import m.redmoonm.client.game.chebyshev
 import m.redmoonm.client.net.GameClient
 import m.redmoonm.client.protocol.ProtocolConstants
 import kotlin.math.abs
 import kotlin.math.hypot
-import kotlin.math.max
 import kotlin.math.min
 
 /**
- * 게임 월드 화면. SurfaceView + 전용 렌더 스레드(60fps 목표)로 Canvas에 그린다.
- * 터치 규칙은 설계서 07 §4: 좌하 고정 조이스틱(데드존 0.20R·8방향 스냅·걷기 1타일/200ms·달리기 4타일/250ms),
- * 우하 공격(디바운스 120ms·홀드 200ms 연사), 대상 탭 선택, 두 손가락 동시 입력.
+ * 게임 월드 화면.
+ * SurfaceView + **Choreographer** 프레임 콜백(전용 HandlerThread)으로 60fps를 목표로 그린다.
+ *
+ * 입력 규칙
+ *  - HUD 밖을 **끌면** 그 자리에 떠 있는 조이스틱(플로팅)이 생겨 8방향 이동(달리기 = 크게 밀기).
+ *  - HUD 밖을 **짧게 탭**하면 기존대로 대상 선택/한 번 이동.
+ *  - 메뉴는 우하단 트리거(88×88)로 열고, 바깥을 누르거나 뒤로가기로 닫는다.
+ *    열려 있으면 공격·스킬 입력을 막고, 게임 틱·이동 입력은 그대로 돈다.
  */
 class GameSurfaceView @JvmOverloads constructor(
     context: Context,
@@ -29,18 +36,39 @@ class GameSurfaceView @JvmOverloads constructor(
 
     interface Actions {
         fun onWorldTap(worldX: Float, worldY: Float, entityId: Int?)
+
         fun onOpenChat()
+
         fun onOpenInventory()
+
         fun onOpenMenu()
+
+        fun onOpenCharacter()
+
+        fun onOpenSettings()
+
         fun onSkillLocked()
+
+        fun onQuest()
+
+        fun onGuild()
+
+        fun onIconCommand(index: Int)
+
         fun onNotice(text: String)
     }
 
     private val input = InputState()
-    private val renderer = GameRenderer(resources.displayMetrics.density)
+    private val fx = FxState()
+    private val metrics = resources.displayMetrics
+    private val sprites = SpriteBank(context.assets)
+    private val renderer = GameRenderer(metrics.density, sprites)
     private val main = Handler(Looper.getMainLooper())
 
-    private var renderThread: Thread? = null
+    private var renderThread: HandlerThread? = null
+    private var renderHandler: Handler? = null
+    private var choreographer: Choreographer? = null
+    private var frameCallback: Choreographer.FrameCallback? = null
 
     @Volatile
     private var running = false
@@ -51,6 +79,9 @@ class GameSurfaceView @JvmOverloads constructor(
     private var insetRight = 0
 
     private var joystickPointer = -1
+    private var joystickOriginX = 0f
+    private var joystickOriginY = 0f
+    private var joystickArmed = false
     private var attackPointer = -1
     private var downX = 0f
     private var downY = 0f
@@ -62,6 +93,13 @@ class GameSurfaceView @JvmOverloads constructor(
     private var predictedY: Int? = null
     private var lastMoveSentAt = 0L
     private var movingLoopScheduled = false
+
+    private var fps = 60
+    private var droppedFrames = 0
+    private var framesInWindow = 0
+    private var windowStartNanos = 0L
+    private var lastFrameNanos = 0L
+    private var preloaded = false
 
     var client: GameClient? = null
     var actions: Actions? = null
@@ -79,14 +117,36 @@ class GameSurfaceView @JvmOverloads constructor(
         insetRight = right
     }
 
-    // ------------------------------------------------------------ 렌더 스레드
+    /** 화면 회전/인셋 변경 시 배치 재계산. */
+    fun refreshViewport() {
+        renderer.updateViewport(width, height, insetTop, insetBottom, insetLeft, insetRight)
+    }
+
+    /** 내 캐릭터의 아트 클래스(0 knight · 1 archer · 2 mage · 3 priest). */
+    fun setSelfClassIndex(index: Int) {
+        renderer.selfClassIndex = index.coerceIn(0, 3)
+    }
+
+    fun isMenuOpen(): Boolean = input.menuOpen
+
+    fun openMenu() {
+        input.menuOpen = true
+        input.clearPress()
+        // 열린 동안 공격 연사·스킬 입력만 막는다. 이동(조이스틱·이동 틱)은 그대로 둔다.
+        attackPointer = -1
+        input.attackPressed = false
+        main.removeCallbacks(attackRepeat)
+    }
+
+    fun closeMenu() {
+        input.menuOpen = false
+        input.clearPress()
+    }
+
+    // ------------------------------------------------------------ 렌더 루프(Choreographer)
 
     override fun surfaceCreated(holder: SurfaceHolder) {
-        running = true
-        val thread = Thread({ renderLoop() }, "redmoonm-render")
-        thread.priority = Thread.NORM_PRIORITY + 1
-        renderThread = thread
-        thread.start()
+        startRendering()
     }
 
     override fun surfaceChanged(holder: SurfaceHolder, format: Int, width: Int, height: Int) {
@@ -94,61 +154,93 @@ class GameSurfaceView @JvmOverloads constructor(
     }
 
     override fun surfaceDestroyed(holder: SurfaceHolder) {
-        running = false
-        renderThread?.let {
-            try {
-                it.join(800)
-            } catch (_: InterruptedException) {
+        stopRendering()
+    }
+
+    private fun startRendering() {
+        if (!running) {
+            running = true
+            droppedFrames = 0
+            lastFrameNanos = 0L
+            windowStartNanos = System.nanoTime()
+            framesInWindow = 0
+            val thread = HandlerThread("redmoonm-render").apply { start() }
+            renderThread = thread
+            val handler = Handler(thread.looper)
+            renderHandler = handler
+            handler.post {
+                preloadSprites()
+                val choreographer = Choreographer.getInstance()
+                this.choreographer = choreographer
+                val callback = object : Choreographer.FrameCallback {
+                    override fun doFrame(frameTimeNanos: Long) {
+                        if (!running) return
+                        drawFrame(frameTimeNanos)
+                        choreographer.postFrameCallback(this)
+                    }
+                }
+                frameCallback = callback
+                choreographer.postFrameCallback(callback)
             }
         }
+    }
+
+    /** 아트 자산은 여기서 1회만 디코드한다(렌더 스레드에서 호출). */
+    private fun preloadSprites() {
+        if (preloaded) return
+        preloaded = true
+        val (ok, expected) = sprites.preloadAll()
+        Log.i(TAG, "스프라이트 로드: $ok/$expected (누락 ${sprites.missing.size}건)")
+        val (dirOk, dirExpected) = sprites.preloadDirectionSprites()
+        Log.i(TAG, "8방향 스프라이트: $dirOk/$dirExpected")
+        if (sprites.missing.isNotEmpty()) {
+            Log.w(TAG, "누락 자산: ${sprites.missing.joinToString()}")
+        }
+    }
+
+    private fun stopRendering() {
+        running = false
+        val handler = renderHandler
+        val frameHost = choreographer
+        val callback = frameCallback
+        if (handler != null && callback != null) {
+            handler.post { frameHost?.removeFrameCallback(callback) }
+        }
+        renderThread?.quitSafely()
         renderThread = null
+        renderHandler = null
+        choreographer = null
+        frameCallback = null
     }
 
-    /** 화면 회전 등으로 인셋이 바뀌면 다시 계산한다. */
-    fun refreshViewport() {
-        renderer.updateViewport(width, height, insetTop, insetBottom, insetLeft, insetRight)
-    }
+    private fun drawFrame(frameTimeNanos: Long) {
+        if (lastFrameNanos != 0L) {
+            val deltaMs = (frameTimeNanos - lastFrameNanos) / 1_000_000.0
+            if (deltaMs > 21.0) droppedFrames++
+        }
+        lastFrameNanos = frameTimeNanos
+        framesInWindow++
+        val window = frameTimeNanos - windowStartNanos
+        if (window >= 1_000_000_000L) {
+            fps = (framesInWindow * 1_000_000_000L / window).toInt().coerceIn(1, 120)
+            framesInWindow = 0
+            windowStartNanos = frameTimeNanos
+        }
 
-    private fun renderLoop() {
-        val frameNanos = 1_000_000_000L / 60L
-        var frames = 0
-        var fpsWindowStart = SystemClock.elapsedRealtime()
-        var fps = 60
-        while (running) {
-            val start = System.nanoTime()
-            val canvas = try {
-                holder.lockCanvas()
+        val state = client?.state ?: return
+        if (!holder.surface.isValid) return
+        val canvas = try {
+            holder.lockCanvas()
+        } catch (_: Exception) {
+            null
+        } ?: return
+        try {
+            renderer.draw(canvas, state, input, fx, System.currentTimeMillis(), fps, droppedFrames)
+        } finally {
+            try {
+                holder.unlockCanvasAndPost(canvas)
             } catch (_: Exception) {
-                null
-            }
-            if (canvas != null) {
-                try {
-                    val state = client?.state
-                    if (state != null) {
-                        renderer.draw(canvas, state, input, System.currentTimeMillis(), fps)
-                    }
-                } finally {
-                    try {
-                        holder.unlockCanvasAndPost(canvas)
-                    } catch (_: Exception) {
-                    }
-                }
-            }
-            frames++
-            val elapsed = SystemClock.elapsedRealtime() - fpsWindowStart
-            if (elapsed >= 1000) {
-                fps = ((frames * 1000) / elapsed).toInt().coerceIn(1, 120)
-                frames = 0
-                fpsWindowStart = SystemClock.elapsedRealtime()
-            }
-            val spend = System.nanoTime() - start
-            val sleep = frameNanos - spend
-            if (sleep > 0) {
-                try {
-                    Thread.sleep(sleep / 1_000_000, (sleep % 1_000_000).toInt())
-                } catch (_: InterruptedException) {
-                    return
-                }
+                // 서피스가 사라진 뒤의 unlock 은 무시한다.
             }
         }
     }
@@ -156,50 +248,61 @@ class GameSurfaceView @JvmOverloads constructor(
     // ------------------------------------------------------------ 터치
 
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        val layout = renderer.currentLayout()
+        val geometry = renderer.currentGeometry()
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 downX = event.x
                 downY = event.y
                 downAt = SystemClock.elapsedRealtime()
                 moved = false
-                handleDown(event, layout, event.getPointerId(event.actionIndex))
+                handleDown(event, geometry, event.getPointerId(event.actionIndex))
                 return true
             }
 
             MotionEvent.ACTION_POINTER_DOWN -> {
-                val index = event.actionIndex
-                val id = event.getPointerId(index)
-                handleDown(event, layout, id)
+                handleDown(event, geometry, event.getPointerId(event.actionIndex))
                 return true
             }
 
             MotionEvent.ACTION_MOVE -> {
+                if (input.menuOpen) return true
                 val index = event.findPointerIndex(joystickPointer)
-                if (index >= 0) {
-                    val dx = event.getX(index) - layout.joystickCenter.x
-                    val dy = event.getY(index) - layout.joystickCenter.y
-                    val radius = layout.joystickRadius
-                    input.joyX = (dx / radius).coerceIn(-1f, 1f)
-                    input.joyY = (dy / radius).coerceIn(-1f, 1f)
-                    if (hypot(dx, dy) > radius) {
-                        val scale = radius / hypot(dx, dy)
-                        input.joyX = dx * scale / radius
-                        input.joyY = dy * scale / radius
-                    }
-                    if (abs(event.x - downX) > 10f || abs(event.y - downY) > 10f) moved = true
+                if (index < 0) return true
+                val dx = event.getX(index) - joystickOriginX
+                val dy = event.getY(index) - joystickOriginY
+                val radius = joystickRadius()
+                val distance = hypot(dx, dy)
+                if (!joystickArmed && distance > radius * 0.18f) {
+                    joystickArmed = true
+                    input.joyOriginX = joystickOriginX
+                    input.joyOriginY = joystickOriginY
+                    input.joyRadius = radius
+                    input.joystickActive = true
+                    startMoveLoop()
                 }
+                if (joystickArmed) {
+                    if (distance > radius) {
+                        input.joyX = dx / distance
+                        input.joyY = dy / distance
+                    } else {
+                        input.joyX = (dx / radius).coerceIn(-1f, 1f)
+                        input.joyY = (dy / radius).coerceIn(-1f, 1f)
+                    }
+                }
+                if (abs(event.x - downX) > 10f || abs(event.y - downY) > 10f) moved = true
                 return true
             }
 
             MotionEvent.ACTION_UP -> {
-                finishPointer(event, event.getPointerId(event.actionIndex), layout)
+                finishPointer(event, event.getPointerId(event.actionIndex), geometry)
                 joystickPointer = -1
                 attackPointer = -1
+                joystickArmed = false
                 input.joystickActive = false
                 input.joyX = 0f
                 input.joyY = 0f
                 input.attackPressed = false
+                input.clearPress()
                 stopMoveLoop()
                 predictedX = null
                 predictedY = null
@@ -207,11 +310,11 @@ class GameSurfaceView @JvmOverloads constructor(
             }
 
             MotionEvent.ACTION_POINTER_UP -> {
-                val index = event.actionIndex
-                val id = event.getPointerId(index)
-                finishPointer(event, id, layout)
+                val id = event.getPointerId(event.actionIndex)
+                finishPointer(event, id, geometry)
                 if (id == joystickPointer) {
                     joystickPointer = -1
+                    joystickArmed = false
                     input.joystickActive = false
                     input.joyX = 0f
                     input.joyY = 0f
@@ -227,10 +330,12 @@ class GameSurfaceView @JvmOverloads constructor(
             MotionEvent.ACTION_CANCEL -> {
                 joystickPointer = -1
                 attackPointer = -1
+                joystickArmed = false
                 input.joystickActive = false
                 input.joyX = 0f
                 input.joyY = 0f
                 input.attackPressed = false
+                input.clearPress()
                 stopMoveLoop()
                 return true
             }
@@ -238,64 +343,137 @@ class GameSurfaceView @JvmOverloads constructor(
         return super.onTouchEvent(event)
     }
 
-    private fun handleDown(event: MotionEvent, layout: HudLayout, pointerId: Int) {
+    private fun joystickRadius(): Float = (renderer.currentGeometry().tilePx * 1.15f).coerceAtLeast(60f)
+
+    private fun handleDown(event: MotionEvent, geometry: HudGeometry, pointerId: Int) {
         val index = event.findPointerIndex(pointerId)
         if (index < 0) return
         val x = event.getX(index)
         val y = event.getY(index)
 
-        when {
-            layout.hitJoystick(x, y) && joystickPointer < 0 -> {
-                joystickPointer = pointerId
-                input.joystickActive = true
-                input.baseX = layout.joystickCenter.x
-                input.baseY = layout.joystickCenter.y
-                startMoveLoop()
+        // ---------------- 메뉴 열림: 메뉴 밖 터치는 닫기만 한다(오조작 방지)
+        if (input.menuOpen) {
+            when (val hit = geometry.menuHitTest(x, y)) {
+                HudGeometry.MENU_TRIGGER_HIT -> closeMenu()
+                -1 -> closeMenu()
+                else -> {
+                    input.pressedTarget = HudTarget.MENU_ITEM
+                    input.pressedIndex = hit
+                    closeMenu()
+                    dispatchMenu(hit)
+                }
             }
+            return
+        }
 
-            layout.hitAttack(x, y) && attackPointer < 0 -> {
-                attackPointer = pointerId
-                input.attackPressed = true
-                performAttack()
-                main.postDelayed(attackRepeat, ATTACK_HOLD_MS)
+        // ---------------- HUD
+        val hit = geometry.hitTest(x, y)
+        if (hit != null) {
+            when (hit.target) {
+                HudTarget.MENU_TRIGGER -> {
+                    input.pressedTarget = HudTarget.MENU_TRIGGER
+                    openMenu()
+                }
+
+                HudTarget.ATTACK -> {
+                    input.pressedTarget = HudTarget.ATTACK
+                    if (attackPointer < 0) {
+                        attackPointer = pointerId
+                        input.attackPressed = true
+                        performAttack()
+                        main.postDelayed(attackRepeat, ATTACK_HOLD_MS)
+                    }
+                }
+
+                HudTarget.SKILL -> {
+                    input.pressedTarget = HudTarget.SKILL
+                    input.pressedIndex = hit.index
+                    fx.skill(System.currentTimeMillis())
+                    actions?.onSkillLocked()
+                }
+
+                HudTarget.AUTO -> {
+                    input.pressedTarget = HudTarget.AUTO
+                    actions?.onNotice("자동 사냥은 v2에서 지원 예정입니다")
+                }
+
+                HudTarget.QUICKSLOT -> {
+                    input.pressedTarget = HudTarget.QUICKSLOT
+                    input.pressedIndex = hit.index
+                    actions?.onNotice("퀵슬롯 ${hit.index + 1} — 아이템 사용은 v2에서 지원 예정입니다")
+                }
+
+                HudTarget.CHAT -> actions?.onOpenChat()
+                HudTarget.MINIMAP -> actions?.onNotice("지도는 준비 중입니다")
+                HudTarget.ICON -> {
+                    input.pressedTarget = HudTarget.ICON
+                    input.pressedIndex = hit.index
+                    dispatchIcon(hit.index)
+                }
+
+                HudTarget.MENU_ITEM -> Unit
             }
+            return
+        }
 
-            layout.hitSkill1(x, y) || layout.hitSkill2(x, y) -> actions?.onSkillLocked()
-            layout.hitBag(x, y) -> actions?.onOpenInventory()
-            layout.hitMenu(x, y) -> actions?.onOpenMenu()
-            layout.hitChatBar(x, y) -> actions?.onOpenChat()
+        // ---------------- 월드: 끌면 플로팅 조이스틱, 짧게 탭하면 선택/이동
+        if (joystickPointer < 0) {
+            joystickPointer = pointerId
+            joystickOriginX = x
+            joystickOriginY = y
+            joystickArmed = false
         }
     }
 
-    private fun finishPointer(event: MotionEvent, pointerId: Int, layout: HudLayout) {
+    private fun dispatchMenu(index: Int) {
+        when (index) {
+            0 -> actions?.onOpenCharacter()
+            1 -> actions?.onOpenInventory()
+            2 -> actions?.onSkillLocked()
+            3 -> actions?.onQuest()
+            4 -> actions?.onGuild()
+            else -> actions?.onOpenMenu()
+        }
+    }
+
+    private fun dispatchIcon(index: Int) {
+        when (index) {
+            HudGlyphs.MAP - 0 -> actions?.onNotice("지도는 준비 중입니다")
+            HudGlyphs.QUEST -> actions?.onQuest()
+            HudGlyphs.PARTY -> actions?.onNotice("파티는 v2에서 지원 예정입니다")
+            HudGlyphs.GUILD -> actions?.onGuild()
+            HudGlyphs.MAIL -> actions?.onNotice("우편함이 비어 있습니다")
+            HudGlyphs.TRADE -> actions?.onNotice("거래는 v2에서 지원 예정입니다")
+            HudGlyphs.SHOP -> actions?.onNotice("상점은 v2에서 지원 예정입니다")
+            HudGlyphs.BOOK -> actions?.onNotice("도감은 v2에서 지원 예정입니다")
+            HudGlyphs.MEDAL -> actions?.onNotice("업적은 v2에서 지원 예정입니다")
+            HudGlyphs.GEAR -> actions?.onOpenSettings()
+            else -> actions?.onNotice("준비 중입니다")
+        }
+    }
+
+    private fun finishPointer(event: MotionEvent, pointerId: Int, geometry: HudGeometry) {
         val index = event.findPointerIndex(pointerId)
         if (index < 0) return
         val x = event.getX(index)
         val y = event.getY(index)
         val quickTap = SystemClock.elapsedRealtime() - downAt < 300
         val isJoystick = pointerId == joystickPointer
-        val isAttack = pointerId == attackPointer
 
-        if (isAttack) {
+        if (pointerId == attackPointer) {
             main.removeCallbacks(attackRepeat)
             input.attackPressed = false
         }
 
-        if (quickTap && !isJoystick && !isAttack && !moved) {
-            when {
-                layout.hitJoystick(x, y) || layout.hitAttack(x, y) || layout.hitBag(x, y) ||
-                    layout.hitMenu(x, y) || layout.hitChatBar(x, y) ||
-                    layout.hitSkill1(x, y) || layout.hitSkill2(x, y) -> Unit
-
-                else -> {
-                    val state = client?.state ?: return
-                    val now = System.currentTimeMillis()
-                    val self = state.selfPosition(now) ?: return
-                    val world = renderer.screenToWorld(x, y, self[0], self[1])
-                    val entity = renderer.entityAt(state, now, world.x, world.y)
-                    actions?.onWorldTap(world.x, world.y, entity?.id)
-                }
-            }
+        if (quickTap && !joystickArmed && !moved && !input.menuOpen &&
+            geometry.hitTest(x, y) == null && (!isJoystick || joystickPointer >= 0)
+        ) {
+            val state = client?.state ?: return
+            val now = System.currentTimeMillis()
+            val self = state.selfPosition(now) ?: return
+            val world = renderer.screenToWorld(x, y, renderer.cameraX(), renderer.cameraY())
+            val entity = renderer.entityAt(state, now, world.x, world.y)
+            actions?.onWorldTap(world.x, world.y, entity?.id)
         }
     }
 
@@ -324,7 +502,6 @@ class GameSurfaceView @JvmOverloads constructor(
             val dirX = input.dirX
             val dirY = input.dirY
             if (dirX == 0 && dirY == 0) {
-                // 데드존 안: 이동 요청을 보내지 않는다.
                 main.postDelayed(this, 80)
                 return
             }
@@ -334,15 +511,13 @@ class GameSurfaceView @JvmOverloads constructor(
             var baseX = predictedX ?: serverX
             var baseY = predictedY ?: serverY
             if (chebyshev(baseX.toFloat(), baseY.toFloat(), serverX.toFloat(), serverY.toFloat()) > 3) {
-                // 스냅샷과 3타일 이상 어긋나면 서버 위치로 재동기화
                 baseX = serverX
                 baseY = serverY
             }
             val steps = if (input.running) 4 else 1
             var targetX = baseX + dirX * steps
             var targetY = baseY + dirY * steps
-            // 한 요청 8타일 상한
-            val distance = max(abs(targetX - serverX), abs(targetY - serverY))
+            val distance = maxOf(abs(targetX - serverX), abs(targetY - serverY))
             if (distance > ProtocolConstants.MAX_MOVE_TILES) {
                 val scale = ProtocolConstants.MAX_MOVE_TILES.toFloat() / distance
                 targetX = serverX + ((targetX - serverX) * scale).toInt()
@@ -377,6 +552,7 @@ class GameSurfaceView @JvmOverloads constructor(
         val state = client?.state ?: return
         val me = state.self ?: return
         if (!state.inWorld) return
+        if (System.currentTimeMillis() < state.rateLimitedUntilMs) return
 
         val selected = state.targetId?.let { state.entity(it) }
         val target = selected ?: state.nearestMonster(ProtocolConstants.ATTACK_RANGE)
@@ -386,39 +562,19 @@ class GameSurfaceView @JvmOverloads constructor(
         }
         val distance = chebyshev(me.mover.toX, me.mover.toY, target.mover.toX, target.mover.toY)
         if (distance > ProtocolConstants.ATTACK_RANGE) {
-            // 사거리 밖은 서버에 보내지 않는다(왕복 오류 절약)
             actions?.onNotice("${target.name} 까지 ${distance}타일 · 사거리 밖입니다")
             return
         }
         state.targetId = target.id
         lastAttackAt = now
+        val angle = Direction8.angleDeg(target.mover.toX - me.mover.toX, target.mover.toY - me.mover.toY)
+        fx.attack(System.currentTimeMillis(), angle)
         client?.sendAttack(target.id)
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     }
 
-    /** 화면 좌표에 있는 엔티티(대상 선택용). */
-    fun entityAtScreen(x: Float, y: Float): m.redmoonm.client.game.RenderEntity? {
-        val state = client?.state ?: return null
-        val now = System.currentTimeMillis()
-        val self = state.selfPosition(now) ?: return null
-        val world = renderer.screenToWorld(x, y, self[0], self[1])
-        return renderer.entityAt(state, now, world.x, world.y)
-    }
-
-    /** 화면 좌표 → 월드 타일. */
-    fun worldAtScreen(x: Float, y: Float): android.graphics.PointF? {
-        val state = client?.state ?: return null
-        val self = state.selfPosition(System.currentTimeMillis()) ?: return null
-        return renderer.screenToWorld(x, y, self[0], self[1])
-    }
-
-    /** 최신 대상 존재 여부·사거리 판단에 쓰는 헬퍼. */
-    fun inAttackRange(entity: m.redmoonm.client.game.RenderEntity): Boolean {
-        val state = client?.state ?: return false
-        return renderer.inAttackRange(state, entity)
-    }
-
     companion object {
+        private const val TAG = "RedmoonM"
         private const val WALK_INTERVAL_MS = 200L
         private const val RUN_INTERVAL_MS = 250L
         private const val ATTACK_DEBOUNCE_MS = 120L

@@ -96,7 +96,7 @@ CHECK 7 PASS  enter 136,128 = 끊기 전 136,128; entity 135→136; A 재가시 
   `ERROR SessionExpired "먼저 로그인해 주세요"`로 거부된다. 클라이언트는 성공 응답만 보고는 복구할 수 없다.
 - **재현**: 로컬 서버(`2ccff70`, `http://127.0.0.1:5656/ws`)에서 `--scenario two` 실행 중
   B 소켓 close 직후 곧바로 resume 하는 경로(6번 항목 재시도)에서 2회 관측(07:55경, 08:00:09경).
-  로그 발췌(08:00:09, `/workspace/.sim-build/two-local-8.log`):
+  발췌는 `docs/evidence/e2e-two-client-20261209-local-race.log` 에 남겼다:
   ```
   [B] CLOSE (소켓 종료)
   [TWO] 검증 무효 → B를 다시 붙여 재시도
@@ -104,7 +104,7 @@ CHECK 7 PASS  enter 136,128 = 끊기 전 136,128; entity 135→136; A 재가시 
   [TWO] B 재접속 OK entity=114 pos=128,140
   [B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)   ← 이후 반복
   ```
-  07:47 관측에서는 같은 증상이 `related=EnterWorld`로 나타났다.
+  같은 증상이 `related=EnterWorld`(07:47 로컬 실행)로도 1회 나왔다.
 - **기대값**: resume 로그인이 성공하면 그 세션으로 요청이 처리되어야 하고, 실패면 실패로 명시해야 한다.
 - **실측값**: 로그인 성공 응답 + 전 요청 `SessionExpired`(ErrorCode.SessionExpired), 세션 사용 불가.
 - **추정 원인(미확정)**: `GameCore.TryResume`(GameCore.cs:255 부근)이 `warm` 하지 않은 세션(직전 close 처리와
@@ -154,3 +154,4 @@ scripts/verify_two_client.sh ws://127.0.0.1:5556/ws twolocal /tmp/two-local.log 
 - `tools/RedmoonM.ClientSim/Reconnect.cs` — WebSocket 연결에 `--url` 전달
 - `scripts/verify_two_client.sh` (신규) — 실행 + `/health` 전후 기록
 - `docs/evidence/e2e-two-client-20261209.log`, `docs/evidence/e2e-two-client-20261209-rerun.log`
+- `docs/evidence/e2e-two-client-20261209-local-race.log` — 5-1 결함 관측 발췌

@@ -62,7 +62,11 @@ class GameSurfaceView @JvmOverloads constructor(
     private val fx = FxState()
     private val metrics = resources.displayMetrics
     private val sprites = SpriteBank(context.assets)
-    private val renderer = GameRenderer(metrics.density, sprites)
+    private val uiArt = UiArt(context.assets)
+    private val tileSet = TileSet(context.assets)
+    private val motionBank = MotionBank(context.assets)
+    private val vfxBank = VfxBank(context.assets)
+    private val renderer = GameRenderer(metrics.density, sprites, uiArt, tileSet, motionBank, vfxBank)
     private val main = Handler(Looper.getMainLooper())
 
     private var renderThread: HandlerThread? = null
@@ -104,6 +108,12 @@ class GameSurfaceView @JvmOverloads constructor(
     var client: GameClient? = null
     var actions: Actions? = null
 
+    /** 효과음 재생 훅(GameActivity 가 GameAudio 에 연결한다). */
+    var onSfx: ((String) -> Unit)? = null
+
+    /** 직업 인덱스(0 기사 · 1 궁수 · 2 마법사 · 3 사제) — 연출 선택에 쓴다. */
+    private var classIndex = 0
+
     /**
      * 렌더 스레드가 프레임을 마칠 때마다 부른다(성능 계측 CL-10).
      * 렌더 루프는 이 콜백 하나만 추가로 호출한다 — 그리기 동작은 건드리지 않는다.
@@ -130,7 +140,8 @@ class GameSurfaceView @JvmOverloads constructor(
 
     /** 내 캐릭터의 아트 클래스(0 knight · 1 archer · 2 mage · 3 priest). */
     fun setSelfClassIndex(index: Int) {
-        renderer.selfClassIndex = index.coerceIn(0, 3)
+        classIndex = index.coerceIn(0, 3)
+        renderer.selfClassIndex = classIndex
     }
 
     fun isMenuOpen(): Boolean = input.menuOpen
@@ -199,6 +210,13 @@ class GameSurfaceView @JvmOverloads constructor(
         Log.i(TAG, "스프라이트 로드: $ok/$expected (누락 ${sprites.missing.size}건)")
         val (dirOk, dirExpected) = sprites.preloadDirectionSprites()
         Log.i(TAG, "8방향 스프라이트: $dirOk/$dirExpected")
+        val (tileOk, tileExpected) = tileSet.preload()
+        Log.i(TAG, "타일셋 로드: $tileOk/$tileExpected (누락 ${tileSet.missingTiles.size}건)")
+        val (motionOk, motionExpected) = motionBank.preload(classIndex)
+        Log.i(TAG, "캐릭터 모션 로드: $motionOk/$motionExpected (누락 ${motionBank.missing.size}건)")
+        vfxBank.preload()
+        Log.i(TAG, "VFX 프레임 로드: ${vfxBank.loaded}장")
+        renderer.preload()
         if (sprites.missing.isNotEmpty()) {
             Log.w(TAG, "누락 자산: ${sprites.missing.joinToString()}")
         }
@@ -432,7 +450,8 @@ class GameSurfaceView @JvmOverloads constructor(
                 HudTarget.SKILL -> {
                     input.pressedTarget = HudTarget.SKILL
                     input.pressedIndex = hit.index
-                    fx.skill(System.currentTimeMillis())
+                    fx.skill(System.currentTimeMillis(), hit.index)
+                    onSfx?.invoke(SkillSet.of(classIndex, hit.index).sfx)
                     actions?.onSkillLocked()
                 }
 
@@ -604,6 +623,7 @@ class GameSurfaceView @JvmOverloads constructor(
         val angle = Direction8.angleDeg(target.mover.toX - me.mover.toX, target.mover.toY - me.mover.toY)
         fx.attack(System.currentTimeMillis(), angle)
         client?.sendAttack(target.id)
+        onSfx?.invoke(SkillSet.attackSfx(classIndex))
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     }
 

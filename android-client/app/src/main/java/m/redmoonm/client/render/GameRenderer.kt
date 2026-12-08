@@ -19,7 +19,6 @@ import m.redmoonm.client.game.chebyshev
 import m.redmoonm.client.protocol.ChatBroadcastMsg
 import m.redmoonm.client.protocol.ProtocolConstants
 import kotlin.math.abs
-import kotlin.math.atan2
 import kotlin.math.ceil
 import kotlin.math.cos
 import kotlin.math.floor
@@ -30,18 +29,26 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 
 /**
- * 인게임 Canvas 렌더러.
+ * 인게임 Canvas 렌더러(2026-12-09 예링 자산 통합본).
+ *
+ * 레이어
+ *  1. 지형: 32종 타일셋을 12×12 청크 비트맵으로 구워 그리고, 화면 밖은 컬링한다([TileSet]).
+ *  2. 엔티티: 272프레임 모션(대기/이동/공격/피격, 4방향) + 발 그림자 + 이름표 + HP 바. y-sort.
+ *  3. VFX: 6종 8자산을 가산 합성([VfxBank]). 스킬·타격·피격·버프에 붙는다.
+ *  4. HUD: 9-slice 금테 패널·4상태 버튼·게이지·슬롯([UiArt]). 점유율 19.2%, 중앙 60% 침범 0%.
  *
  * 원칙
- *  - 좌표는 전부 [HudGeometry] 의 정수 픽셀에서 온다. 그리기 직전 roundToInt 로 정수화해
- *    1px 계단·반픽셀 흐림을 막는다(텍스트는 isSubpixelText 사용).
- *  - 비트맵은 [SpriteBank] 가 1회 디코드해 캐시한다. onDraw 에서 디코드하지 않는다.
- *  - 매 프레임 새 객체를 만들지 않는다(사각형·패스·페인트·정렬 리스트 재사용).
- *  - 스프라이트는 8방향 1장 + [MotionState] 절차 애니메이션으로 걷기·공격·피격·사망을 만든다.
+ *  - onDraw 에서 비트맵을 디코드하지 않는다(전부 1회 로드 캐시).
+ *  - 매 프레임 객체를 만들지 않는다(사각형·패스·페인트·목록 재사용).
+ *  - 스프라이트는 정수 배율 NEAREST, 글자는 정수 좌표.
  */
 class GameRenderer(
     private val density: Float,
     private val sprites: SpriteBank,
+    private val ui: UiArt,
+    private val tiles: TileSet,
+    private val motion: MotionBank,
+    private val vfx: VfxBank,
 ) {
 
     private var geo = HudGeometry(1, 1, density, 0, 0, 0, 0)
@@ -74,17 +81,6 @@ class GameRenderer(
         isFilterBitmap = true
         isDither = true
     }
-    /** 배경 원화는 사진이므로 보간한다(픽셀아트 아님). */
-    private val bgPaint = Paint().apply {
-        isAntiAlias = true
-        isFilterBitmap = true
-        isDither = true
-    }
-    private val flashPaint = Paint().apply {
-        isAntiAlias = false
-        isFilterBitmap = false
-        colorFilter = PorterDuffColorFilter(0x59FF3B30, PorterDuff.Mode.SRC_ATOP)
-    }
     private val textPaint = Paint().apply {
         isAntiAlias = true
         isSubpixelText = true
@@ -100,11 +96,16 @@ class GameRenderer(
         isSubpixelText = true
         typeface = Typeface.create(Typeface.SERIF, Typeface.BOLD)
     }
+    private val glyphPaint = Paint().apply {
+        isAntiAlias = false
+        style = Paint.Style.STROKE
+        strokeWidth = 3f
+        strokeCap = Paint.Cap.BUTT
+        strokeJoin = Paint.Join.MITER
+    }
 
     private val rect = RectF()
     private val path = Path()
-    private val shaders = HashMap<String, Shader>()
-    private val measureBuf = StringBuilder(64)
 
     // ------------------------------------------------------------------ 상태(재사용)
 
@@ -115,60 +116,57 @@ class GameRenderer(
         var vy = 0f
         var lastTargetX = Float.NaN
         var lastTargetY = Float.NaN
-        var lastHp = 0
+        var lastHp = -1
+        var dead = false
         val motion = MotionState()
 
-        /** 프레임마다 문자열 조회(SpriteBank 캐시 키)·ellipsize 를 하지 않도록 결과를 보관한다. */
         var spriteKey = Int.MIN_VALUE
         var sprite: Bitmap? = null
         var nameRaw = ""
         var nameMaxW = -1f
         var nameText = ""
+        var hitFlashUntil = 0L
     }
 
     private val recs = HashMap<Int, Rec>()
     private val drawList = ArrayList<RenderEntity>(32)
     private val entityOrder = Comparator<RenderEntity> { a, b -> a.mover.toY.compareTo(b.mover.toY) }
+    private val fxPool = Array(32) { ActiveFx() }
+    private var lastAttackAtMs = 0L
+    private var lastSkillAtMs = 0L
+    private var lastSelfHitAtMs = 0L
 
     private var camX = Float.NaN
     private var camY = Float.NaN
-    private var bgLagX = Float.NaN
-    private var bgLagY = Float.NaN
     private var lastFrameMs = 0L
-    private var lastSelfHp = -1
 
     private var frost: Bitmap? = null
+    private var menuWasOpen = false
 
     companion object {
         /** 정본 아트 1픽셀 = 화면 2픽셀(1080p 기준). 720p 이하에서는 1배. */
         const val SPRITE_SCALE = 2
 
-        /** 정본 아이콘(64×64) 표시 배율 — 128×128. */
-        const val ICON_SCALE = 2
+        /** 캐릭터 정본 캔버스(80×120)의 발 기준선. */
+        const val FEET_LINE = 117f
 
-        /** 채팅: 접힘 2줄 / 펼침 4줄(계약 높이 240 안). */
-        const val CHAT_LINES_COLLAPSED = 2
-        const val CHAT_LINES_EXPANDED = 4
-        const val CHAT_HINT_EXPAND = "눌러서 채팅 펼치기"
-        const val CHAT_HINT_OPEN = "눌러서 채팅 열기"
+        /** 채팅: 접힘 1줄 / 펼침 6줄(오버레이 300px 안). */
+        const val CHAT_LINES_COLLAPSED = 1
+        const val CHAT_LINES_EXPANDED = 6
+        const val CHAT_HINT_EXPAND = "탭하여 대화 펼치기"
     }
-    private var menuWasOpen = false
 
-    // ---- 배경 레이어: 배경+비네트를 뷰포트당 1회 비트맵으로 굽고, 프레임에는 1:1 복사만 한다.
-    //      (예전에는 매 프레임 1672×941 → 화면 크기 양선형 확대 + 전면 RadialGradient ≈ 430만 px)
-    private var bgLayer: Bitmap? = null
-    private val bgSrc = android.graphics.Rect()
-    private val bgDst = android.graphics.Rect()
+    // ---- 배경 레이어(로그인 화면용 월드 프리뷰)
+    private var idleCamX = 24f
+    private var idleCamY = 18f
 
-    /** 아이콘 변환용 재사용 사각형(프레임당 RectF 할당 금지). */
+    /** 아이콘 변환용 재사용 사각형. */
     private val iconRect = RectF()
 
-    /** HUD 아이콘 비트맵 캐시(프레임마다 문자열 조회·할당 금지). */
     private val quickIcons = arrayOfNulls<Bitmap>(LayoutContract.QUICK_COUNT)
     private val skillIcons = arrayOfNulls<Bitmap>(4)
     private var iconsReady = false
 
-    /** 상태줄 표시용(호출자가 넘긴다). */
     var frameP50Ms = 0f
         private set
     var frameP99Ms = 0f
@@ -186,24 +184,42 @@ class GameRenderer(
         if (next.screenW != geo.screenW || next.screenH != geo.screenH || next.insetTop != geo.insetTop ||
             next.insetBottom != geo.insetBottom || next.scale != geo.scale
         ) {
-            shaders.clear()
             frost = null
-            bgLayer = null
         }
         geo = next
     }
 
     fun currentGeometry(): HudGeometry = geo
 
-    fun cameraX(): Float = if (camX.isNaN()) 0f else camX
+    fun cameraX(): Float = if (camX.isNaN()) idleCamX else camX
 
-    fun cameraY(): Float = if (camY.isNaN()) 0f else camY
+    fun cameraY(): Float = if (camY.isNaN()) idleCamY else camY
+
+    /** HUD 아이콘을 미리 읽는다(첫 프레임 끊김 방지). */
+    fun preload() {
+        if (iconsReady) return
+        iconsReady = true
+        for (i in 0 until LayoutContract.QUICK_COUNT) {
+            quickIcons[i] = if (i < 4) sprites.itemSprite(i) else sprites.skillSprite(i - 4)
+        }
+        for (i in 0 until 4) skillIcons[i] = sprites.skillSprite(i)
+    }
 
     private fun tp(v: Float): Float = max(1f, v * geo.scale)
 
     // ------------------------------------------------------------------ 프레임
 
-    fun draw(canvas: Canvas, state: GameState, input: InputState, fx: FxState, nowMs: Long, fps: Int, dropped: Int, p50: Float = 0f, p99: Float = 0f) {
+    fun draw(
+        canvas: Canvas,
+        state: GameState,
+        input: InputState,
+        fx: FxState,
+        nowMs: Long,
+        fps: Int,
+        dropped: Int,
+        p50: Float = 0f,
+        p99: Float = 0f,
+    ) {
         frameP50Ms = p50
         frameP99Ms = p99
         val dtMs = if (lastFrameMs == 0L) 16f else (nowMs - lastFrameMs).toFloat().coerceIn(1f, 120f)
@@ -212,27 +228,24 @@ class GameRenderer(
 
         val self = state.self
         if (self == null) {
-            drawBackground(canvas, 0f, 0f)
+            drawTerrainOnly(canvas)
             drawIdleHint(canvas)
             return
         }
+        selfEntityId = self.entityId
 
-        // ---- 카메라: 캐릭터를 0.55 지점에 두고 lerp 0.12 로 따라온다.
+        val tile = geo.tilePx
         val targetX = self.mover.x(nowMs)
         val targetY = self.mover.y(nowMs)
         val f = (dtMs / 16.67f).coerceIn(0.2f, 3f)
         if (camX.isNaN()) {
-            camX = targetX; camY = targetY; bgLagX = targetX; bgLagY = targetY
+            camX = targetX; camY = targetY
         } else {
             camX += (targetX - camX) * 0.12f * f
             camY += (targetY - camY) * 0.12f * f
         }
-        bgLagX += (camX - bgLagX) * 0.08f * f
-        bgLagY += (camY - bgLagY) * 0.08f * f
 
-        val bgOffX = ((bgLagX - camX) * geo.tilePx).coerceIn(-24f * geo.scale, 24f * geo.scale)
-        val bgOffY = ((bgLagY - camY) * geo.tilePx).coerceIn(-24f * geo.scale, 24f * geo.scale)
-        drawBackground(canvas, bgOffX, bgOffY)
+        tiles.drawTerrain(canvas, self.mapId, camX, camY, tile, geo.screenW, geo.cameraAnchorY, geo.screenH)
         drawWorldEntities(canvas, state, input, fx, nowMs, dtMs, advance = true)
         if (input.menuOpen) {
             if (!menuWasOpen) {
@@ -248,57 +261,19 @@ class GameRenderer(
         drawHud(canvas, state, input, fx, nowMs, fps, dropped)
     }
 
-    // ------------------------------------------------------------------ 배경
-
-    /**
-     * 배경을 **한 번만** 화면 크기 레이어에 굽는다(배경 확대 + 비네트 포함).
-     * 이후 프레임은 이 레이어를 1:1로 복사만 한다(필터·셰이더 0회).
-     */
-    private fun buildBackgroundLayer(): Bitmap? {
-        val bg = sprites.background() ?: return null
-        if (geo.screenW <= 1 || geo.screenH <= 1) return null
-        val over = 1.06f // 패럴랙스 여유(가장자리 비는 것 방지)
-        val scale = max(geo.screenW / bg.width.toFloat(), geo.screenH / bg.height.toFloat()) * over
-        val w = (bg.width * scale).roundToInt().coerceAtLeast(geo.screenW)
-        val h = (bg.height * scale).roundToInt().coerceAtLeast(geo.screenH)
-        val bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
-        val layer = Canvas(bmp)
-        bgPaint.alpha = 255
-        layer.drawBitmap(bg, null, RectF(0f, 0f, w.toFloat(), h.toFloat()), bgPaint)
-        // 어두운 비네트도 레이어에 함께 굽는다(프레임마다 셰이더를 돌리지 않는다).
-        val vig = RadialGradient(
-            w / 2f, h / 2f, max(geo.screenW, geo.screenH) * 0.72f,
-            intArrayOf(0x00000000, 0x00000000, 0x4D000000),
-            floatArrayOf(0f, 0.62f, 1f),
-            Shader.TileMode.CLAMP,
-        )
-        fill.shader = vig
-        layer.drawRect(0f, 0f, w.toFloat(), h.toFloat(), fill)
+    private fun drawTerrainOnly(canvas: Canvas) {
+        tiles.drawTerrain(canvas, 1, idleCamX, idleCamY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH)
+        // 살짝 어둡게 해 로그인 패널이 읽히게 한다.
         fill.shader = null
-        return bmp
-    }
-
-    /** 배경을 1:1로 복사한다(프레임당 화면 크기 복사 1회, 필터·셰이더 없음). */
-    private fun drawBackground(canvas: Canvas, offsetX: Float, offsetY: Float) {
-        val layer = bgLayer ?: buildBackgroundLayer().also { bgLayer = it }
-        if (layer == null) {
-            fill.shader = null
-            fill.color = HudTokens.INK_SOFT
-            canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
-            return
-        }
-        val dx = ((geo.screenW - layer.width) / 2f + offsetX).roundToInt()
-        val dy = ((geo.screenH - layer.height) / 2f + offsetY).roundToInt()
-        val winW = min(geo.screenW, layer.width)
-        val winH = min(geo.screenH, layer.height)
-        val sx = (-dx).coerceIn(0, layer.width - winW)
-        val sy = (-dy).coerceIn(0, layer.height - winH)
-        bgSrc.set(sx, sy, sx + winW, sy + winH)
-        bgDst.set(dx + sx, dy + sy, dx + sx + winW, dy + sy + winH)
-        canvas.drawBitmap(layer, bgSrc, bgDst, null)
+        fill.color = 0x66000000
+        canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
     }
 
     // ------------------------------------------------------------------ 엔티티
+
+    private fun worldToScreenX(wx: Float): Float = geo.screenW / 2f + (wx - camX) * geo.tilePx
+
+    private fun worldToScreenY(wy: Float): Float = geo.cameraAnchorY + (wy - camY) * geo.tilePx
 
     private fun drawWorldEntities(
         canvas: Canvas,
@@ -310,7 +285,9 @@ class GameRenderer(
         advance: Boolean,
     ) {
         val selfInfo = state.self ?: return
-        if (advance && lastSelfHp >= 0 && selfInfo.hp < lastSelfHp) fx.selfHit(nowMs)
+        if (advance && lastSelfHp >= 0 && selfInfo.hp < lastSelfHp) {
+            fx.selfHit(nowMs)
+        }
         if (advance) lastSelfHp = selfInfo.hp
 
         drawList.clear()
@@ -344,7 +321,6 @@ class GameRenderer(
                 rec.y = targetY
             }
             if (advance) {
-                // 서버 권위 좌표를 향해 가속 0.18 / 마찰 0.22 로 따라간다(즉시 튀지 않게).
                 val f = (dtMs / 16.67f).coerceIn(0.2f, 3f)
                 rec.vx = (rec.vx + (targetX - rec.x) * 0.18f * f) * (1f - 0.22f * f).coerceIn(0f, 0.9f)
                 rec.vy = (rec.vy + (targetY - rec.y) * 0.18f * f) * (1f - 0.22f * f).coerceIn(0f, 0.9f)
@@ -355,8 +331,8 @@ class GameRenderer(
                 }
             }
 
-            val sx = geo.screenW / 2f + (rec.x - camX) * geo.tilePx
-            val sy = geo.cameraAnchorY + (rec.y - camY) * geo.tilePx
+            val sx = worldToScreenX(rec.x)
+            val sy = worldToScreenY(rec.y)
 
             val moving = if (isSelf && advance) {
                 input.joystickActive && input.magnitude > InputState.DEAD_ZONE
@@ -365,27 +341,34 @@ class GameRenderer(
             }
             if (advance) {
                 if (isSelf) {
-                    rec.motion.update(
-                        dtMs, moving, input.joyX, input.joyY,
-                        max(speedTiles, if (moving) 5f else 0f), entity.hp, nowMs,
-                    )
+                    if (fx.attackAtMs > 0 && nowMs - fx.attackAtMs < MotionState.ATTACK_MS) {
+                        rec.motion.startAttack(fx.attackAtMs)
+                    }
+                    rec.motion.update(dtMs, moving, input.joyX, input.joyY, max(speedTiles, if (moving) 5f else 0f), entity.hp, nowMs)
                 } else {
                     rec.motion.update(dtMs, moving, vdx * 100f, vdy * 100f, speedTiles, entity.hp, nowMs)
                 }
+                // 피격 감지(HP 감소) → 피격 모션 + 스파크
+                if (rec.lastHp >= 0 && entity.hp < rec.lastHp && !isSelf) {
+                    rec.motion.startHit(nowMs)
+                    spawnFx("hit_spark", nowMs, rec.x, rec.y, 90f, 1f)
+                }
+                rec.lastHp = entity.hp
             }
             if (isSelf) {
                 selfScreenX = sx.roundToInt()
                 selfScreenY = sy.roundToInt()
             }
 
-            if (sx < -geo.tilePx * 3 || sy < -geo.tilePx * 4 ||
+            if (sx < -geo.tilePx * 3 || sy < -geo.tilePx * 5 ||
                 sx > geo.screenW + geo.tilePx * 3 || sy > geo.screenH + geo.tilePx * 3
             ) {
                 continue
             }
 
-            drawEntity(canvas, entity, rec.motion, sx, sy, isSelf, state.targetId == entity.id)
+            drawEntity(canvas, entity, rec, sx, sy, isSelf, state.targetId == entity.id, nowMs)
         }
+        drawnEntities = drawList.size
 
         if (advance && recs.size > 256) {
             val alive = HashSet<Int>(drawList.size * 2)
@@ -393,251 +376,261 @@ class GameRenderer(
             recs.keys.retainAll(alive)
         }
 
-        // ---- 내 캐릭터 공격 이펙트
-        val attackElapsed = nowMs - fx.attackAtMs
-        if (fx.attackAtMs > 0 && attackElapsed in 0..420) {
-            drawSwing(canvas, selfScreenX, selfScreenY, fx.attackAngleDeg, attackElapsed)
-        }
-        drawSelfEffects(canvas, selfScreenX, selfScreenY, fx, nowMs)
+        drawVfx(canvas, fx, nowMs, selfScreenX.toFloat(), selfScreenY.toFloat())
     }
 
     private fun recFor(id: Int): Rec = recs.getOrPut(id) { Rec() }
 
-    /** 그림자 타원 높이(스프라이트 키에 비례, 최소 6px). */
     private fun shadowHeight(spriteHeight: Int): Float = max(tp(6f), spriteHeight * 0.16f)
-
-    /** 발 기준선 보정값(그림자가 발 선에 놓이도록 스프라이트 밑면보다 살짝 아래). */
-    private fun shHHalf(spriteHeight: Int): Float = shadowHeight(spriteHeight) * 0.5f
 
     private fun drawEntity(
         canvas: Canvas,
         entity: RenderEntity,
-        motion: MotionState,
+        rec: Rec,
         sx: Float,
         sy: Float,
         isSelf: Boolean,
         isTarget: Boolean,
+        nowMs: Long,
     ) {
-        val tile = geo.tilePx
-        val rec = recFor(entity.id)
-        val bitmap = spriteOf(rec, entity, motion, isSelf)
+        val tilePx = geo.tilePx
+        val m = rec.motion
 
-        // 정본 아트 캔버스(캐릭터 80×120 · 몬스터/NPC 120×120)를 **정수 2배**로 그린다.
-        // 1080p 미만(720p 등)에서는 1배로 줄여 화면을 가리지 않게 한다.
-        val scale = if (geo.scale >= 0.85f) SPRITE_SCALE else 1
-        val naturalH = bitmap?.height ?: 120
-        val naturalW = bitmap?.width ?: 80
-        val h = naturalH * scale
-        val w = naturalW * scale
+        val stateName = motionStateOf(m.motion)
+        val elapsed = (nowMs - m.motionSinceMs).coerceAtLeast(0L)
 
-        // 변위는 정수 픽셀로 스냅한다(0.5px 어긋나면 픽셀 계단이 깨진다).
-        val bounce = (motion.bouncePx * geo.scale).roundToInt()
-        val shake = (motion.shakePx * geo.scale).roundToInt()
-        val lunge = motion.lungePx * geo.scale
-        val dirRad = Math.toRadians((90.0 - motion.direction * 45.0))
-        val lungeX = (cos(dirRad) * lunge).roundToInt()
-        val lungeY = (-sin(dirRad) * lunge).roundToInt()
+        val sprScale = if (geo.scale >= 0.85f) SPRITE_SCALE else 1
+        val bmp = frameBitmap(entity, m, stateName, elapsed, isSelf)
 
-        // 발 기준선: 캐릭터·몬스터·NPC 모두 이 y 에 발이 닿는다(그림자도 같은 선).
-        val feetX = (sx + shake + lungeX).roundToInt()
-        val feetY = (sy - shHHalf(h) + bounce + lungeY).roundToInt()
-        val left = feetX - w / 2
-        val top = feetY - h
+        val naturalH = bmp?.height ?: 120
+        val naturalW = bmp?.width ?: 80
+        val drawH = if (bmp != null) naturalH * sprScale else (120 * sprScale)
+        val drawW = if (bmp != null) naturalW * sprScale else (80 * sprScale)
 
-        // ---- 그림자: 발 기준선에 맞춘다
-        val shW = w * 1.25f * motion.shadowScale
-        val shH = shadowHeight(h) * motion.shadowScale
-        shadowRect.set(feetX - shW / 2f, feetY - shH / 2f, feetX + shW / 2f, feetY + shH / 2f)
-        softPaint.alpha = (170 * motion.alpha).toInt().coerceIn(0, 255)
+        val bounce = (m.bouncePx * geo.scale).roundToInt()
+        val shake = (m.shakePx * geo.scale).roundToInt()
+        val feetX = (sx + shake).roundToInt()
+        val feetY = (sy + bounce).roundToInt()
+
+        // ---- 그림자(발밑 타원)
+        val shW = drawW * 0.9f * m.shadowScale
+        val shH = shadowHeight(drawH) * m.shadowScale
+        shadowRect.set(feetX - shW / 2f, feetY - shH * 0.35f, feetX + shW / 2f, feetY + shH * 0.65f)
+        softPaint.alpha = (150 * m.alpha).toInt().coerceIn(0, 255)
         canvas.drawBitmap(shadowBitmap, null, shadowRect, softPaint)
         softPaint.alpha = 255
 
         if (isTarget) {
-            stroke.color = HudTokens.DANGER
-            stroke.strokeWidth = tp(2.5f)
-            rect.set(feetX - w * 0.45f, feetY - shH, feetX + w * 0.45f, feetY + shH)
+            stroke.color = HudTokens.withAlpha(HudTokens.DANGER, 0.9f)
+            stroke.strokeWidth = tp(2f)
+            rect.set(feetX - drawW * 0.38f, feetY - shH * 0.5f, feetX + drawW * 0.38f, feetY + shH * 0.5f)
             canvas.drawOval(rect, stroke)
         }
 
-        if (bitmap != null) {
-            rect.set(left.toFloat(), top.toFloat(), (left + w).toFloat(), feetY.toFloat())
-            spritePaint.alpha = (255 * motion.alpha).toInt().coerceIn(0, 255)
-            val hitFlash = isSelf && motion.motion == Motion.HIT
-            canvas.drawBitmap(bitmap, null, rect, if (hitFlash) flashPaint else spritePaint)
+        if (bmp != null) {
+            val left = feetX - drawW / 2
+            val top = (feetY - FEET_LINE * sprScale).roundToInt()
+            rect.set(left.toFloat(), top.toFloat(), (left + drawW).toFloat(), (top + drawH).toFloat())
+            spritePaint.alpha = (255 * m.alpha).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(bmp, null, rect, spritePaint)
             spritePaint.alpha = 255
         } else {
-            fill.shader = null
-            fill.color = if (entity.kind == 1) HudTokens.DANGER else HudTokens.MP
-            canvas.drawCircle(feetX.toFloat(), feetY - h / 2f, h / 3f, fill)
+            // 폴백: 기존 8방향 스프라이트(모션 프레임이 없을 때만)
+            drawFallbackSprite(canvas, entity, m, feetX, feetY, isSelf)
         }
 
-        val spriteTop = top
-        val shiftX = (shake + lungeX).toFloat()
+        // ---- 이름표
+        val nameY = (feetY - drawH - tp(4f)).roundToInt().toFloat()
+        drawNameplate(canvas, entity, rec, feetX.toFloat(), nameY, isSelf)
 
-        // ---- 이름표: 캐릭터 파랑 · NPC 노랑 · 몬스터 붉음
-        val nameColor = when {
-            isSelf -> HudTokens.PAPER
-            entity.kind == 1 -> HudTokens.DANGER
-            entity.kind >= 2 -> HudTokens.GOLD_LIGHT
-            else -> HudTokens.MP
-        }
-        val title = if (entity.kind == 1 || entity.kind >= 2) entity.name else "Lv.${entity.level} ${entity.name}"
-        textPaint.textSize = tp(16f)
-        textPaint.textAlign = Paint.Align.CENTER
-        val maxNameW = tile * 5f
-        val nameText = cachedName(entity, title, maxNameW)
-        val nameX = (sx + shiftX).roundToInt().toFloat()
-        val nameY = (spriteTop - tp(8f)).roundToInt().toFloat()
-        textPaint.color = HudTokens.withAlpha(HudTokens.INK, 0.85f)
-        canvas.drawText(nameText, nameX + 1f, nameY + 1f, textPaint)
-        textPaint.color = nameColor
-        canvas.drawText(nameText, nameX, nameY, textPaint)
-
-        // 몬스터 HP 바
+        // ---- 몬스터 HP 바
         if (entity.kind == 1 && entity.maxHp > 0 && entity.hp < entity.maxHp) {
-            val barW = w * 0.8f
-            val barH = tp(4f)
-            val left = (sx + shiftX - barW / 2f).roundToInt().toFloat()
-            val top = (spriteTop - tp(22f)).roundToInt().toFloat()
+            val barW = drawW * 0.7f
+            val barH = tp(5f)
+            val left = (feetX - barW / 2f).roundToInt().toFloat()
+            val top = (nameY - tp(9f)).roundToInt().toFloat()
             fill.shader = null
-            fill.color = HudTokens.withAlpha(HudTokens.INK, 0.66f)
+            fill.color = HudTokens.withAlpha(HudTokens.INK, 0.72f)
             rect.set(left, top, left + barW, top + barH)
-            canvas.drawRoundRect(rect, barH / 2, barH / 2, fill)
+            canvas.drawRect(rect, fill)
             fill.color = HudTokens.HP
             rect.set(left, top, left + barW * (entity.hp.toFloat() / entity.maxHp).coerceIn(0f, 1f), top + barH)
-            canvas.drawRoundRect(rect, barH / 2, barH / 2, fill)
+            canvas.drawRect(rect, fill)
+            stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.7f)
+            stroke.strokeWidth = 1f
+            rect.set(left, top, left + barW, top + barH)
+            canvas.drawRect(rect, stroke)
         }
     }
 
-    /** 스프라이트 조회 결과를 엔티티별로 캐시한다(방향·직업이 바뀔 때만 다시 찾는다). */
-    private fun spriteOf(rec: Rec, entity: RenderEntity, motion: MotionState, isSelf: Boolean): Bitmap? {
-        val key = spriteKeyOf(entity, motion, isSelf)
-        if (key == rec.spriteKey) return rec.sprite
-        val bitmap = bitmapFor(entity, motion, isSelf)
-        rec.spriteKey = key
-        rec.sprite = bitmap
-        return bitmap
-    }
-
-    private fun spriteKeyOf(entity: RenderEntity, motion: MotionState, isSelf: Boolean): Int {
-        val dir = motion.direction.coerceIn(0, 7)
-        return when {
-            entity.kind == 1 -> 0x1000 or (entity.id % 5)
-            entity.kind >= 2 -> 0x2000 or (entity.id % 3)
-            isSelf -> 0x3000 or (selfClassIndex shl 3) or dir
-            else -> 0x4000 or (SpriteBank.classIndexOfJob(entity.id % 4) shl 3) or dir
+    private fun drawNameplate(canvas: Canvas, entity: RenderEntity, rec: Rec, x: Float, y: Float, isSelf: Boolean) {
+        val nameColor = when {
+            isSelf -> HudTokens.GOLD_LIGHT
+            entity.kind == 1 -> HudTokens.DANGER
+            entity.kind >= 2 -> HudTokens.GOLD_LIGHT
+            else -> HudTokens.WHITE
         }
+        val title = if (entity.kind == 1 || entity.kind >= 2) entity.name else "Lv.${entity.level} ${entity.name}"
+        textPaint.textSize = tp(15f)
+        textPaint.textAlign = Paint.Align.CENTER
+        val maxNameW = geo.tilePx * 4f
+        val nameText = cachedName(entity, title, maxNameW, rec)
+        textPaint.color = HudTokens.withAlpha(HudTokens.INK, 0.9f)
+        canvas.drawText(nameText, x + 1f, y + 1f, textPaint)
+        textPaint.color = nameColor
+        canvas.drawText(nameText, x, y, textPaint)
     }
 
-    private fun bitmapFor(entity: RenderEntity, motion: MotionState, isSelf: Boolean): Bitmap? = when {
-        entity.kind == 1 -> sprites.monsterSprite(entity.id % 5)
-        entity.kind >= 2 -> sprites.npcSprite(entity.id % 3)
-        isSelf -> sprites.directionSprite(selfClassIndex, motion.direction)
-        else -> sprites.directionSprite(SpriteBank.classIndexOfJob(entity.id % 4), motion.direction)
+    /** 모션 프레임이 있으면 그것, 없으면 기존 8방향 스프라이트. */
+    private fun frameBitmap(entity: RenderEntity, m: MotionState, stateName: String, elapsed: Long, isSelf: Boolean): Bitmap? {
+        val cls = if (isSelf) {
+            selfClassIndex
+        } else if (entity.kind == 0) {
+            SpriteBank.classIndexOfJob(entity.id % 4)
+        } else {
+            -1
+        }
+        if (cls >= 0) {
+            val dir = motionDirOf(m.direction)
+            val idx = MotionClips.index(stateName, elapsed)
+            val bmp = motion.frame(cls, stateName, dir, idx)
+            if (bmp != null) return bmp
+        }
+        return null
     }
 
-    /** 이름표 ellipsize 결과를 캐시한다(매 프레임 measureText 금지). */
-    private fun cachedName(entity: RenderEntity, title: String, maxW: Float): String {
-        val rec = recFor(entity.id)
+    private fun drawFallbackSprite(canvas: Canvas, entity: RenderEntity, m: MotionState, feetX: Int, feetY: Int, isSelf: Boolean) {
+        val bmp = when {
+            entity.kind == 1 -> sprites.monsterSprite(entity.id % 5)
+            entity.kind >= 2 -> sprites.npcSprite(entity.id % 3)
+            isSelf -> sprites.directionSprite(selfClassIndex, m.direction)
+            else -> sprites.directionSprite(SpriteBank.classIndexOfJob(entity.id % 4), m.direction)
+        }
+        if (bmp == null) {
+            fill.shader = null
+            fill.color = if (entity.kind == 1) HudTokens.DANGER else HudTokens.MP
+            canvas.drawCircle(feetX.toFloat(), feetY - 40f, 26f, fill)
+            return
+        }
+        val sprScale = if (geo.scale >= 0.85f) SPRITE_SCALE else 1
+        val w = bmp.width * sprScale
+        val h = bmp.height * sprScale
+        val left = feetX - w / 2
+        val top = feetY - h
+        rect.set(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
+        spritePaint.alpha = (255 * m.alpha).toInt().coerceIn(0, 255)
+        canvas.drawBitmap(bmp, null, rect, spritePaint)
+        spritePaint.alpha = 255
+    }
+
+    private fun cachedName(entity: RenderEntity, title: String, maxW: Float, rec: Rec): String {
         if (rec.nameRaw == title && rec.nameMaxW == maxW) return rec.nameText
         rec.nameRaw = title
         rec.nameMaxW = maxW
+        textPaint.textSize = tp(15f)
         rec.nameText = TextClip.ellipsize(title, maxW) { textPaint.measureText(it) }
         return rec.nameText
     }
 
-    /** 공격 휘두름 호(320ms 중 420ms까지 여운). */
-    private fun drawSwing(canvas: Canvas, sx: Int, sy: Int, angleDeg: Float, elapsed: Long) {
-        val canvasAngle = 90f - angleDeg
-        val t = (elapsed / 420f).coerceIn(0f, 1f)
-        val alpha = ((1f - t) * 255).toInt().coerceIn(0, 255)
-        val r = geo.tilePx * 1.15f
-        stroke.color = HudTokens.withAlpha(HudTokens.GOLD_LIGHT, alpha / 255f)
-        stroke.strokeWidth = tp(7f)
-        rect.set(sx - r, sy - r * 1.4f, sx + r, sy + r * 0.6f)
-        canvas.drawArc(rect, canvasAngle - 55f + 90f * t, 90f, false, stroke)
-        stroke.color = HudTokens.withAlpha(HudTokens.WHITE, alpha / 510f)
-        stroke.strokeWidth = tp(3f)
-        canvas.drawArc(rect, canvasAngle - 55f + 90f * t, 90f, false, stroke)
+    private var lastSelfHp = -1
+
+    // ------------------------------------------------------------------ VFX
+
+    private fun spawnFx(key: String, nowMs: Long, x: Float, y: Float, dirDeg: Float, scale: Float) {
+        for (slot in fxPool) {
+            if (!slot.active) {
+                slot.spawn(key, nowMs, x, y, dirDeg, scale)
+                return
+            }
+        }
+        // 자리가 없으면 가장 오래된 것을 덮어쓴다.
+        var oldest = fxPool[0]
+        for (slot in fxPool) if (slot.startMs < oldest.startMs) oldest = slot
+        oldest.spawn(key, nowMs, x, y, dirDeg, scale)
     }
 
-    /** 스킬 마법진(0.4초 회전) + 피격 붉은 플래시 + 스킬 발동 화면 플래시. */
-    private fun drawSelfEffects(canvas: Canvas, sx: Int, sy: Int, fx: FxState, nowMs: Long) {
-        val skillElapsed = nowMs - fx.skillAtMs
-        if (fx.skillAtMs > 0 && skillElapsed in 0..400) {
-            val r = geo.tilePx * 1.1f
-            val rot = skillElapsed * 0.9f
-            canvas.save()
-            canvas.rotate(rot, sx.toFloat(), sy.toFloat())
-            stroke.color = 0xCC8FD4FF.toInt()
-            stroke.strokeWidth = tp(3f)
-            rect.set(sx - r, sy - r * 0.45f, sx + r, sy + r * 0.45f)
-            canvas.drawOval(rect, stroke)
-            stroke.color = 0x9990E0FF.toInt()
-            stroke.strokeWidth = tp(2f)
-            rect.set(sx - r * 0.66f, sy - r * 0.3f, sx + r * 0.66f, sy + r * 0.3f)
-            canvas.drawOval(rect, stroke)
-            path.reset()
-            for (i in 0 until 6) {
-                val a = Math.PI * 2 * i / 6
-                path.moveTo(sx + (cos(a) * r * 0.35f).toFloat(), sy + (sin(a) * r * 0.16f).toFloat())
-                path.lineTo(sx + (cos(a) * r).toFloat(), sy + (sin(a) * r * 0.45f).toFloat())
-            }
-            canvas.drawPath(path, stroke)
-            canvas.restore()
+    private fun drawVfx(canvas: Canvas, fx: FxState, nowMs: Long, selfX: Float, selfY: Float) {
+        // ---- 새 이벤트 감지 → 스폰
+        if (fx.attackAtMs != lastAttackAtMs) {
+            lastAttackAtMs = fx.attackAtMs
+            val self = recs[selfEntityId]
+            spawnFx(SkillSet.attackVfx(selfClassIndex), nowMs, self?.x ?: camX, self?.y ?: camY, fx.attackAngleDeg, 1f)
         }
+        if (fx.skillAtMs != lastSkillAtMs) {
+            lastSkillAtMs = fx.skillAtMs
+            val spec = SkillSet.of(selfClassIndex, fx.skillIndex)
+            val self = recs[selfEntityId]
+            spawnFx(spec.vfx, nowMs, self?.x ?: camX, self?.y ?: camY, fx.attackAngleDeg, 1f)
+        }
+        if (fx.selfHitAtMs != lastSelfHitAtMs) {
+            lastSelfHitAtMs = fx.selfHitAtMs
+            val self = recs[selfEntityId]
+            spawnFx("hit_spark", nowMs, self?.x ?: camX, self?.y ?: camY, 90f, 1f)
+        }
+
+        // ---- 그리기(월드 좌표 → 화면)
+        val pxScale = if (geo.scale >= 0.85f) SPRITE_SCALE.toFloat() else 1f
+        for (slot in fxPool) {
+            if (!slot.active) continue
+            val elapsed = nowMs - slot.startMs
+            var sx = worldToScreenX(slot.x)
+            val sy = worldToScreenY(slot.y)
+            // 근접 베기는 몸 위가 아니라 **공격 방향 옆**에서 터진다(앵커 hand).
+            if (slot.key == "melee_slash") {
+                val rad = Math.toRadians((90.0 - slot.dirDeg))
+                sx += (cos(rad) * geo.tilePx * 0.55).toFloat()
+            }
+            val alive = vfx.draw(canvas, slot.key, elapsed, sx, sy, slot.dirDeg, pxScale * slot.scale)
+            if (!alive) slot.active = false
+        }
+
+        // ---- 스킬 발동 화면 플래시(짧게)
         val flashElapsed = nowMs - fx.flashAtMs
-        if (fx.flashAtMs > 0 && flashElapsed in 0..150) {
-            val a = ((1f - flashElapsed / 150f) * 0.45f * 255).toInt().coerceIn(0, 255)
+        if (fx.flashAtMs > 0 && flashElapsed in 0..120) {
+            val a = ((1f - flashElapsed / 120f) * 0.32f * 255).toInt().coerceIn(0, 255)
             fill.shader = null
-            fill.color = HudTokens.withAlpha(HudTokens.WHITE, a / 255f * 0.85f)
+            fill.color = HudTokens.withAlpha(HudTokens.WHITE, a / 255f)
             canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
         }
-        val hitElapsed = nowMs - fx.selfHitAtMs
-        if (fx.selfHitAtMs > 0 && hitElapsed in 0..90) {
-            val a = ((1f - hitElapsed / 90f) * 0.35f * 255).toInt().coerceIn(0, 255)
-            fill.shader = null
-            fill.color = HudTokens.withAlpha(HudTokens.DANGER, a / 255f)
-            rect.set(sx - geo.tilePx * 0.9f, sy - geo.tilePx * 2.4f, sx + geo.tilePx * 0.9f, sy.toFloat())
-            canvas.drawOval(rect, fill)
-        }
     }
+
+    /** 내 엔티티 id(스폰 좌표 계산용). */
+    private var selfEntityId = -1
 
     // ------------------------------------------------------------------ 플로팅 조이스틱
 
-    /** 손가락을 댄 자리에 나타나는 조이스틱(고정 자리 없음 → 게임 화면을 가리지 않는다). */
     private fun drawJoystick(canvas: Canvas, input: InputState) {
         if (!input.joystickActive || input.joyRadius <= 0f) return
         val cx = input.joyOriginX
         val cy = input.joyOriginY
         val r = input.joyRadius
         fill.shader = null
-        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.35f)
+        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.30f)
         canvas.drawCircle(cx, cy, r, fill)
-        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.85f)
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.75f)
         stroke.strokeWidth = tp(2f)
         canvas.drawCircle(cx, cy, r, stroke)
-        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.35f)
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.30f)
         stroke.strokeWidth = tp(1.5f)
         canvas.drawCircle(cx, cy, r * InputState.DEAD_ZONE, stroke)
         val knob = r * 0.34f
         val maxOffset = r - knob
         val kx = cx + input.joyX * maxOffset
         val ky = cy + input.joyY * maxOffset
-        fill.color = HudTokens.withAlpha(if (input.running) HudTokens.GOLD_LIGHT else HudTokens.PAPER, 0.6f)
+        fill.color = HudTokens.withAlpha(if (input.running) HudTokens.GOLD_LIGHT else HudTokens.PAPER, 0.55f)
         canvas.drawCircle(kx, ky, knob, fill)
         stroke.color = HudTokens.GOLD_LIGHT
         stroke.strokeWidth = tp(2f)
-        canvas.drawCircle(kx, ky, knob, stroke)
+        canvas.drawCircle(kx, ky, knob * 0.6f, stroke)
     }
 
     // ------------------------------------------------------------------ HUD
 
     private fun drawHud(canvas: Canvas, state: GameState, input: InputState, fx: FxState, nowMs: Long, fps: Int, dropped: Int) {
         val me = state.self ?: return
+        selfEntityId = me.entityId
         drawProfile(canvas, state)
         drawMinimap(canvas, state)
-        drawQuest(canvas, state)
         drawChat(canvas, state, input.chatExpanded)
         drawQuickSlots(canvas, input)
         drawExpBar(canvas, state, me)
@@ -649,23 +642,26 @@ class GameRenderer(
         drawStatusLine(canvas, state, fps, dropped)
     }
 
-    // ---- 공통: 패널·글자·게이지·버튼 상태
+    // ---- 공통: 패널·글자·게이지·버튼
 
-    /** 패널 = 바탕(panel 72%) + 바깥 2px panelEdge + 안쪽 1px goldLight. 모서리 반경 0. */
-    private fun panel(canvas: Canvas, r: IntRect, alphaScale: Float = 1f) {
-        fill.shader = null
-        fill.color = HudTokens.withAlpha(HudTokens.PANEL, HudTokens.ALPHA_PANEL * alphaScale)
-        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
-        stroke.color = HudTokens.PANEL_EDGE
-        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
-        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
-        val inset = tp((HudTokens.BORDER_OUTER + HudTokens.BORDER_INNER).toFloat())
-        stroke.color = HudTokens.GOLD_LIGHT
-        stroke.strokeWidth = tp(HudTokens.BORDER_INNER.toFloat())
-        canvas.drawRect(r.left + inset, r.top + inset, r.right - inset, r.bottom - inset, stroke)
+    private fun panel(canvas: Canvas, r: IntRect, id: String = "panel-tooltip-inventory", alpha: Int = 255) {
+        val bmp = ui.panel(id)
+        if (bmp == null) {
+            fill.shader = null
+            fill.color = HudTokens.withAlpha(HudTokens.PANEL, HudTokens.ALPHA_PANEL)
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
+            stroke.color = HudTokens.PANEL_EDGE
+            stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
+            return
+        }
+        val path = "ui/hud/panels/$id.png"
+        val s = ui.nineSlice(path)
+        rect.set(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
+        NineSlice.draw(canvas, bmp, rect, s[0], s[1], s[2], s[3], alpha)
     }
 
-    /** 글자 크기는 토큰 5단계(16/20/24/32/48)만 쓴다. 수치는 오른쪽, 라벨·버튼은 중앙. */
+    /** 글자 크기는 토큰 5단계만 쓴다. 그림자는 1px 오프셋 2회 그리기. */
     private fun text(
         canvas: Canvas,
         value: String,
@@ -686,7 +682,6 @@ class GameRenderer(
         paint.textAlign = align
         val px = x.roundToInt().toFloat()
         val py = y.roundToInt().toFloat()
-        // 그림자는 setShadowLayer(블러 패스) 대신 1px 오프셋 두 번 그리기 — 소프트웨어 Canvas에서 훨씬 싸다.
         if (shadow) {
             paint.color = HudTokens.withAlpha(HudTokens.INK, 0.85f)
             canvas.drawText(value, px + 1f, py + 1f, paint)
@@ -701,143 +696,121 @@ class GameRenderer(
         return TextClip.ellipsize(value, maxWidth) { paint.measureText(it) }
     }
 
-    /** 게이지: 높이 22, 안쪽 인셋 2, 빈 칸 inkSoft, 테두리 1px goldLight. */
-    private fun gauge(canvas: Canvas, r: IntRect, ratio: Float, color: Int) {
-        fill.shader = null
-        fill.color = HudTokens.INK_SOFT
-        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
-        val inset = tp(HudTokens.BAR_INSET.toFloat())
+    /** 게이지: 킷의 frame/fill 을 9-slice 로 그리고 채움은 X축 반복(BitmapShader). */
+    private fun bar(canvas: Canvas, r: IntRect, ratio: Float, kind: String) {
+        val frame = ui.barFrame(kind)
+        val fillBmp = ui.barFill(kind)
+        if (frame == null || fillBmp == null) {
+            fill.shader = null
+            fill.color = HudTokens.INK_SOFT
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
+            fill.color = when (kind) {
+                "hp" -> HudTokens.HP
+                "mp" -> HudTokens.MP
+                else -> HudTokens.EXP
+            }
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.left + r.width * ratio.coerceIn(0f, 1f), r.bottom.toFloat(), fill)
+            return
+        }
+        val inset = tp(3f)
+        val innerTop = r.top + inset
+        val innerH = (r.bottom - inset) - innerTop
         val w = (r.width - inset * 2) * ratio.coerceIn(0f, 1f)
         if (w > 0f) {
-            fill.color = color
-            canvas.drawRect(r.left + inset, r.top + inset, r.left + inset + w, r.bottom - inset, fill)
+            val shader = BitmapShaderCache.of(fillBmp, innerH / fillBmp.height)
+            fill.shader = shader
+            rect.set(r.left + inset, innerTop, r.left + inset + w, innerTop + innerH)
+            canvas.drawRect(rect, fill)
+            fill.shader = null
         }
-        stroke.color = HudTokens.GOLD_LIGHT
-        stroke.strokeWidth = tp(HudTokens.BORDER_INNER.toFloat())
-        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
+        val s = ui.nineSlice("ui/hud/widgets/bars/frame-$kind.png")
+        rect.set(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
+        NineSlice.draw(canvas, frame, rect, s[0], s[1], s[2], s[3])
     }
 
-    private fun pressed(input: InputState, target: HudTarget, index: Int = 0): Boolean =
-        input.pressedTarget == target && input.pressedIndex == index
-
-    /**
-     * 버튼 상태 4종: 기본(ink) / 눌림(inkSoft) / 비활성(알파 0.45 + 글자 muted) / 강조(테두리 goldLight).
-     */
-    private fun buttonFill(pressed: Boolean, disabled: Boolean, highlighted: Boolean): Int = when {
-        disabled -> HudTokens.withAlpha(HudTokens.INK, HudTokens.ALPHA_DISABLED)
-        highlighted -> HudTokens.GOLD_LIGHT
-        pressed -> HudTokens.INK_SOFT
-        else -> HudTokens.INK
-    }
-
-    private fun buttonEdge(pressed: Boolean, disabled: Boolean, highlighted: Boolean): Int = when {
-        disabled -> HudTokens.withAlpha(HudTokens.MUTED, HudTokens.ALPHA_DISABLED)
-        pressed || highlighted -> HudTokens.GOLD_LIGHT
-        else -> HudTokens.PANEL_EDGE
-    }
-
-    /** 글자색: 비활성 muted·알파 0.45, 강조(금색 바탕)는 ink, 그 외 paper. */
-    private fun buttonText(disabled: Boolean, highlighted: Boolean = false): Int = when {
-        disabled -> HudTokens.withAlpha(HudTokens.MUTED, HudTokens.ALPHA_DISABLED)
-        highlighted -> HudTokens.INK
-        else -> HudTokens.PAPER
-    }
-
-    /** 픽셀아트 아이콘은 정수 배율로만 그린다. */
-    /** 정본 아이콘 1픽셀 = 화면 2픽셀. 슬롯이 작으면 1배. */
-    private fun iconScale(bmp: Bitmap, box: IntRect): Int =
-        if (box.width >= 100 && box.height >= 100) ICON_SCALE else 1
-
-    private fun drawIconIn(canvas: Canvas, bmp: Bitmap, box: IntRect, alpha: Int = 255, circle: Boolean = false) {
-        val scale = iconScale(bmp, box)
+    /** 픽셀아트 아이콘은 정수 배율로만 그린다(슬롯 120 → 1배). */
+    private fun drawIconIn(canvas: Canvas, bmp: Bitmap, box: IntRect, alpha: Int = 255) {
+        val scale = if (box.width >= bmp.width * 2 && box.height >= bmp.height * 2) 2 else 1
         val w = bmp.width * scale
         val h = bmp.height * scale
         val left = box.centerX - w / 2
         val top = box.centerY - h / 2
-        val save = canvas.save()
-        if (circle) {
-            path.reset()
-            path.addCircle(box.centerX.toFloat(), box.centerY.toFloat(), box.width / 2f, Path.Direction.CW)
-            canvas.clipPath(path)
-        } else {
-            canvas.clipRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat())
-        }
         iconRect.set(left.toFloat(), top.toFloat(), (left + w).toFloat(), (top + h).toFloat())
         spritePaint.alpha = alpha
         canvas.drawBitmap(bmp, null, iconRect, spritePaint)
         spritePaint.alpha = 255
-        canvas.restoreToCount(save)
     }
 
-    // ---- 프로필(레벨·HP·MP)
+    // ---- 프로필
 
     private fun drawProfile(canvas: Canvas, state: GameState) {
         val me = state.self ?: return
         val r = geo.profileRect
-        panel(canvas, r)
+        panel(canvas, r, "panel-minimap-stat")
         val s = geo.scale
         val pad = (HudTokens.PANEL_PADDING * s).roundToInt()
 
-        val badge = IntRect(r.left + pad, r.top + pad, r.left + pad + (80 * s).roundToInt(), r.top + pad + (80 * s).roundToInt())
-        fill.color = HudTokens.INK
+        val badge = IntRect(r.left + pad, r.top + pad, r.left + pad + (56 * s).roundToInt(), r.top + pad + (56 * s).roundToInt())
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.92f)
         canvas.drawRect(badge.left.toFloat(), badge.top.toFloat(), badge.right.toFloat(), badge.bottom.toFloat(), fill)
         stroke.color = HudTokens.PANEL_EDGE
-        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
+        stroke.strokeWidth = tp(2f)
         canvas.drawRect(badge.left.toFloat(), badge.top.toFloat(), badge.right.toFloat(), badge.bottom.toFloat(), stroke)
-        text(canvas, me.level.toString(), badge.centerX.toFloat(), badge.centerY + tp(11f), HudTokens.TYPE_TITLE, HudTokens.GOLD_LIGHT, Paint.Align.CENTER, serif = true)
-        text(canvas, "LV", badge.centerX.toFloat(), badge.bottom - tp(10f), HudTokens.TYPE_CAPTION, HudTokens.MUTED, Paint.Align.CENTER)
+        stroke.color = HudTokens.GOLD_LIGHT
+        stroke.strokeWidth = tp(1f)
+        canvas.drawRect(badge.left + 3f, badge.top + 3f, badge.right - 3f, badge.bottom - 3f, stroke)
+        text(canvas, me.level.toString(), badge.centerX.toFloat(), badge.centerY + tp(11f), HudTokens.TYPE_SUBTITLE, HudTokens.GOLD_LIGHT, Paint.Align.CENTER, serif = true, shadow = true)
+        text(canvas, "LV", badge.centerX.toFloat(), badge.bottom - tp(4f), HudTokens.TYPE_CAPTION, HudTokens.MUTED, Paint.Align.CENTER)
 
-        val contentLeft = badge.right + (HudTokens.SP_3 * s).roundToInt()
+        val contentLeft = badge.right + (HudTokens.SP_2 * s).roundToInt()
         val contentRight = r.right - pad
-        text(canvas, clipped(me.name.ifBlank { "모험가" }, (contentRight - contentLeft - (90 * s)), HudTokens.TYPE_SUBTITLE, serif = true),
-            contentLeft.toFloat(), r.top + pad + (22 * s), HudTokens.TYPE_SUBTITLE, HudTokens.PAPER, serif = true, shadow = true)
-        text(canvas, "${formatNumber(me.gold)} G", contentRight.toFloat(), r.top + pad + (22 * s), HudTokens.TYPE_BODY, HudTokens.GOLD_LIGHT, Paint.Align.RIGHT, shadow = true)
+        val nameW = contentRight - contentLeft - (70 * s)
+        text(
+            canvas,
+            clipped(me.name.ifBlank { "모험가" }, nameW, HudTokens.TYPE_BODY, serif = true),
+            contentLeft.toFloat(), r.top + pad + (18 * s), HudTokens.TYPE_BODY, HudTokens.PAPER, serif = true, shadow = true,
+        )
+        text(canvas, formatNumber(me.gold) + " G", contentRight.toFloat(), r.top + pad + (18 * s), HudTokens.TYPE_CAPTION, HudTokens.GOLD_LIGHT, Paint.Align.RIGHT, shadow = true)
 
         val barW = contentRight - contentLeft
-        val barH = (HudTokens.BAR_HEIGHT * s).roundToInt()
-        val hpTop = r.top + pad + (34 * s).roundToInt()
+        val barH = (16 * s).roundToInt()
+        val hpTop = r.top + pad + (24 * s).roundToInt()
         val hpBar = IntRect(contentLeft, hpTop, contentLeft + barW, hpTop + barH)
-        gauge(canvas, hpBar, me.hp.toFloat() / me.maxHp.coerceAtLeast(1), HudTokens.HP)
+        bar(canvas, hpBar, me.hp.toFloat() / me.maxHp.coerceAtLeast(1), "hp")
         text(canvas, "${formatNumber(me.hp.toLong())} / ${formatNumber(me.maxHp.toLong())}",
-            hpBar.centerX.toFloat(), hpBar.centerY + tp(6f), HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.CENTER, shadow = true)
+            hpBar.centerX.toFloat(), hpBar.centerY + tp(5f), HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.CENTER, shadow = true)
 
-        val mpTop = hpBar.bottom + (HudTokens.SP_2 * s).roundToInt()
+        val mpTop = hpBar.bottom + (4 * s).roundToInt()
         val mpBar = IntRect(contentLeft, mpTop, contentLeft + barW, mpTop + barH)
-        gauge(canvas, mpBar, me.mp.toFloat() / me.maxMp.coerceAtLeast(1), HudTokens.MP)
+        bar(canvas, mpBar, me.mp.toFloat() / me.maxMp.coerceAtLeast(1), "mp")
         text(canvas, "MP ${formatNumber(me.mp.toLong())} / ${formatNumber(me.maxMp.toLong())}",
-            mpBar.centerX.toFloat(), mpBar.centerY + tp(6f), HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.CENTER, shadow = true)
+            mpBar.centerX.toFloat(), mpBar.centerY + tp(5f), HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.CENTER, shadow = true)
 
         val info = "CH${me.channel} · ${me.onlineInChannel}명 · (${me.mover.toX.toInt()}, ${me.mover.toY.toInt()})"
         text(canvas, clipped(info, barW.toFloat(), HudTokens.TYPE_CAPTION, bold = false),
-            contentLeft.toFloat(), (r.bottom - pad).toFloat(), HudTokens.TYPE_CAPTION, HudTokens.MUTED)
+            contentLeft.toFloat(), (r.bottom - (4 * s)).toFloat(), HudTokens.TYPE_CAPTION, HudTokens.MUTED)
     }
 
-    // ---- 버프
-
-    // 서버 스냅샷에 버프 데이터가 없어 지금은 아무것도 그리지 않는다.
-    // 이전 상단 좌 41px 사각형 4개는 24px 격자·간격 8을 어긴 장식이어서 지웠다(2026-12-08).
-    // 버프 시스템이 들어오면 48×48 칸 4개 + 간격 8 = 216×48 로 그린다(계약 buff 영역).
-
-    // ---- 상단 기능 아이콘 행은 없다(2026-12-08 제거). 같은 기능은 드롭다운 메뉴 항목 12개에 있다.
-
-    // ---- 미니맵
+    // ---- 미니맵 + 임무 통합 패널
 
     private fun drawMinimap(canvas: Canvas, state: GameState) {
         val r = geo.minimapRect
-        panel(canvas, r)
+        panel(canvas, r, "panel-minimap-stat")
         val s = geo.scale
-        text(canvas, mapName(state.self?.mapId ?: 0), r.centerX.toFloat(), r.top + (34 * s), HudTokens.TYPE_BODY, HudTokens.PAPER, Paint.Align.CENTER, serif = true, shadow = true)
+        val me = state.self
+        text(canvas, WorldMap.name(me?.mapId ?: 1), r.centerX.toFloat(), r.top + (26 * s), HudTokens.TYPE_BODY, HudTokens.PAPER, Paint.Align.CENTER, serif = true, shadow = true)
 
         val cx = r.centerX
-        val cy = r.top + (170 * s).roundToInt()
-        val radius = (96 * s).roundToInt()
+        val cy = r.top + (132 * s).roundToInt()
+        val radius = (86 * s).roundToInt()
         fill.shader = null
-        fill.color = HudTokens.INK_SOFT
+        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.45f)
         canvas.drawCircle(cx.toFloat(), cy.toFloat(), radius.toFloat(), fill)
-        stroke.color = HudTokens.PANEL_EDGE
-        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.85f)
+        stroke.strokeWidth = tp(2f)
         canvas.drawCircle(cx.toFloat(), cy.toFloat(), radius.toFloat(), stroke)
-        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.45f)
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.30f)
         stroke.strokeWidth = tp(1f)
         canvas.drawCircle(cx.toFloat(), cy.toFloat(), radius * 0.66f, stroke)
         canvas.drawCircle(cx.toFloat(), cy.toFloat(), radius * 0.33f, stroke)
@@ -846,106 +819,87 @@ class GameRenderer(
         path.moveTo(cx.toFloat(), cy - radius.toFloat()); path.lineTo(cx.toFloat(), cy + radius.toFloat())
         canvas.drawPath(path, stroke)
 
-        val me = state.self
         if (me != null) {
             val now = System.currentTimeMillis()
             val originX = me.mover.x(now)
             val originY = me.mover.y(now)
             for (entity in state.entities) {
                 if (entity.id == me.entityId) continue
-                val dx = (entity.mover.toX - originX) * (radius / 8f)
-                val dy = (entity.mover.toY - originY) * (radius / 8f)
-                if (hypot(dx, dy) > radius * 0.92f) continue
+                val dx = (entity.mover.toX - originX) * (radius / 9f)
+                val dy = (entity.mover.toY - originY) * (radius / 9f)
+                if (hypot(dx, dy) > radius * 0.9f) continue
                 fill.color = if (entity.kind == 1) HudTokens.DANGER else HudTokens.MP
-                canvas.drawCircle(cx + dx, cy + dy, tp(4f), fill)
+                canvas.drawCircle(cx + dx, cy + dy, tp(3.5f), fill)
             }
             path.reset()
-            path.moveTo(cx.toFloat(), cy - tp(8f))
-            path.lineTo(cx + tp(7f), cy + tp(7f))
-            path.lineTo(cx - tp(7f), cy + tp(7f))
+            path.moveTo(cx.toFloat(), cy - tp(7f))
+            path.lineTo(cx + tp(6f), cy + tp(6f))
+            path.lineTo(cx - tp(6f), cy + tp(6f))
             path.close()
             fill.color = HudTokens.GOLD_LIGHT
             canvas.drawPath(path, fill)
         }
-        text(canvas, "안전 지역", r.centerX.toFloat(), r.bottom - (14 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED, Paint.Align.CENTER)
-    }
 
-    private fun mapName(mapId: Int): String = when (mapId) {
-        1 -> "새벽 광장"
-        2 -> "안개 숲"
-        3 -> "폐광 입구"
-        else -> "지역 $mapId"
-    }
-
-    // ---- 퀘스트 3줄
-
-    private fun drawQuest(canvas: Canvas, state: GameState) {
-        val r = geo.questRect
-        panel(canvas, r)
-        val s = geo.scale
-        text(canvas, "진행 중인 임무", r.left + (HudTokens.PANEL_PADDING * s), r.top + (34 * s), HudTokens.TYPE_BODY, HudTokens.PAPER, serif = true, shadow = true)
-        val lineH = (HudTokens.TYPE_CAPTION * HudTokens.LINE_HEIGHT + HudTokens.SP_1) * s
-        var y = r.top + (76 * s)
-        for (line in TextClip.head(questLines(state), 3)) {
-            text(canvas, "·", r.left + (HudTokens.PANEL_PADDING * s), y, HudTokens.TYPE_CAPTION, HudTokens.GOLD_LIGHT)
-            text(canvas, clipped(line, r.width - (48 * s), HudTokens.TYPE_CAPTION, bold = false),
-                r.left + (32 * s), y, HudTokens.TYPE_CAPTION, HudTokens.PAPER)
-            y += lineH
-        }
-    }
-
-    private fun questLines(state: GameState): List<String> {
+        // 구분선 + 임무/지역 2줄(별도 퀘스트 패널을 통합해 면적을 줄였다)
+        val divY = r.top + (232 * s).roundToInt()
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.55f)
+        stroke.strokeWidth = tp(1f)
+        canvas.drawLine((r.left + 12 * s).toFloat(), divY.toFloat(), (r.right - 12 * s).toFloat(), divY.toFloat(), stroke)
+        text(canvas, WorldMap.subName(me?.mapId ?: 1), r.left + (12 * s), r.top + (252 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED)
         val monsters = state.entities.count { it.kind == 1 }
-        return listOf(
-            "주변 몬스터 ${monsters}마리 확인",
-            "사냥 기록은 서버 v2에서 열립니다",
-            "마을 상인과 대화 (준비 중)",
-        )
+        text(canvas, if (monsters > 0) "주변 몬스터 ${monsters}마리" else "주변 몬스터 없음",
+            r.left + (12 * s), r.top + (272 * s), HudTokens.TYPE_CAPTION,
+            if (monsters > 0) HudTokens.PAPER else HudTokens.MUTED)
     }
 
-    // ---- 채팅 4줄 + 탭
+    // ---- 채팅 1줄 요약 바 / 펼침 오버레이
+
+    private var chatTab = 0
+
+    private var chatSource: List<ChatLine>? = null
+    private var chatCacheTab = -1
+    private var chatCache: List<String> = emptyList()
 
     private fun drawChat(canvas: Canvas, state: GameState, expanded: Boolean) {
-        val r = geo.chatRectOf(expanded)
-        val visibleLines = if (expanded) CHAT_LINES_EXPANDED else CHAT_LINES_COLLAPSED
+        if (expanded) {
+            drawChatOverlay(canvas, state)
+            return
+        }
+        val r = geo.chatRect
+        panel(canvas, r, "panel-tooltip-inventory")
         val s = geo.scale
-        panel(canvas, r)
-        val tabH = (32 * s).roundToInt()
+        val line = TextClip.tail(formattedChat(state), 1).firstOrNull() ?: "대화가 없습니다 · 탭하여 열기"
+        text(canvas, clipped(line, r.width - (24 * s), HudTokens.TYPE_CAPTION, bold = false),
+            r.left + (14 * s), r.centerY + tp(6f), HudTokens.TYPE_CAPTION, HudTokens.PAPER, shadow = true)
+        text(canvas, "≡", r.right - (16 * s), r.centerY + tp(6f), HudTokens.TYPE_BODY, HudTokens.GOLD_LIGHT, Paint.Align.RIGHT)
+    }
+
+    private fun drawChatOverlay(canvas: Canvas, state: GameState) {
+        val r = geo.chatOverlayRect
+        panel(canvas, r, "panel-main-chat")
+        val s = geo.scale
+        val tabH = (36 * s).roundToInt()
         val tabW = r.width / 4
         val tabs = arrayOf("전체", "월드", "채널", "시스템")
         for (i in 0 until 4) {
             val left = r.left + i * tabW
-            fill.color = if (i == chatTab) HudTokens.INK_SOFT else HudTokens.INK
-            canvas.drawRect(left.toFloat(), r.top.toFloat(), (left + tabW).toFloat(), (r.top + tabH).toFloat(), fill)
-            stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.65f)
-            stroke.strokeWidth = tp(1f)
-            canvas.drawRect(left.toFloat(), r.top.toFloat(), (left + tabW).toFloat(), (r.top + tabH).toFloat(), stroke)
-            text(canvas, tabs[i], left + tabW / 2f, r.top + tabH * 0.72f, HudTokens.TYPE_CAPTION,
+            text(canvas, tabs[i], left + tabW / 2f, r.top + tabH * 0.74f, HudTokens.TYPE_CAPTION,
                 if (i == chatTab) HudTokens.GOLD_LIGHT else HudTokens.MUTED, Paint.Align.CENTER)
         }
-        val lineH = (HudTokens.TYPE_CAPTION * HudTokens.LINE_HEIGHT).toInt()
-        var y = r.top + tabH + (lineH * s)
-        for (line in TextClip.tail(formattedChat(state), visibleLines)) {
-            text(canvas, clipped(line, r.width - (HudTokens.SP_3 * s), HudTokens.TYPE_CAPTION, bold = false),
-                r.left + (HudTokens.SP_3 * s), y, HudTokens.TYPE_CAPTION, HudTokens.PAPER)
-            y += (lineH * s)
-        }
-        val hintTop = r.bottom - (32 * s)
-        fill.color = HudTokens.INK
-        canvas.drawRect(r.left.toFloat(), hintTop, r.right.toFloat(), r.bottom - tp(1f), fill)
-        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.45f)
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.6f)
         stroke.strokeWidth = tp(1f)
-        canvas.drawLine(r.left.toFloat(), hintTop, r.right.toFloat(), hintTop, stroke)
-        text(canvas, if (expanded) CHAT_HINT_OPEN else CHAT_HINT_EXPAND,
-            r.left + (HudTokens.SP_3 * s), hintTop + (22 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED)
+        canvas.drawLine(r.left.toFloat(), (r.top + tabH).toFloat(), r.right.toFloat(), (r.top + tabH).toFloat(), stroke)
+
+        val lineH = (20 * s)
+        var y = r.top + tabH + (22 * s)
+        for (line in TextClip.tail(formattedChat(state), CHAT_LINES_EXPANDED)) {
+            text(canvas, clipped(line, r.width - (28 * s), HudTokens.TYPE_CAPTION, bold = false),
+                r.left + (14 * s), y, HudTokens.TYPE_CAPTION, HudTokens.PAPER)
+            y += lineH
+        }
+        text(canvas, "한 번 더 탭하면 입력창이 열립니다", r.left + (14 * s), (r.bottom - (8 * s)),
+            HudTokens.TYPE_CAPTION, HudTokens.MUTED)
     }
-
-    private var chatTab = 0
-
-    // 매 프레임 리스트를 새로 만들지 않는다: 원본 목록 참조나 탭이 바뀔 때만 다시 계산한다.
-    private var chatSource: List<ChatLine>? = null
-    private var chatCacheTab = -1
-    private var chatCache: List<String> = emptyList()
 
     private fun formattedChat(state: GameState): List<String> {
         if (chatSource === state.chat && chatCacheTab == chatTab) return chatCache
@@ -974,7 +928,6 @@ class GameRenderer(
         chatTab = index.coerceIn(0, 3)
     }
 
-    /** 퀵슬롯 아이콘(1회 조회 후 보관). */
     private fun quickIcon(index: Int): Bitmap? {
         quickIcons[index]?.let { return it }
         val bmp = if (index < 4) sprites.itemSprite(index) else sprites.skillSprite(index - 4)
@@ -982,95 +935,119 @@ class GameRenderer(
         return bmp
     }
 
-    /** 전투 스킬 아이콘(1회 조회 후 보관). */
     private fun actionIcon(index: Int): Bitmap? {
         skillIcons[index]?.let { return it }
-        val bmp = sprites.skillSprite(index)
+        val bmp = sprites.skillSprite((selfClassIndex * 4 + index) % 12)
         skillIcons[index] = bmp
         return bmp
     }
 
-    // ---- 퀵슬롯 8칸(슬롯 125, 레어도 테두리)
+    // ---- 퀵슬롯 8칸
 
     private fun drawQuickSlots(canvas: Canvas, input: InputState) {
         for (i in 0 until LayoutContract.QUICK_COUNT) {
             val r = geo.quickRects[i]
             val isPressed = pressed(input, HudTarget.QUICKSLOT, i)
-            fill.color = buttonFill(isPressed, disabled = false, highlighted = false)
-            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
-            stroke.color = HudTokens.RARITY[i % HudTokens.RARITY.size]
-            stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
-            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
-            // 테두리(2px) 안쪽까지 채운다 — 아이콘이 테두리를 덮지 않게 2px 인셋.
-            quickIcon(i)?.let { drawIconIn(canvas, it, r.inset(tp(HudTokens.BORDER_OUTER.toFloat()).roundToInt(), tp(HudTokens.BORDER_OUTER.toFloat()).roundToInt())) }
-            text(canvas, "${i + 1}", r.left + (6 * geo.scale), r.top + (18 * geo.scale), HudTokens.TYPE_CAPTION, HudTokens.GOLD_LIGHT)
+            val slot = ui.slot(if (isPressed) "selected" else if (i < 4) "equipped" else "empty")
+            if (slot != null) {
+                rect.set(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
+                canvas.drawBitmap(slot, null, rect, spritePaint)
+            } else {
+                fill.color = HudTokens.INK
+                canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
+            }
+            quickIcon(i)?.let { drawIconIn(canvas, it, r.inset(px(8), px(8))) }
+            text(canvas, "${i + 1}", r.left + (6 * geo.scale), r.top + (16 * geo.scale), HudTokens.TYPE_CAPTION, HudTokens.GOLD_LIGHT, shadow = true)
             val count = if (i == 2) "28" else if (i == 3) "18" else null
             if (count != null) {
-                text(canvas, count, r.right - (6 * geo.scale), r.bottom - (6 * geo.scale), HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.RIGHT)
+                text(canvas, count, r.right - (6 * geo.scale), r.bottom - (5 * geo.scale), HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.RIGHT, shadow = true)
             }
         }
     }
+
+    private fun px(v: Int): Int = (v * geo.scale).roundToInt()
+
+    private fun pressed(input: InputState, target: HudTarget, index: Int = 0): Boolean =
+        input.pressedTarget == target && input.pressedIndex == index
 
     // ---- 경험치 바
 
     private fun drawExpBar(canvas: Canvas, state: GameState, me: m.redmoonm.client.game.SelfInfo) {
         val r = geo.expRect
-        val s = geo.scale
         val ratio = ((me.exp % 1000) / 1000f).coerceIn(0f, 1f)
-        gauge(canvas, r, ratio, HudTokens.EXP)
-        // 라벨은 바 **위**(글자 아래 6px)에 둔다. 바 첫 칸을 가리지 않는다.
+        bar(canvas, r, ratio, "exp")
         val label = geo.expLabelRect
         val pct100 = (ratio * 10000).roundToInt()
         text(canvas, "EXP ${pct100 / 100}.${(pct100 % 100).toString().padStart(2, '0')}%",
-            label.left.toFloat(), label.bottom.toFloat(), HudTokens.TYPE_CAPTION, HudTokens.PAPER, shadow = true)
+            label.right.toFloat(), label.bottom.toFloat(), HudTokens.TYPE_CAPTION, HudTokens.PAPER, Paint.Align.RIGHT, shadow = true)
     }
 
-    // ---- 전투 버튼(원형 · 상태 4종)
+    // ---- 전투 버튼(원형)
 
     private fun drawActionButtons(canvas: Canvas, input: InputState) {
-        val s = geo.scale
         val disabled = input.menuOpen
         for (i in 0 until 4) {
             val c = geo.skillCircles[i]
             val isPressed = pressed(input, HudTarget.SKILL, i)
-            fill.color = buttonFill(isPressed, disabled, false)
-            canvas.drawCircle(c.cx.toFloat(), c.cy.toFloat(), c.radius.toFloat(), fill)
-            stroke.color = buttonEdge(isPressed, disabled, false)
-            stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
-            canvas.drawCircle(c.cx.toFloat(), c.cy.toFloat(), c.radius.toFloat(), stroke)
-            val inset = tp(HudTokens.BORDER_OUTER.toFloat()).roundToInt()
+            drawRoundButton(canvas, c, isPressed, disabled, HudTokens.PANEL_EDGE)
+            val inset = px(12)
             val box = IntRect(c.cx - c.radius + inset, c.cy - c.radius + inset, c.cx + c.radius - inset, c.cy + c.radius - inset)
-            actionIcon(i)?.let {
-                drawIconIn(canvas, it, box, if (disabled) (255 * HudTokens.ALPHA_DISABLED).toInt() else 255, circle = true)
-            }
+            actionIcon(i)?.let { drawIconIn(canvas, it, box, if (disabled) (255 * HudTokens.ALPHA_DISABLED).toInt() else 255) }
         }
         val a = geo.autoCircle
-        val autoPressed = pressed(input, HudTarget.AUTO)
-        fill.color = buttonFill(autoPressed, disabled, false)
-        canvas.drawCircle(a.cx.toFloat(), a.cy.toFloat(), a.radius.toFloat(), fill)
-        stroke.color = buttonEdge(autoPressed, disabled, false)
-        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
-        canvas.drawCircle(a.cx.toFloat(), a.cy.toFloat(), a.radius.toFloat(), stroke)
-        stroke.color = buttonText(disabled)
-        val autoGlyph = (HudTokens.ICON_GRID * 2 * s).roundToInt()
-        HudGlyphs.draw(canvas, HudGlyphs.AUTO_ARROW,
-            IntRect(a.cx - autoGlyph / 2, a.cy - a.radius + tp(14f).roundToInt(),
-                a.cx + autoGlyph / 2, a.cy - a.radius + tp(14f).roundToInt() + autoGlyph), stroke)
-        text(canvas, "AUTO", a.cx.toFloat(), a.cy + a.radius * 0.60f, HudTokens.TYPE_BODY, buttonText(disabled), Paint.Align.CENTER, shadow = true)
+        drawRoundButton(canvas, a, pressed(input, HudTarget.AUTO), disabled, HudTokens.MUTED)
+        text(canvas, "AUTO", a.cx.toFloat(), a.cy + a.radius * 0.30f, HudTokens.TYPE_CAPTION, HudTokens.PAPER, Paint.Align.CENTER, shadow = true)
+        glyphPaint.strokeWidth = tp(3f)
+        glyphPaint.color = HudTokens.GOLD_LIGHT
+        drawRefreshGlyph(canvas, a.cx.toFloat(), a.cy - a.radius * 0.28f, a.radius * 0.28f)
 
         val at = geo.attackCircle
         val attackPressed = pressed(input, HudTarget.ATTACK) || input.attackPressed
-        fill.color = buttonFill(attackPressed, disabled, false)
-        canvas.drawCircle(at.cx.toFloat(), at.cy.toFloat(), at.radius.toFloat(), fill)
-        stroke.color = buttonEdge(attackPressed, disabled, false)
-        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER * 2f)
-        canvas.drawCircle(at.cx.toFloat(), at.cy.toFloat(), at.radius.toFloat(), stroke)
-        stroke.color = buttonText(disabled)
-        val glyph = (HudTokens.ICON_GRID * 4 * s).roundToInt()
+        drawRoundButton(canvas, at, attackPressed, disabled, HudTokens.DANGER)
+        val glyph = (HudTokens.ICON_GRID * 3.2f * geo.scale).roundToInt()
+        stroke.color = HudTokens.withAlpha(HudTokens.PAPER, 0.95f)
+        stroke.strokeWidth = tp(3f)
         HudGlyphs.draw(canvas, HudGlyphs.SWORD,
-            IntRect(at.cx - glyph / 2, at.cy - at.radius + tp(24f).roundToInt(),
-                at.cx + glyph / 2, at.cy - at.radius + tp(24f).roundToInt() + glyph), stroke)
-        text(canvas, "공격", at.cx.toFloat(), at.cy + at.radius * 0.72f, HudTokens.TYPE_BODY, buttonText(disabled), Paint.Align.CENTER, shadow = true)
+            IntRect(at.cx - glyph / 2, at.cy - at.radius + px(30), at.cx + glyph / 2, at.cy - at.radius + px(30) + glyph), stroke)
+        text(canvas, "공격", at.cx.toFloat(), at.cy + at.radius * 0.48f, HudTokens.TYPE_BODY, HudTokens.PAPER, Paint.Align.CENTER, shadow = true)
+    }
+
+    /** 원형 버튼: 안쪽 어두운 바탕 + 3단 금테(외곽 2 + 하이라이트 1) + 눌림/비활성 상태. */
+    private fun drawRoundButton(canvas: Canvas, c: IntCircle, pressed: Boolean, disabled: Boolean, edge: Int) {
+        fill.shader = null
+        val base = when {
+            disabled -> HudTokens.withAlpha(HudTokens.INK, 0.55f)
+            pressed -> HudTokens.withAlpha(HudTokens.INK_SOFT, 0.95f)
+            else -> HudTokens.withAlpha(HudTokens.PANEL, 0.82f)
+        }
+        fill.color = base
+        canvas.drawCircle(c.cx.toFloat(), c.cy.toFloat(), c.radius.toFloat(), fill)
+        // 세로 그라디언트(위가 밝고 아래가 어두움) — 금테가 배경과 분리되게 한다.
+        fill.shader = LinearGradient(
+            c.cx.toFloat(), (c.cy - c.radius).toFloat(), c.cx.toFloat(), (c.cy + c.radius).toFloat(),
+            intArrayOf(0x33FFFFFF, 0x00000000, 0x33000000), floatArrayOf(0f, 0.45f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(c.cx.toFloat(), c.cy.toFloat(), c.radius.toFloat(), fill)
+        fill.shader = null
+        stroke.color = if (disabled) HudTokens.withAlpha(HudTokens.MUTED, 0.6f) else edge
+        stroke.strokeWidth = tp(3f)
+        canvas.drawCircle(c.cx.toFloat(), c.cy.toFloat(), c.radius.toFloat(), stroke)
+        stroke.color = HudTokens.withAlpha(HudTokens.GOLD_LIGHT, if (pressed) 1f else 0.85f)
+        stroke.strokeWidth = tp(1.5f)
+        canvas.drawCircle(c.cx.toFloat(), c.cy.toFloat(), c.radius - tp(4f), stroke)
+    }
+
+    private fun drawRefreshGlyph(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        rect.set(cx - r, cy - r, cx + r, cy + r)
+        canvas.drawArc(rect, 40f, 280f, false, glyphPaint)
+        path.reset()
+        path.moveTo(cx + r * 0.75f, cy - r * 0.95f)
+        path.lineTo(cx + r * 1.15f, cy - r * 0.35f)
+        path.lineTo(cx + r * 0.45f, cy - r * 0.30f)
+        path.close()
+        glyphPaint.style = Paint.Style.FILL
+        canvas.drawPath(path, glyphPaint)
+        glyphPaint.style = Paint.Style.STROKE
     }
 
     // ---- 대상 카드
@@ -1081,35 +1058,46 @@ class GameRenderer(
         val me = state.self ?: return
         val s = geo.scale
         val card = geo.targetCardRect
-        panel(canvas, card)
+        panel(canvas, card, "panel-alert-combat")
         val distance = chebyshev(me.mover.toX, me.mover.toY, entity.mover.toX, entity.mover.toY)
-        text(canvas, clipped("${entity.name} Lv.${entity.level}", card.width - (24 * s), HudTokens.TYPE_CAPTION),
-            card.left + (HudTokens.SP_3 * s), card.top + (20 * s), HudTokens.TYPE_CAPTION, HudTokens.PAPER, shadow = true)
-        text(canvas, "HP ${entity.hp}/${entity.maxHp} · ${distance}타일", card.right - (HudTokens.SP_3 * s), card.top + (20 * s), HudTokens.TYPE_CAPTION,
-            if (distance <= ProtocolConstants.ATTACK_RANGE) HudTokens.DANGER else HudTokens.MUTED, Paint.Align.RIGHT)
-        val barH = (12 * s).roundToInt()
-        val barTop = card.bottom - (18 * s).roundToInt()
-        val bar = IntRect(card.left + (HudTokens.SP_3 * s).roundToInt(), barTop, card.right - (HudTokens.SP_3 * s).roundToInt(), barTop + barH)
-        gauge(canvas, bar, if (entity.maxHp > 0) entity.hp.toFloat() / entity.maxHp else 0f, HudTokens.HP)
+        text(canvas, clipped("${entity.name} Lv.${entity.level}", card.width - (170 * s), HudTokens.TYPE_CAPTION),
+            card.left + (14 * s), card.top + (20 * s), HudTokens.TYPE_CAPTION, HudTokens.PAPER, shadow = true)
+        text(canvas, "HP ${entity.hp}/${entity.maxHp} · ${distance}타일", card.right - (14 * s), card.top + (20 * s), HudTokens.TYPE_CAPTION,
+            if (distance <= ProtocolConstants.ATTACK_RANGE) HudTokens.DANGER else HudTokens.MUTED, Paint.Align.RIGHT, shadow = true)
+        val barH = (8 * s).roundToInt()
+        val barTop = card.bottom - (16 * s).roundToInt()
+        val b = IntRect(card.left + (14 * s).roundToInt(), barTop, card.right - (14 * s).roundToInt(), barTop + barH)
+        bar(canvas, b, if (entity.maxHp > 0) entity.hp.toFloat() / entity.maxHp else 0f, "hp")
     }
 
-    // ---- 메뉴 트리거
+    // ---- 메뉴 트리거(킷의 secondary 버튼 4상태 사용)
 
     private fun drawMenuTrigger(canvas: Canvas, input: InputState) {
         val r = geo.menuTriggerRect
-        val isPressed = pressed(input, HudTarget.MENU_TRIGGER)
-        fill.color = buttonFill(isPressed, false, input.menuOpen)
-        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
-        stroke.color = buttonEdge(isPressed, false, input.menuOpen)
-        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
-        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
-        stroke.color = buttonText(false, input.menuOpen)
-        val glyph = (HudTokens.ICON_GRID * 2.5f * geo.scale).roundToInt()
+        val pressed = pressed(input, HudTarget.MENU_TRIGGER)
+        val state = when {
+            input.menuOpen -> "highlight"
+            pressed -> "pressed"
+            else -> "normal"
+        }
+        val bmp = ui.button("secondary", state)
+        if (bmp != null) {
+            val s = ui.nineSlice(ui.buttonFile("secondary", state))
+            rect.set(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
+            NineSlice.draw(canvas, bmp, rect, s[0], s[1], s[2], s[3])
+        } else {
+            fill.color = HudTokens.INK
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
+        }
+        val ink = if (state == "highlight") HudTokens.INK else HudTokens.PAPER
+        stroke.color = ink
+        stroke.strokeWidth = tp(3f)
+        val g = (HudTokens.ICON_GRID * 1.6f * geo.scale).roundToInt()
         HudGlyphs.draw(canvas, if (input.menuOpen) HudGlyphs.CLOSE else HudGlyphs.MENU_LINES,
-            IntRect(r.centerX - glyph / 2, r.centerY - glyph / 2, r.centerX + glyph / 2, r.centerY + glyph / 2), stroke)
+            IntRect(r.centerX - g / 2, r.centerY - g / 2, r.centerX + g / 2, r.centerY + g / 2), stroke)
     }
 
-    // ---- 드롭다운(4열 × 3행, 12항목)
+    // ---- 드롭다운(4열 × 3행, 12항목 · 킷의 primary 버튼 4상태)
 
     private val menuLabels = arrayOf(
         "캐릭터", "가방", "스킬", "퀘스트",
@@ -1125,9 +1113,6 @@ class GameRenderer(
     private fun drawDropdown(canvas: Canvas, input: InputState) {
         val panelRect = geo.menuPanelRect
         val s = geo.scale
-        fill.shader = null
-        fill.color = HudTokens.withAlpha(HudTokens.INK, HudTokens.ALPHA_SHADOW)
-        canvas.drawRect(panelRect.left + tp(6f), panelRect.top + tp(6f), panelRect.right + tp(6f), panelRect.bottom + tp(6f), fill)
         frost?.let { bmp ->
             canvas.save()
             canvas.clipRect(panelRect.left.toFloat(), panelRect.top.toFloat(), panelRect.right.toFloat(), panelRect.bottom.toFloat())
@@ -1136,29 +1121,24 @@ class GameRenderer(
             softPaint.alpha = 255
             canvas.restore()
         }
-        panel(canvas, panelRect)
+        panel(canvas, panelRect, "panel-tooltip-inventory", 246)
 
         for (i in 0 until LayoutContract.MENU_COUNT) {
             val cell = geo.menuCellRects[i]
             val isPressed = pressed(input, HudTarget.MENU_ITEM, i)
-            if (isPressed) {
-                fill.color = HudTokens.INK_SOFT
-                canvas.drawRect(cell.left.toFloat(), cell.top.toFloat(), cell.right.toFloat(), cell.bottom.toFloat(), fill)
-            }
-            stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.5f)
-            stroke.strokeWidth = tp(1f)
-            if (i % LayoutContract.MENU_COLS != 0) {
-                canvas.drawLine(cell.left.toFloat(), cell.top + tp(8f), cell.left.toFloat(), cell.bottom - tp(8f), stroke)
-            }
-            if (i >= LayoutContract.MENU_COLS) {
-                canvas.drawLine(cell.left + tp(8f), cell.top.toFloat(), cell.right - tp(8f), cell.top.toFloat(), stroke)
+            val state = if (isPressed) "pressed" else "normal"
+            val bmp = ui.button("primary", state)
+            if (bmp != null) {
+                val sl = ui.nineSlice(ui.buttonFile("primary", state))
+                rect.set(cell.left.toFloat(), cell.top.toFloat(), cell.right.toFloat(), cell.bottom.toFloat())
+                NineSlice.draw(canvas, bmp, rect, sl[0], sl[1], sl[2], sl[3], 250)
             }
             stroke.color = if (isPressed) HudTokens.WHITE else HudTokens.PAPER
-            val glyph = (HudTokens.ICON_GRID * 2 * s).roundToInt()
+            val glyph = (HudTokens.ICON_GRID * 1.4f * s).roundToInt()
             HudGlyphs.draw(canvas, menuGlyphs[i],
-                IntRect(cell.centerX - glyph / 2, cell.top + (HudTokens.SP_3 * s).roundToInt(),
-                    cell.centerX + glyph / 2, cell.top + (HudTokens.SP_3 * s).roundToInt() + glyph), stroke)
-            text(canvas, menuLabels[i], cell.centerX.toFloat(), cell.bottom - (HudTokens.SP_3 * s), HudTokens.TYPE_CAPTION, HudTokens.PAPER, Paint.Align.CENTER)
+                IntRect(cell.centerX - glyph / 2, cell.top + (18 * s).roundToInt(),
+                    cell.centerX + glyph / 2, cell.top + (18 * s).roundToInt() + glyph), stroke)
+            text(canvas, menuLabels[i], cell.centerX.toFloat(), cell.bottom - (18 * s), HudTokens.TYPE_CAPTION, HudTokens.PAPER, Paint.Align.CENTER, shadow = true)
         }
     }
 
@@ -1173,18 +1153,29 @@ class GameRenderer(
         val maxW = geo.safeWidth - (240 * s)
         textPaint.textSize = tp(HudTokens.TYPE_BODY.toFloat())
         textPaint.textAlign = Paint.Align.CENTER
-        textPaint.color = HudTokens.GOLD_LIGHT
-        textPaint.alpha = alpha
-        textPaint.setShadowLayer(tp(3f), 0f, tp(1f), HudTokens.INK)
         val value = clipped(notice, maxW, HudTokens.TYPE_BODY)
+        val w = textPaint.measureText(value) + tp(40f)
         val cx = geo.screenW / 2
         val cy = (geo.screenH * 0.30f).roundToInt()
-        val w = textPaint.measureText(value) + tp(32f)
-        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.85f * alpha / 255f)
-        canvas.drawRect(cx - w / 2f, cy - tp(28f), cx + w / 2f, cy + tp(8f), fill)
+        drawNoticePanel(canvas, cx, cy, w, alpha)
+        textPaint.color = HudTokens.GOLD_LIGHT
+        textPaint.alpha = alpha
         canvas.drawText(value, cx.toFloat(), cy.toFloat(), textPaint)
-        textPaint.clearShadowLayer()
         textPaint.alpha = 255
+    }
+
+    private fun drawNoticePanel(canvas: Canvas, cx: Int, cy: Int, w: Float, alpha: Int) {
+        val banner = ui.panel("panel-alert-combat")
+        val top = cy - tp(28f)
+        val bottom = cy + tp(10f)
+        if (banner != null) {
+            val r = IntRect((cx - w / 2f).roundToInt(), top.roundToInt(), (cx + w / 2f).roundToInt(), bottom.roundToInt())
+            panel(canvas, r, "panel-alert-combat", alpha)
+        } else {
+            fill.shader = null
+            fill.color = HudTokens.withAlpha(HudTokens.INK, 0.85f * alpha / 255f)
+            canvas.drawRect(cx - w / 2f, top, cx + w / 2f, bottom, fill)
+        }
     }
 
     private var statusCache = ""
@@ -1206,8 +1197,9 @@ class GameRenderer(
                 if (state.pingMs >= 0) append(" · RTT ").append(state.pingMs).append("ms")
             }
         }
+        // 상태줄은 퀵슬롯 아래 빈 띠에 둔다(채팅 바·EXP 를 가리지 않는다).
         text(canvas, clipped(statusCache, 420 * s, HudTokens.TYPE_CAPTION, bold = false),
-            geo.safeLeft + (HudTokens.SP_2 * s), geo.screenH - insetShift() - (6 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED)
+            geo.quickslotRect.left.toFloat(), geo.screenH - insetShift() - (4 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED)
     }
 
     private fun insetShift(): Int = geo.screenH - geo.safeBottom
@@ -1275,14 +1267,15 @@ class GameRenderer(
         offscreen.save()
         offscreen.scale(w / panelRect.width.toFloat(), h / panelRect.height.toFloat())
         offscreen.translate(-panelRect.left.toFloat(), -panelRect.top.toFloat())
-        // 월드만 다시 그린다(HUD 제외). 모션 상태는 진행하지 않는다.
-        drawBackground(offscreen, 0f, 0f)
+        val me = state.self
+        if (me != null) {
+            tiles.drawTerrain(offscreen, me.mapId, camX, camY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH)
+        }
         drawWorldEntities(offscreen, state, InputState(), fx, nowMs, dtMs, advance = false)
         offscreen.restore()
         blur(bmp, 2, 2)
     }
 
-    /** 작은 비트맵용 박스 블러(열 때 1회). */
     private fun blur(bmp: Bitmap, radius: Int, passes: Int) {
         val w = bmp.width
         val h = bmp.height
@@ -1359,5 +1352,24 @@ class GameRenderer(
         }
         canvas.drawOval(RectF(0f, 0f, w.toFloat(), h.toFloat()), paint)
         return bmp
+    }
+}
+
+/** 채움 비트맵을 화면 높이에 맞춰 X축 반복하는 셰이더 캐시. */
+object BitmapShaderCache {
+    private var lastBmp: Bitmap? = null
+    private var lastScale = -1f
+    private var shader: android.graphics.BitmapShader? = null
+
+    fun of(bmp: Bitmap, scale: Float): android.graphics.BitmapShader {
+        if (bmp === lastBmp && kotlin.math.abs(scale - lastScale) < 0.01f) return shader!!
+        val s = android.graphics.BitmapShader(bmp, Shader.TileMode.REPEAT, Shader.TileMode.CLAMP)
+        val m = android.graphics.Matrix()
+        m.setScale(scale.coerceAtLeast(0.5f), scale.coerceAtLeast(0.5f))
+        s.setLocalMatrix(m)
+        lastBmp = bmp
+        lastScale = scale
+        shader = s
+        return s
     }
 }

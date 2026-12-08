@@ -17,6 +17,10 @@ class FxState {
     @Volatile
     var skillAtMs: Long = 0L
 
+    /** 이번에 누른 스킬 칸(0~3). VFX·SFX 선택에 쓴다. */
+    @Volatile
+    var skillIndex: Int = 0
+
     /** 화면 플래시 시작 시각(스킬 발동 0.15초). */
     @Volatile
     var flashAtMs: Long = 0L
@@ -30,9 +34,10 @@ class FxState {
         attackAngleDeg = angleDeg
     }
 
-    fun skill(nowMs: Long) {
+    fun skill(nowMs: Long, index: Int = 0) {
         skillAtMs = nowMs
         flashAtMs = nowMs
+        skillIndex = index
     }
 
     fun selfHit(nowMs: Long) {

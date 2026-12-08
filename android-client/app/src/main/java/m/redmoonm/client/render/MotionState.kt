@@ -78,6 +78,10 @@ class MotionState {
 
     var motion: Motion = Motion.IDLE
         private set
+
+    /** 현재 모션이 시작된 시각(프레임 재생 시작점). */
+    var motionSinceMs: Long = 0L
+        private set
     var direction: Int = Direction8.DOWN
         private set
 
@@ -158,7 +162,7 @@ class MotionState {
         val movingFor = if (movingSinceMs == 0L) 0L else nowMs - movingSinceMs
 
         // ---- 상태 우선순위
-        motion = when {
+        val next = when {
             hp <= 0 -> {
                 if (motion != Motion.DEAD) deadStartedMs = nowMs
                 Motion.DEAD
@@ -169,6 +173,8 @@ class MotionState {
             moving -> Motion.WALK
             else -> Motion.IDLE
         }
+        if (next != motion || motionSinceMs == 0L) motionSinceMs = nowMs
+        motion = next
 
         // ---- 위상·자세
         when (motion) {

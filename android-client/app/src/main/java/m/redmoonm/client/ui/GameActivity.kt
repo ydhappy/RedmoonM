@@ -137,6 +137,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
         surface.client = client
         surface.actions = this
+        surface.onSfx = { id -> audio.playSfx(id) }
         surface.frameObserver = { nanos ->
             if (::frames.isInitialized) frames.onRenderFrame(nanos)
         }
@@ -368,7 +369,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             showLoginError("아이디는 3자, 비밀번호는 4자 이상이어야 합니다")
             return
         }
-        audio.playSfx("sfx-08-ui-tap")
+        audio.playSfx("sfx-05-ui-tap")
         if (rememberCheck.isChecked) prefs.lastAccount = account else prefs.lastAccount = ""
         hideKeyboard()
         loginError.visibility = View.GONE
@@ -547,6 +548,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             }
 
             GameClient.Phase.CLOSED -> {
+                audio.setScene(MusicDirector.Scene.TITLE)
                 loginButton.text = "접속하기"
                 updateLoginButtonState()
                 if (client.state.self == null) {
@@ -854,18 +856,18 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             return
         }
         client.sendAttack(target.id)
-        audio.playSfx("sfx-04-attack")
+        audio.playSfx("sfx-02-swing")
     }
 
     override fun onOpenChat() {
         surface.closeMenu()
-        audio.playSfx("sfx-09-ui-open")
+        audio.playSfx("sfx-16-npc-talk")
         showChatSheet(chatSheet.visibility != View.VISIBLE)
     }
 
     override fun onOpenInventory() {
         surface.closeMenu()
-        audio.playSfx("sfx-09-ui-open")
+        audio.playSfx("sfx-16-npc-talk")
         inventorySheet.visibility = View.VISIBLE
         inventoryNotice.text = "불러오는 중…"
         inventoryList.removeAllViews()
@@ -879,7 +881,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     override fun onOpenMenu() {
         surface.closeMenu()
-        audio.playSfx("sfx-09-ui-open")
+        audio.playSfx("sfx-16-npc-talk")
         val me = client.state.self
         menuCharacterInfo.text = if (me == null) "캐릭터 정보 없음" else buildString {
             append("${me.name}   Lv.${me.level}\n")
@@ -1075,6 +1077,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         /** 서버 상태 기준 전투 판정 반경(설계서 20 §3). */
         private const val COMBAT_RADIUS_TILES = 8
         private const val VILLAGE_MAP_ID = 1
+        private const val DUNGEON_MAP_ID = 3
     }
 
     // ------------------------------------------------------------ 생명주기
@@ -1162,15 +1165,19 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     private fun updateScene() {
         val state = client.state
-        val me = state.self ?: return
+        val me = state.self ?: run {
+            audio.setScene(MusicDirector.Scene.TITLE)
+            return
+        }
         val monsterNear = state.entities.any {
             it.kind == EntitySnapshotMsg.KIND_MONSTER && it.hp > 0 &&
                 chebyshev(me.mover.toX, me.mover.toY, it.mover.toX, it.mover.toY) <= COMBAT_RADIUS_TILES
         }
         val scene = when {
-            monsterNear -> MusicDirector.Scene.COMBAT
-            me.mapId == VILLAGE_MAP_ID -> MusicDirector.Scene.VILLAGE
-            else -> MusicDirector.Scene.FIELD
+            monsterNear -> MusicDirector.Scene.COMBAT   // 보스/전투 = BGM-05
+            me.mapId == VILLAGE_MAP_ID -> MusicDirector.Scene.VILLAGE   // BGM-02
+            me.mapId == DUNGEON_MAP_ID -> MusicDirector.Scene.DUNGEON   // BGM-04
+            else -> MusicDirector.Scene.FIELD           // BGM-03
         }
         audio.setScene(scene)
     }

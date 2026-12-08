@@ -57,11 +57,11 @@ object HudTokens {
     const val ICON_DISPLAY = 120
 
     // ---------------------------------------------------------------- 게이지
-    const val BAR_HEIGHT = 22
+    const val BAR_HEIGHT = 20
     const val BAR_INSET = 2
 
     // ---------------------------------------------------------------- 터치
-    const val TOUCH_MIN = 125
+    const val TOUCH_MIN = 120
 
     /** 레어도 테두리(낮은 → 높은). */
     val RARITY = intArrayOf(WHITE, EXP, MP, GOLD_LIGHT, DANGER)

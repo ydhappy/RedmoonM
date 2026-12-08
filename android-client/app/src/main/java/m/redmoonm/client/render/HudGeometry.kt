@@ -50,95 +50,103 @@ data class BaseRect(
 )
 
 /**
- * 확정 레이아웃 계약(2026-12-08 갱신본: 1dp=2.5px, 최소 터치 120px, 메뉴는 드롭다운).
- * `work/redmoon/preview/layout_contract.py` 의 ELEMENTS 와 값이 같아야 한다(테스트가 대조한다).
+ * 확정 레이아웃 계약(2026-12-09 개선안 B 반영본).
  *
- * 화면 하단을 상시 점유하는 메뉴바는 없다. 메뉴는 우하단 트리거(120×120)로 열고,
- * 닫힌 상태에서는 화면 아래가 완전히 게임 화면이다.
+ *  - 상단 상시 기능 아이콘 행 없음(드롭다운).
+ *  - 우측 상단은 **미니맵+임무 통합 패널 1장** — 별도 퀘스트 패널을 없앴다(면적 −2.8%p).
+ *  - 채팅 상시는 **1줄 요약 바 456×56**. 탭하면 456×300 오버레이(점유율 계산 제외), 한 번 더 탭하면
+ *    네이티브 채팅 시트.
+ *  - 퀵슬롯 8칸은 하단 중앙, 칸 120·간격 6(48dp 유지).
+ *  - 스킬 4 + AUTO + 공격은 우측 하단 2×2 블록과 코너 버튼. 중앙 60% 상자를 0%로 비운다.
+ *
+ * 값은 `work/redmoon/preview/layout_contract.py` 의 ELEMENTS 와 1:1 이어야 한다(테스트가 대조).
  */
 object LayoutContract {
     const val BASE_W = 1920
     const val BASE_H = 1080
-    const val SAFE = 32
 
-    /** 최소 터치 125px = 48dp @2.5x. */
+    /** 세이프 인셋 기본값(1920 기준). 상·하 24px. */
+    const val SAFE = 24
+
+    /** 최소 터치 120px = 48dp @2.5x. */
     const val TOUCH = HudTokens.TOUCH_MIN
 
-    // --- 상단 좌: 프로필 / 버프
-    val profile = BaseRect(16, SAFE, 436, 150, HAnchor.LEFT, VAnchor.TOP)
+    // --- 상단 좌: 프로필 / 버프(예약)
+    val profile = BaseRect(16, SAFE, 360, 112, HAnchor.LEFT, VAnchor.TOP)
 
     /**
      * 버프 영역은 **예약**이다. 서버 스냅샷에 버프 데이터가 없어 지금은 아무것도 그리지 않는다.
-     * (기존 41px 사각형 4개는 24px 격자·간격 8을 어겨 지웠다. 버프 시스템이 들어오면
-     *  48×48 칸 4개 + 간격 8 = 216×48 로 그린다.)
+     * (48×48 칸 4개 + 간격 8 = 216×48 로 그린다.)
      */
-    val buff = BaseRect(476, SAFE + 4, 216, 48, HAnchor.LEFT, VAnchor.TOP)
+    val buff = BaseRect(388, SAFE + 4, 176, 48, HAnchor.LEFT, VAnchor.TOP)
 
-    /**
-     * 상단 상시 기능 아이콘 행은 없다(2026-12-08 제거). 지도·파티·혈맹·우편·거래·상점·도감·설정은
-     * 드롭다운 메뉴 항목으로 옮겼다. 화면 가운데 상단은 월드가 그대로 보인다.
-     */
+    // --- 상단 우: 메뉴 트리거 + 미니맵·임무 통합 패널
+    val menuTrigger = BaseRect(1520, SAFE, 120, 120, HAnchor.RIGHT, VAnchor.TOP)
 
-    // --- 상단 우: 미니맵 / 퀘스트
-    val minimap = BaseRect(BASE_W - 320, SAFE, 300, 300, HAnchor.RIGHT, VAnchor.TOP)
-    /** 퀘스트 3줄: 제목 34 + 줄 3×25.6 + 아래 여백 → 160이면 충분하다(계약 196은 여유 과다). */
-    val quest = BaseRect(BASE_W - 320, SAFE + 316, 300, 160, HAnchor.RIGHT, VAnchor.TOP)
+    /** 미니맵 원 + 구분선 + 임무 2줄을 한 패널에 담는다. */
+    val minimap = BaseRect(1640, SAFE, 248, 296, HAnchor.RIGHT, VAnchor.TOP)
 
-    // --- 하단 좌: 채팅(탭 32 + 로그 4줄 240 / 접힘 2줄 120)
-    val chat = BaseRect(16, 640, 504, 240, HAnchor.LEFT, VAnchor.BOTTOM)
+    // --- 하단 좌: 채팅 1줄 요약 바(펼침은 오버레이)
+    val chat = BaseRect(16, 992, 456, 56, HAnchor.LEFT, VAnchor.BOTTOM)
 
-    /** 접힌 채팅 높이(탭 32 + 2줄 56 + 안내 28). 아래 기준선은 그대로. */
-    const val CHAT_COLLAPSED_H = 120
+    /** 펼친 채팅 오버레이(탭했을 때만). 점유율 계산에는 넣지 않는다. */
+    val chatOverlay = BaseRect(16, 748, 456, 300, HAnchor.LEFT, VAnchor.BOTTOM)
 
-    // --- 퀵슬롯 8칸: 칸 120×120, 간격 8
+    /** 접힌 채팅 높이(1줄). */
+    const val CHAT_COLLAPSED_H = 56
+
+    /** 채팅 1줄 바의 **터치 영역** 높이. 보이는 것은 56px 이지만 위로 120px(48dp)까지 누를 수 있다. */
+    const val CHAT_TOUCH_H = 120
+    /** 펼친 채팅 오버레이 높이(로그 6줄 + 탭). */
+    const val CHAT_OVERLAY_H = 300
+
+    // --- 퀵슬롯 8칸: 칸 120×120, 간격 6
     const val QUICK_COUNT = 8
-    const val QUICK_SIZE = 125
-    const val QUICK_GAP = 8
+    const val QUICK_SIZE = 120
+    const val QUICK_GAP = 6
     const val QUICK_STRIDE = QUICK_SIZE + QUICK_GAP
-    const val QUICK_X = 520
-    const val QUICK_Y = 780
-    val quickslot = BaseRect(QUICK_X, QUICK_Y, QUICK_COUNT * QUICK_SIZE + (QUICK_COUNT - 1) * QUICK_GAP, QUICK_SIZE, HAnchor.CENTER, VAnchor.BOTTOM)
-
-    val exp = BaseRect(150, 912, BASE_W - 300, 22, HAnchor.SPAN, VAnchor.BOTTOM)
-
-    // --- 전투 버튼
-    val attack = BaseRect(1604, 704, 192, 192, HAnchor.RIGHT, VAnchor.BOTTOM)
-
-    val skills = listOf(
-        BaseRect(1458, 638, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM),
-        BaseRect(1323, 638, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM),
-        BaseRect(1323, 503, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM),
-        BaseRect(1183, 638, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM),
+    const val QUICK_X = 496
+    const val QUICK_Y = 904
+    val quickslot = BaseRect(
+        QUICK_X, QUICK_Y,
+        QUICK_COUNT * QUICK_SIZE + (QUICK_COUNT - 1) * QUICK_GAP, QUICK_SIZE,
+        HAnchor.LEFT, VAnchor.BOTTOM,
     )
 
-    val auto = BaseRect(1638, 563, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM)
+    /** EXP 바: 퀵슬롯 바로 아래 16px, 같은 폭. */
+    val exp = BaseRect(QUICK_X, 880, QUICK_COUNT * QUICK_SIZE + (QUICK_COUNT - 1) * QUICK_GAP, 16, HAnchor.LEFT, VAnchor.BOTTOM)
 
-    // --- 메뉴 트리거(우하단). 닫힌 상태에서 메뉴는 이 120×120 하나뿐이다.
-    val menuTrigger = BaseRect(1790, 925, 125, 125, HAnchor.RIGHT, VAnchor.BOTTOM)
+    // --- 전투 버튼(우하단). 공격 168, 스킬·AUTO 120
+    val attack = BaseRect(1720, 880, 168, 168, HAnchor.RIGHT, VAnchor.BOTTOM)
+
+    val skills = listOf(
+        BaseRect(1544, 600, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
+        BaseRect(1672, 600, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
+        BaseRect(1544, 728, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
+        BaseRect(1672, 728, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
+    )
+
+    val auto = BaseRect(1544, 856, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM)
 
     /**
-     * 드롭다운(열림 상태 오버레이): 4열 × 3행, 셀 152×125, 12항목.
-     *
-     * 자리는 퀵슬롯 바로 위 빈 영역이다. 퀵슬롯 왼쪽 기준선(x 520)에 맞추고 위로 12px 띄운다
-     * (패널 아래 y 768, 퀵슬롯 위 y 780). 이 자리에서 패널은 프로필·미니맵·퀘스트·퀵슬롯·
-     * 전투 버튼·AUTO·트리거를 하나도 가리지 않고 월드만 덮는다.
+     * 드롭다운(열림 상태 오버레이): 4열 × 3행, 셀 120×120, 12항목.
+     * 퀵슬롯 바로 위(간격 12) 빈 영역이다. 프로필·미니맵·퀘스트·퀵슬롯·전투 버튼·트리거를 가리지 않는다.
      */
-    val menuPanel = BaseRect(520, 393, 608, 375, HAnchor.LEFT, VAnchor.BOTTOM)
+    val menuPanel = BaseRect(496, 508, 480, 360, HAnchor.LEFT, VAnchor.BOTTOM)
     const val MENU_COLS = 4
     const val MENU_ROWS = 3
-    const val MENU_CELL_W = 152
-    const val MENU_CELL_H = 125
+    const val MENU_CELL_W = 120
+    const val MENU_CELL_H = 120
     const val MENU_COUNT = 12
 
-    /** EXP 라벨: 바 위 6px, 16px 글자, 왼쪽 정렬(x 150부터). 바 본체를 가리지 않는다. */
+    /** EXP 라벨: 바 오른쪽 위 16px 글자, 바를 가리지 않는다. */
     const val EXP_LABEL_W = 240
-    const val EXP_LABEL_GAP = 6
+    const val EXP_LABEL_GAP = 4
 
     fun closedRect(name: String): BaseRect = when (name) {
         "profile" -> profile
         "buff" -> buff
         "minimap" -> minimap
-        "quest" -> quest
         "chat" -> chat
         "quickslot" -> quickslot
         "exp" -> exp
@@ -153,7 +161,7 @@ object LayoutContract {
     }
 
     val closedNames = listOf(
-        "profile", "buff", "minimap", "quest", "chat", "quickslot",
+        "profile", "buff", "minimap", "chat", "quickslot",
         "exp", "attack", "skill1", "skill2", "skill3", "skill4", "auto", "menuTrigger",
     )
 }
@@ -235,14 +243,22 @@ class HudGeometry(
     val profileRect = rectOf(LayoutContract.profile)
     val buffRect = rectOf(LayoutContract.buff)
     val minimapRect = rectOf(LayoutContract.minimap)
-    val questRect = rectOf(LayoutContract.quest)
-    val chatRect = rectOf(LayoutContract.chat)
+    val menuTriggerRect = rectOf(LayoutContract.menuTrigger)
+    val chatOverlayRect = rectOf(LayoutContract.chatOverlay)
+    /** 접힌 채팅 바: 오버레이와 아래 기준선을 공유한다(높이 1줄). */
+    val chatRect: IntRect = IntRect(
+        chatOverlayRect.left,
+        chatOverlayRect.bottom - px(LayoutContract.CHAT_COLLAPSED_H),
+        chatOverlayRect.right,
+        chatOverlayRect.bottom,
+    )
+    /** 채팅 터치 영역(아래 기준, 보이는 바보다 위로 넓다). */
+    val chatHitRect: IntRect = IntRect(chatRect.left, chatRect.bottom - px(LayoutContract.CHAT_TOUCH_H), chatRect.right, chatRect.bottom)
     val quickslotRect = rectOf(LayoutContract.quickslot)
     val expRect = rectOf(LayoutContract.exp)
     val attackRect = rectOf(LayoutContract.attack)
     val skillRects: List<IntRect> = LayoutContract.skills.map { rectOf(it) }
     val autoRect = rectOf(LayoutContract.auto)
-    val menuTriggerRect = rectOf(LayoutContract.menuTrigger)
     val menuPanelRect = rectOf(LayoutContract.menuPanel)
 
     val quickRects: List<IntRect> = (0 until LayoutContract.QUICK_COUNT).map { i ->
@@ -263,47 +279,44 @@ class HudGeometry(
     val skillCircles: List<IntCircle> = skillRects.map { IntCircle(it.centerX, it.centerY, it.width / 2) }
     val autoCircle = IntCircle(autoRect.centerX, autoRect.centerY, autoRect.width / 2)
 
-    /** 월드 타일 한 칸의 화면 픽셀. 정수 배율(짧은 변/12). */
-    val tilePx: Int = (min(usableW, usableH) / 12f).toInt().coerceAtLeast(8)
+    /** 월드 타일 한 칸의 화면 픽셀. 1080p에서 64px(캐릭터 120px = 1.9타일). */
+    val tilePx: Int = (64 * scale).roundToInt().coerceAtLeast(24)
 
-    /** 카메라가 캐릭터를 두는 세로 위치(화면 위에서 0.55 지점). */
-    val cameraAnchorY: Int = (screenH * 0.55f).roundToInt()
+    /** 카메라가 캐릭터를 두는 세로 위치(화면 위에서 0.56 지점). */
+    val cameraAnchorY: Int = (screenH * 0.56f).roundToInt()
 
-    /** 대상 카드(상단 중앙, 세이프 인셋 아래). 상단 아이콘 행을 없애 그만큼 위로 올렸다. */
+    /** 대상 카드(상단 중앙, 세이프 인셋 아래). */
     val targetCardRect: IntRect = run {
-        val w = (300 * scale).roundToInt()
-        val h = (54 * scale).roundToInt()
+        val w = (280 * scale).roundToInt()
+        val h = (52 * scale).roundToInt()
         val left = (safeLeft + safeRight) / 2 - w / 2
         val top = safeTop + ((LayoutContract.SAFE + HudTokens.SP_3) * scale).roundToInt()
         IntRect(left, top, left + w, top + h)
     }
 
-    /** EXP 라벨 영역(바 위 6px, 16px 글자, 왼쪽 정렬). 바 본체를 가리지 않는다. */
+    /** EXP 라벨 영역(바 오른쪽 끝에 오른쪽 정렬, 바 위 4px). 바 본체를 가리지 않는다. */
     val expLabelRect: IntRect = IntRect(
-        expRect.left,
+        expRect.right - px(LayoutContract.EXP_LABEL_W),
         expRect.top - px(HudTokens.TYPE_CAPTION + LayoutContract.EXP_LABEL_GAP),
-        expRect.left + px(LayoutContract.EXP_LABEL_W),
+        expRect.right,
         expRect.top - px(LayoutContract.EXP_LABEL_GAP),
     )
 
     // ---------------------------------------------------------------- 터치
 
-    /** 닫힌 상태 히트 판정. 히트박스는 서로 겹치지 않는다(테스트가 단언한다). */
     /** 채팅 사각형(접힘/펼침). 아래 기준선은 고정이라 펼치면 위로 자란다. */
-    fun chatRectOf(expanded: Boolean): IntRect {
-        val full = rectOf(LayoutContract.chat)
-        if (expanded) return full
-        val h = px(LayoutContract.CHAT_COLLAPSED_H)
-        return IntRect(full.left, full.bottom - h, full.right, full.bottom)
-    }
+    fun chatRectOf(expanded: Boolean): IntRect = if (expanded) chatOverlayRect else chatRect
 
+    /** 닫힌 상태 히트 판정. 히트박스는 서로 겹치지 않는다(테스트가 단언한다). */
     fun hitTest(x: Float, y: Float, chatExpanded: Boolean = false): HudHit? {
         if (menuTriggerRect.contains(x, y)) return HudHit(HudTarget.MENU_TRIGGER)
         for (i in quickRects.indices) if (quickRects[i].contains(x, y)) return HudHit(HudTarget.QUICKSLOT, i)
         if (attackCircle.contains(x, y)) return HudHit(HudTarget.ATTACK)
         for (i in skillCircles.indices) if (skillCircles[i].contains(x, y)) return HudHit(HudTarget.SKILL, i)
         if (autoCircle.contains(x, y)) return HudHit(HudTarget.AUTO)
-        if (chatRectOf(chatExpanded).contains(x, y)) return HudHit(HudTarget.CHAT)
+        if (chatRectOf(chatExpanded).contains(x, y) || (!chatExpanded && chatHitRect.contains(x, y))) {
+            return HudHit(HudTarget.CHAT)
+        }
         if (minimapRect.contains(x, y)) return HudHit(HudTarget.MINIMAP)
         return null
     }
@@ -320,7 +333,6 @@ class HudGeometry(
         "profile" to profileRect,
         "buff" to buffRect,
         "minimap" to minimapRect,
-        "quest" to questRect,
         "chat" to chatRect,
         "quickslot" to quickslotRect,
         "exp" to expRect,
@@ -333,9 +345,9 @@ class HudGeometry(
         "menuTrigger" to menuTriggerRect,
     )
 
-    /** 터치 가능한 모든 사각형(아이콘 10칸·퀵슬롯 8칸 개별 포함). */
+    /** 터치 가능한 모든 사각형(개별 퀵슬롯 포함). */
     fun touchRects(): List<Pair<String, IntRect>> = buildList {
-        add("chat" to chatRect)
+        add("chat" to chatHitRect)
         add("minimap" to minimapRect)
         add("attack" to attackRect)
         add("auto" to autoRect)
@@ -355,6 +367,13 @@ class HudGeometry(
             val w = min(a.right, b.right) - maxOf(a.left, b.left)
             val h = min(a.bottom, b.bottom) - maxOf(a.top, b.top)
             return if (w > 0 && h > 0) min(w, h) else 0
+        }
+
+        /** 두 사각형이 겹치는 면적(px²). */
+        fun overlapArea(a: IntRect, b: IntRect): Long {
+            val w = min(a.right, b.right) - maxOf(a.left, b.left)
+            val h = min(a.bottom, b.bottom) - maxOf(a.top, b.top)
+            return if (w > 0 && h > 0) w.toLong() * h.toLong() else 0L
         }
 
         /** 두 원(사각형 근사) 중심 사이 거리. */

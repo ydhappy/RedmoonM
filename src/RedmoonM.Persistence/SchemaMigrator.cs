@@ -141,6 +141,9 @@ public static class SchemaMigrator
         ("audit_logs", "IpAddress", "\"IpAddress\" TEXT NOT NULL DEFAULT ''"),
         ("audit_logs", "Result", "\"Result\" TEXT NOT NULL DEFAULT 'ok'"),
         ("operators", "LastLoginIp", "\"LastLoginIp\" TEXT NOT NULL DEFAULT ''"),
+        // 2026-12-09: 재화 원장 종류 구분(지급·차감·보상)과 금액 집계
+        ("economy_idempotency", "Direction", "\"Direction\" TEXT NOT NULL DEFAULT ''"),
+        ("economy_idempotency", "GoldDelta", "\"GoldDelta\" INTEGER NOT NULL DEFAULT 0"),
     };
 
     /// <summary>

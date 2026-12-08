@@ -135,6 +135,12 @@ public sealed class GameSession
     public HashSet<int> AoiKnown { get; } = new();
 
     /// <summary>
+    /// 이 세션이 마지막으로 DB에 쓴(또는 원자적 보상으로 읽어 온) 골드. 주기 저장이
+    /// "관리자 콘솔이 바꿄 값인지"를 판단할 때 쓴다 — 사냥 보상이 저장에 덮어씌워지지 않게 한다(B5).
+    /// </summary>
+    public long LastPersistedGold { get; set; }
+
+    /// <summary>
     /// AOI 세션 락(SV-05). 스냅샷 생성·관심영역 갱신·전송이 틱 루프와 입장/맵이동에서 동시에
     /// 일어나도 <see cref="AoiKnown"/>·<see cref="PendingEvents"/> 가 경쟁하지 않게 한다.
     /// </summary>

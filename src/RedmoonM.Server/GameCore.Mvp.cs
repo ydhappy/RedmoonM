@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using RedmoonM.Persistence;
 using RedmoonM.Protocol;
 using RedmoonM.Protocol.Messages;
@@ -171,20 +172,33 @@ public sealed partial class GameCore
                     MvpErrorCodes.Format(ErrorCode.NotEnoughGold, $"골드가 부족합니다 (필요 {cost})"), item.Id);
             }
 
+            var goldBefore = player.Gold;
             var (ok, code, message, _) = await AddItemAsync(db, player.CharacterId, item.Code, count, ct);
             if (!ok)
             {
                 return MvpTradeFail(session, Opcode.MvpShopBuy, code, MvpErrorCodes.Format(code, message), item.Id);
             }
 
-            player.Gold -= cost;
-            var result = new MvpTradeResult(true, ErrorCode.None, $"{item.Name} x{count} 구매", player.Gold, item.Id, count);
-            AddReceipt(db, player.CharacterId, requestId, EconomyLedger.KindShopBuy, result);
-            await SaveLedgerAsync(db, player.CharacterId, requestId);
+            var goldAfter = goldBefore - cost;
+            var result = new MvpTradeResult(true, ErrorCode.None, $"{item.Name} x{count} 구매", goldAfter, item.Id, count);
 
+            // B1: 잔액 변경·소지품·원장 기록을 한 SaveChanges(한 트랜잭션)로 커밋한다.
+            var commit = await CommitEconomyAsync(db, player.CharacterId, goldAfter, requestId,
+                EconomyLedger.KindShopBuy, EconomyLedger.DirectionDebit, -cost, result, ct);
+            if (!commit.Success)
+            {
+                // B2/B3: 커밋되지 않았으니 메모리 잔액을 되돌리고, 같은 키의 첫 결과가 있으면 그걸 돌려준다.
+                player.Gold = goldBefore;
+                return commit.Canonical is not null
+                    ? await ReplayTradeAsync(session, db, Opcode.MvpShopBuy, commit.Canonical, ct)
+                    : MvpTradeFail(session, Opcode.MvpShopBuy, ErrorCode.InternalError,
+                        "구매를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요", item.Id);
+            }
+
+            player.Gold = goldAfter;
+            session.LastPersistedGold = goldAfter;
             session.PendingEvents.Add($"상점 구매: {item.Name} x{count} (-{cost} 골드)");
             await SendMvpInventoryAsync(session, db, ct);
-            await SaveCharacterAsync(session, ct);
             return result;
         }
         finally
@@ -253,15 +267,27 @@ public sealed partial class GameCore
                 db.Inventory.Remove(entry);
             }
 
-            player.Gold += price;
+            var goldBefore = player.Gold;
+            var goldAfter = goldBefore + price;
             var result = new MvpTradeResult(true, ErrorCode.None, $"{entryInfo.Name} x{count} 판매 · +{price} 골드",
-                player.Gold, definition.Id, count);
-            AddReceipt(db, player.CharacterId, requestId, EconomyLedger.KindShopSell, result);
-            await SaveLedgerAsync(db, player.CharacterId, requestId);
+                goldAfter, definition.Id, count);
 
+            // B1: 소지품 감소·잔액 증가·원장 기록을 한 트랜잭션으로 커밋한다.
+            var commit = await CommitEconomyAsync(db, player.CharacterId, goldAfter, requestId,
+                EconomyLedger.KindShopSell, EconomyLedger.DirectionCredit, price, result, ct);
+            if (!commit.Success)
+            {
+                player.Gold = goldBefore;
+                return commit.Canonical is not null
+                    ? await ReplayTradeAsync(session, db, Opcode.MvpShopSell, commit.Canonical, ct)
+                    : MvpTradeFail(session, Opcode.MvpShopSell, ErrorCode.InternalError,
+                        "판매를 저장하지 못했습니다. 잠시 후 다시 시도해 주세요", 0);
+            }
+
+            player.Gold = goldAfter;
+            session.LastPersistedGold = goldAfter;
             session.PendingEvents.Add($"상점 판매: {entryInfo.Name} x{count} (+{price} 골드)");
             await SendMvpInventoryAsync(session, db, ct);
-            await SaveCharacterAsync(session, ct);
             return result;
         }
         finally
@@ -280,32 +306,52 @@ public sealed partial class GameCore
     private SemaphoreSlim EconomyGate(long characterId) =>
         _economyGates.GetOrAdd(characterId, _ => new SemaphoreSlim(1, 1));
 
-    /// <summary>결과를 같은 SaveChanges 안에서 원장에 남긴다(멱등 키 + 결과).</summary>
-    private static void AddReceipt(GameDbContext db, long characterId, string key, string kind, object result)
-    {
-        var json = System.Text.Json.JsonSerializer.Serialize(result);
-        db.EconomyIdempotency.Add(new Persistence.Entities.EconomyIdempotency
-        {
-            CharacterId = characterId,
-            RequestKey = key,
-            Kind = kind,
-            ResultJson = json,
-            ResultHash = EconomyLedger.Hash(json),
-            CreatedAtUtc = DateTime.UtcNow,
-        });
-    }
+    /// <summary>경제 커밋 결과: 성공 여부와, 실패했지만 같은 키의 첫 결과가 있으면 그 영수증.</summary>
+    private sealed record EconomyCommit(bool Success, EconomyReceipt? Canonical);
 
-    /// <summary>원장 저장이 유니크 키 충돌로 실패하면 첫 결과를 다시 읽어 그대로 돌려준다.</summary>
-    private async Task SaveLedgerAsync(GameDbContext db, long characterId, string key)
+    /// <summary>
+    /// 테스트 전용 실패 주입구(내부). 경제 커밋 직전에 호출되며, 예외를 던지면 실패 경로(롤백·잔액 복구·
+    /// 응답 실패)를 검사한다. 운영 코드는 설정하지 않는다.
+    /// </summary>
+    internal Func<GameDbContext, Task>? EconomyCommitFault { get; set; }
+
+    /// <summary>
+    /// B1/B2: 잔액(캐릭터 행)과 원장 행(그리고 호출자가 같은 컨텍스트에 넣은 소지품 변경)을
+    /// <b>한 SaveChanges</b> 로 커밋한다. 저장이 실패하면 아무 것도 커밋되지 않으므로 호출자가
+    /// 메모리 상태를 되돌리면 되고, 같은 키의 첫 결과가 이미 있으면 그 결과를 정본으로 돌려준다(B3).
+    /// </summary>
+    private async Task<EconomyCommit> CommitEconomyAsync(GameDbContext db, long characterId, long goldAfter,
+        string requestKey, string kind, string direction, long goldDelta, object result, CancellationToken ct)
     {
-        try
-        {
-            await db.SaveChangesAsync();
-        }
-        catch (DbUpdateException)
+        var character = await db.Characters.FirstOrDefaultAsync(c => c.Id == characterId, ct);
+        if (character is null)
         {
             db.ChangeTracker.Clear();
-            _ = await EconomyLedger.FindAsync(db, characterId, key);
+            Metrics.Error();
+            return new EconomyCommit(false, null);
+        }
+
+        character.Gold = goldAfter;
+        db.EconomyIdempotency.Add(EconomyLedger.CreateRow(characterId, requestKey, kind, direction, goldDelta, result));
+
+        try
+        {
+            if (EconomyCommitFault is not null)
+            {
+                await EconomyCommitFault(db);
+            }
+
+            await db.SaveChangesAsync(ct);
+            return new EconomyCommit(true, null);
+        }
+        catch (DbUpdateException ex)
+        {
+            // 저장 실패(유니크 키 충돌·SQL 오류). 이 컨텍스트의 변경은 트랜잭션 롤백으로 사라졌다.
+            db.ChangeTracker.Clear();
+            _logger?.LogWarning(ex, "economy commit failed character={Character} key={Key}", characterId, requestKey);
+            Metrics.Error();
+            var canonical = await EconomyLedger.FindAsync(db, characterId, requestKey, ct);
+            return new EconomyCommit(false, canonical);
         }
     }
 
@@ -731,15 +777,15 @@ public sealed partial class GameCore
         var recipients = ResolveExpRecipients(killer, monster, exp);
         foreach (var (session, share) in recipients)
         {
-            session.Player!.Exp += share;
-            var levels = ApplyLevelUps(session.Player);
+            // B5: 경험치·골드·레벨을 DB에서 원자적으로 올린다(동시 처치 lost update 방지).
+            var levels = await AwardProgressAsync(session, share,
+                session.Player!.CharacterId == killer.Player!.CharacterId ? gold : 0, ct);
             if (levels > 0)
             {
                 session.PendingEvents.Add($"레벨 업! Lv {session.Player.Level}");
             }
         }
 
-        killer.Player!.Gold += gold;
         killer.PendingEvents.Add($"{monster.Name} 처치 · +{exp} EXP · +{gold} 골드");
 
         if (dropCode is not null)
@@ -758,7 +804,7 @@ public sealed partial class GameCore
         }
 
         await MvpAdvanceQuestsAsync(killer, monster, ct);
-        await SaveCharacterAsync(killer, ct);
+        // 보상은 AwardProgressAsync 가 원자적으로 커밋했다 — 전체 행 저장으로 덮어쓰지 않는다(B5).
         await StoreKillReceiptAsync(killer.Player.CharacterId, rewardKey, new KillRewardReceipt(exp, gold, dropCode), ct);
         return (exp, gold, dropCode);
     }

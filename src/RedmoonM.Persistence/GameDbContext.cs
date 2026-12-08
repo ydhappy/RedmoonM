@@ -195,6 +195,8 @@ public sealed class GameDbContext : DbContext
             e.HasIndex(x => x.CreatedAtUtc);
             e.Property(x => x.RequestKey).HasMaxLength(64).IsRequired();
             e.Property(x => x.Kind).HasMaxLength(16).IsRequired();
+            e.Property(x => x.Direction).HasMaxLength(16).IsRequired().HasDefaultValue(string.Empty);
+            e.Property(x => x.GoldDelta).HasDefaultValue(0L);
             e.Property(x => x.ResultJson).HasMaxLength(512);
             e.Property(x => x.ResultHash).HasMaxLength(64);
         });

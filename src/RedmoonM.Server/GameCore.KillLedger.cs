@@ -25,6 +25,7 @@ public sealed partial class GameCore
     internal async Task StoreKillReceiptAsync(long characterId, string key, KillRewardReceipt value, CancellationToken ct)
     {
         await using var db = new GameDbContext(_dbOptions);
-        await EconomyLedger.StoreAsync(db, characterId, key, EconomyLedger.KindKillReward, value, ct);
+        await EconomyLedger.StoreAsync(db, characterId, key, EconomyLedger.KindKillReward,
+            EconomyLedger.DirectionReward, value.Gold, value, ct);
     }
 }

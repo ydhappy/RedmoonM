@@ -696,6 +696,7 @@ public sealed partial class GameCore
 
         session.Player = player;
         session.Entity = entity;
+        session.LastPersistedGold = character.Gold;
         _byCharacter[player.CharacterId] = session;
 
         character.LastSeenUtc = DateTime.UtcNow;
@@ -973,6 +974,7 @@ public sealed partial class GameCore
 
             ApplySessionToRow(session, character);
             db.SaveChanges();
+            session.LastPersistedGold = character.Gold;
         }
         catch (Exception ex)
         {
@@ -1092,12 +1094,12 @@ public sealed partial class GameCore
     /// <summary>Public wrapper used by the manager console.</summary>
     public Task SaveCharacterPublicAsync(GameSession session, CancellationToken ct = default) => SaveCharacterAsync(session, ct);
 
-    /// <summary>Rewrites the character row from the session state (called after any change).</summary>
-    internal async Task SaveCharacterAsync(GameSession session, CancellationToken ct = default)
+    /// <summary>Rewrites the character row from the session state (called after any change). Returns false on failure.</summary>
+    internal async Task<bool> SaveCharacterAsync(GameSession session, CancellationToken ct = default)
     {
         if (session.Player is null)
         {
-            return;
+            return false;
         }
 
         try
@@ -1106,16 +1108,20 @@ public sealed partial class GameCore
             var character = await db.Characters.FirstOrDefaultAsync(c => c.Id == session.Player.CharacterId, ct);
             if (character is null)
             {
-                return;
+                return false;
             }
 
             ApplySessionToRow(session, character);
             await db.SaveChangesAsync(ct);
+            session.LastPersistedGold = character.Gold;
+            return true;
         }
         catch (Exception ex)
         {
+            // B2: 저장 실패를 조용히 삼키지 않는다 — 호출자가 성공으로 보지 않도록 false 와 오류 계측을 남긴다.
             _logger?.LogWarning(ex, "save character failed character={Character}", session.Player.Name);
             Metrics.Error();
+            return false;
         }
     }
 
@@ -1154,20 +1160,26 @@ public sealed partial class GameCore
             return;
         }
 
-        try
+        foreach (var session in sessions)
         {
-            await using var db = new GameDbContext(_dbOptions);
-            foreach (var session in sessions)
+            var player = session.Player!;
+
+            // B5: 사냥 보상(원자적 증가)과 주기 저장을 캐릭터 단위로 직렬화한다.
+            var gate = EconomyGate(player.CharacterId);
+            await gate.WaitAsync();
+            try
             {
-                var player = session.Player!;
+                await using var db = new GameDbContext(_dbOptions);
                 var character = await db.Characters.FirstOrDefaultAsync(c => c.Id == player.CharacterId);
                 if (character is null)
                 {
                     continue;
                 }
 
-                // Currency and level can be changed from the manager console; the database wins.
-                if (character.Gold != player.Gold)
+                // Currency and level can be changed from the manager console; the database wins —
+                // but only when the row really holds a value this session did not write itself.
+                // (다른 경로가 이미 커밋한 사냥 보상을 다시 덮어쓰지 않게 한다.)
+                if (character.Gold != player.Gold && character.Gold != session.LastPersistedGold)
                 {
                     player.Gold = character.Gold;
                 }
@@ -1178,13 +1190,17 @@ public sealed partial class GameCore
                 }
 
                 ApplySessionToRow(session, character);
+                await db.SaveChangesAsync();
+                session.LastPersistedGold = character.Gold;
             }
-
-            await db.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "periodic persist failed");
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "periodic persist failed character={Character}", player.Name);
+            }
+            finally
+            {
+                gate.Release();
+            }
         }
     }
 

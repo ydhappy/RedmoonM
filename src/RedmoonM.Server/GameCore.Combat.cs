@@ -152,6 +152,93 @@ public sealed partial class GameCore
     private GameSession? FindSessionByEntity(int entityId) =>
         _byAccount.Values.FirstOrDefault(s => s.InWorld && s.Entity?.Id == entityId);
 
+    /// <summary>
+    /// B5: 사냥 보상(경험치·골드·레벨)을 DB에서 원자적으로 적용한다. 읽은 값(Level·Exp·Gold)을 WHERE 에
+    /// 넣은 낙관적 동시성으로 다시 시도하므로, 동시에 두 마리를 처치해도 한쪽 보상이 사라지지 않는다.
+    /// 캐릭터 단위 경제 게이트로 주기 저장과도 직렬화한다. 반환값은 이번에 오른 레벨 수.
+    /// </summary>
+    internal async Task<int> AwardProgressAsync(GameSession session, int exp, long gold, CancellationToken ct)
+    {
+        var player = session.Player;
+        if (player is null || (exp <= 0 && gold == 0))
+        {
+            return 0;
+        }
+
+        var gate = EconomyGate(player.CharacterId);
+        await gate.WaitAsync(ct);
+        try
+        {
+            await using var db = new GameDbContext(_dbOptions);
+            for (var attempt = 0; attempt < 5; attempt++)
+            {
+                var row = await db.Characters.AsNoTracking().FirstOrDefaultAsync(c => c.Id == player.CharacterId, ct);
+                if (row is null)
+                {
+                    return 0;
+                }
+
+                var (level, levelExp, levels) = Progression.AddExp(row.Level, row.Exp, exp);
+                var newGold = row.Gold + gold;
+
+                var affected = await db.Database.ExecuteSqlInterpolatedAsync($@"
+UPDATE ""characters""
+   SET ""Level"" = {level}, ""Exp"" = {levelExp}, ""Gold"" = {newGold}
+ WHERE ""Id"" = {player.CharacterId} AND ""Level"" = {row.Level} AND ""Exp"" = {row.Exp} AND ""Gold"" = {row.Gold}", ct);
+                if (affected == 1)
+                {
+                    return ApplyAwardToSession(session, level, levelExp, newGold, levels);
+                }
+
+                // 다른 경로(다른 처치·상점)가 행을 먼저 바꿨다 → 최신 값으로 다시 계산한다.
+                await Task.Delay(2, ct);
+            }
+
+            // 다섯 번 모두 경합에 졌다: 보상을 잃지 않도록 세션에만 반영하고 다음 저장에 맡긴다.
+            _logger?.LogWarning("award retry exhausted character={Character} exp={Exp} gold={Gold}",
+                player.Name, exp, gold);
+            player.Exp += exp;
+            player.Gold += gold;
+            var gained = Progression.ApplyLevelUps(player);
+            session.LastPersistedGold = player.Gold;
+            return gained;
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>DB에 커밋된 보상 값을 세션 상태에 반영한다.</summary>
+    private static int ApplyAwardToSession(GameSession session, int level, int exp, long gold, int levels)
+    {
+        var player = session.Player!;
+        player.Level = level;
+        player.Exp = exp;
+        player.Gold = gold;
+
+        for (var i = 0; i < levels; i++)
+        {
+            player.MaxHp += Math.Max(1, player.GrowthHp);
+            player.MaxMp += Math.Max(0, player.GrowthMp);
+        }
+
+        if (levels > 0)
+        {
+            player.Hp = player.MaxHp;
+        }
+
+        if (session.Entity is not null)
+        {
+            session.Entity.Hp = player.Hp;
+            session.Entity.MaxHp = player.MaxHp;
+            session.Entity.Level = player.Level;
+        }
+
+        session.LastPersistedGold = gold;
+        return levels;
+    }
+
     /// <summary>Experience, gold, loot, quest progress and party sharing for one monster kill.</summary>
     internal async Task<(int Exp, int Gold, string? DropItemCode)> RewardMonsterKillAsync(GameSession killer, Entity monster, CancellationToken ct)
     {
@@ -182,8 +269,7 @@ public sealed partial class GameCore
         var recipients = ResolveExpRecipients(killer, monster, exp);
         foreach (var (session, share) in recipients)
         {
-            session.Player!.Exp += share;
-            var levels = ApplyLevelUps(session.Player);
+            var levels = await AwardProgressAsync(session, share, session.Player!.CharacterId == killer.Player!.CharacterId ? gold : 0, ct);
             if (levels > 0)
             {
                 session.PendingEvents.Add($"레벨 업! Lv {session.Player.Level}");
@@ -193,7 +279,6 @@ public sealed partial class GameCore
         var goldOwner = killer;
         var lootOwner = ResolveLootRecipient(killer, monster);
 
-        goldOwner.Player!.Gold += gold;
         goldOwner.PendingEvents.Add(
             $"{monster.Name} 처치 · +{exp} EXP · +{gold} 골드" + (recipients.Count > 1 ? $" (파티 {recipients.Count}명 분배)" : string.Empty));
 
@@ -213,15 +298,8 @@ public sealed partial class GameCore
         }
 
         await AdvanceQuestsAsync(killer.Player!.CharacterId, monster.Name, ct);
-        await SaveCharacterAsync(killer, ct);
-
-        foreach (var (session, _) in recipients)
-        {
-            if (session.Player!.CharacterId != killer.Player.CharacterId)
-            {
-                await SaveCharacterAsync(session, ct);
-            }
-        }
+        // 보상(경험치·골드·레벨)은 AwardProgressAsync 가 이미 원자적으로 커밋했다. 여기서 전체 행을
+        // 다시 쓰면 다른 처치가 방금 더한 보상을 덮어쓸 수 있으므로 쓰지 않는다(위치·HP 는 주기 저장).
 
         // Town notice for a boss kill (server-wide announcement, design value).
         if (template?.IsBoss == true)

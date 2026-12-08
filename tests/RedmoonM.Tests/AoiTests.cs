@@ -73,7 +73,7 @@ public class AoiTests
             fixture.Core.Tick(ServerMetrics.NowMs() + i);
         }
 
-        Assert.Single(transport.Frames.Where(f => f.Opcode == Opcode.EntityEnter));
+        Assert.Single(transport.Frames, f => f.Opcode == Opcode.EntityEnter);
 
         // 접근시키면 EntityEnter 1회.
         monster.X = session.Entity.X + 2;
@@ -177,5 +177,183 @@ public class AoiTests
 
         // 보고용 수치를 남긴다.
         Console.WriteLine($"[AOI] entities aoi={aoi.Entities.Count} full={full.Entities.Count} bytes aoi={aoiBytes} full={fullBytes} ratio={(double)aoiBytes / fullBytes:0.00}");
+    }
+
+    private static WorldSnapshot LastSnapshot(FakeTransport transport)
+    {
+        var frame = transport.Last(Opcode.WorldSnapshot);
+        Assert.True(frame.HasValue, "WorldSnapshot 프레임이 없습니다");
+        return WorldSnapshot.Parse(frame!.Value.Body);
+    }
+
+    // ---------------------------------------------------------------- 2026-12-09 정적 검수 보완 4건
+
+    /// <summary>
+    /// A1: 중복 EnterWorld 가 AoiKnown 을 비우면 같은 엔티티를 다시 EntityEnter 로 보내고
+    /// 클라이언트가 경계 엔티티를 재진입시킨다. 재진입은 스냅샷만 보내고 기존 관심 영역을 유지해야 한다.
+    /// </summary>
+    [Fact]
+    public async Task Aoi_DuplicateEnterWorld_KeepsKnownSetAndDoesNotResendEnterDelta()
+    {
+        using var fixture = new GameFixture(templates: Array.Empty<MonsterTemplate>(), configure: o => o.AoiRadius = 12);
+        var transport = new FakeTransport();
+        var session = await Flow.JoinAsync(fixture.Core, transport, "aoi09", "중복진입");
+
+        var entersBefore = transport.Count(Opcode.EntityEnter);
+        var knownBefore = session.AoiKnown.ToHashSet();
+        Assert.NotEmpty(knownBefore);
+
+        var again = await fixture.Core.EnterWorldAsync(session, new EnterWorldRequest(session.Player!.CharacterId, 0));
+
+        Assert.True(again.Success, again.Message);
+        Assert.Equal(entersBefore, transport.Count(Opcode.EntityEnter));
+        Assert.Equal(knownBefore.OrderBy(x => x), session.AoiKnown.OrderBy(x => x));
+        var snapshot = LastSnapshot(transport);
+        Assert.Contains(snapshot.Entities, e => e.EntityId == session.Entity!.Id);
+        Console.WriteLine($"[AOI-A1] enters before={entersBefore} after={transport.Count(Opcode.EntityEnter)} known={session.AoiKnown.Count}");
+    }
+
+    /// <summary>
+    /// A3: 상한(32) 경계에서 엔티티가 들락날락하지 않도록, 유지된 수가 하한(28) 아래로 줄 때만
+    /// 새 엔티티를 받는다. 경계의 몬스터 하나를 멀리 보내고 더 가까운 몬스터를 넣어도 새 엔티티는 들어오지 않는다.
+    /// </summary>
+    [Fact]
+    public async Task Aoi_SnapshotCap_UsesHysteresisAtTheBoundary()
+    {
+        using var fixture = new GameFixture(templates: Array.Empty<MonsterTemplate>(), configure: o =>
+        {
+            o.AoiRadius = 12;
+            o.MaxSnapshotEntities = 32;
+            o.AoiRefillThreshold = 28;
+        });
+        var transport = new FakeTransport();
+        var session = await Flow.JoinAsync(fixture.Core, transport, "aoi10", "경계몬");
+
+        // 반경 12 안(8×5 격자, 최대 거리 11)에 40마리.
+        var monsters = new List<Entity>();
+        for (var i = 0; i < 40; i++)
+        {
+            monsters.Add(SpawnAt(fixture.Core, 1, session.Entity!.X + (i % 8), session.Entity.Y + (i / 8)));
+        }
+
+        fixture.Core.SendSnapshotNow(session);
+        var first = LastSnapshot(transport);
+        Assert.Equal(1 + 32, first.Entities.Count);
+        Assert.Equal(33, session.AoiKnown.Count);
+
+        // 경계에 있던 엔티티 하나를 반경 밖으로 보내고, 그보다 가까운 새 엔티티를 들인다.
+        var leaving = monsters.First(m => session.AoiKnown.Contains(m.Id));
+        leaving.X = session.Entity!.X + 40;
+        leaving.Y = session.Entity.Y;
+        var newcomer = SpawnAt(fixture.Core, 1, session.Entity.X + 1, session.Entity.Y + 1);
+
+        fixture.Core.SendSnapshotNow(session);
+        var second = LastSnapshot(transport);
+
+        // 유지된 수(31)가 하한 28 이상이므로 새 엔티티는 받지 않는다(경계 깜빡임 없음).
+        Assert.DoesNotContain(second.Entities, e => e.EntityId == newcomer.Id);
+        Assert.Equal(1 + 31, second.Entities.Count);
+
+        // 5마리를 더 내보내 유지 수가 28 아래로 내려가면 그때 새 엔티티가 들어온다.
+        var more = monsters.Where(m => m.Id != leaving.Id && session.AoiKnown.Contains(m.Id)).Take(5).ToList();
+        foreach (var monster in more)
+        {
+            monster.X = session.Entity.X + 40;
+            monster.Y = session.Entity.Y;
+        }
+
+        fixture.Core.SendSnapshotNow(session);
+        var third = LastSnapshot(transport);
+        Assert.Contains(third.Entities, e => e.EntityId == newcomer.Id);
+        // 하한 아래로 내려가면 상한(32)까지 다시 채운다(진입 32 · 재충전 28).
+        Assert.Equal(1 + 32, third.Entities.Count);
+        Assert.Equal(third.Entities.Count, session.AoiKnown.Count);
+
+        Console.WriteLine($"[AOI-A3] first={first.Entities.Count} second={second.Entities.Count} third={third.Entities.Count} cap=32 refill=28");
+    }
+
+    /// <summary>
+    /// A4: 이탈 델타(엔티티 id 목록)가 전체 스냅샷 본문보다 커지면 델타를 생략하고 스냅샷만 보낸다.
+    /// 스냅샷은 매번 전체 목록이므로 클라이언트가 보는 상태는 같다.
+    /// </summary>
+    [Fact]
+    public async Task Aoi_LargeLeaveDelta_FallsBackToTheFullSnapshot()
+    {
+        using var fixture = new GameFixture(templates: Array.Empty<MonsterTemplate>(), configure: o => o.AoiRadius = 12);
+        var transport = new FakeTransport();
+        var session = await Flow.JoinAsync(fixture.Core, transport, "aoi11", "폴백");
+
+        var monsters = new List<Entity>();
+        for (var i = 0; i < 32; i++)
+        {
+            monsters.Add(SpawnAt(fixture.Core, 1, session.Entity!.X + (i % 8), session.Entity.Y + (i / 8)));
+        }
+
+        fixture.Core.SendSnapshotNow(session);
+        var skippedBefore = fixture.Core.Metrics.TotalAoiDeltaSkipped;
+        var leavesBefore = transport.Count(Opcode.EntityLeave);
+
+        // 32마리가 한 번에 반경 밖으로 사라진다 → 이탈 델타(2+32×4=130B) > 스냅샷 본문.
+        foreach (var monster in monsters)
+        {
+            monster.X = session.Entity!.X + 40;
+            monster.Y = session.Entity.Y;
+        }
+
+        fixture.Core.SendSnapshotNow(session);
+        var snapshot = LastSnapshot(transport);
+
+        Assert.Single(snapshot.Entities);                       // 자기 자신만
+        Assert.Equal(leavesBefore, transport.Count(Opcode.EntityLeave));
+        Assert.True(fixture.Core.Metrics.TotalAoiDeltaSkipped > skippedBefore,
+            "이탈 델타가 스냅샷보다 큰 경우는 폴백으로 집계되어야 합니다");
+        Assert.Single(session.AoiKnown);
+
+        Console.WriteLine($"[AOI-A4] leaveDelta=130B snapshot={snapshot.Encode().Length}B skipped={fixture.Core.Metrics.TotalAoiDeltaSkipped}");
+    }
+
+    /// <summary>
+    /// A2: 세션 락이 없으면 AoiKnown(HashSet)과 PendingEvents 를 여러 스레드가 동시에 만져
+    /// 예외·불일치가 생긴다. 네 스레드가 같은 세션 스냅샷을 200회씩 만들어도 상태가 깨지지 않아야 한다.
+    /// </summary>
+    [Fact]
+    public async Task Aoi_ConcurrentSnapshots_DoNotCorruptSessionState()
+    {
+        using var fixture = new GameFixture(templates: Array.Empty<MonsterTemplate>(), configure: o => o.AoiRadius = 12);
+        var transport = new FakeTransport();
+        var session = await Flow.JoinAsync(fixture.Core, transport, "aoi12", "동시스냅");
+        for (var i = 0; i < 20; i++)
+        {
+            SpawnAt(fixture.Core, 1, session.Entity!.X + (i % 6), session.Entity.Y + (i / 6));
+        }
+
+        var errors = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var tasks = Enumerable.Range(0, 4).Select(_ => Task.Run(() =>
+        {
+            for (var i = 0; i < 200; i++)
+            {
+                try
+                {
+                    fixture.Core.SendSnapshotNow(session);
+                    var count = session.AoiKnown.Count;
+                    if (count < 1 || count > 1 + fixture.Options.MaxSnapshotEntities)
+                    {
+                        errors.Add($"AoiKnown 크기 이상: {count}");
+                    }
+                }
+                catch (Exception ex)
+                {
+                    errors.Add(ex.GetType().Name + ": " + ex.Message);
+                }
+            }
+        })).ToArray();
+
+        await Task.WhenAll(tasks);
+
+        Assert.Empty(errors);
+        Assert.InRange(session.AoiKnown.Count, 1, 1 + fixture.Options.MaxSnapshotEntities);
+        var snapshot = LastSnapshot(transport);
+        Assert.Equal(snapshot.Entities.Count, session.AoiKnown.Count);
+        Console.WriteLine($"[AOI-A2] 800 snapshots, errors=0, known={session.AoiKnown.Count}");
     }
 }

@@ -558,7 +558,9 @@ public sealed partial class GameCore
             _byAccount[session.AccountId] = session;
             _byCharacter[session.Player.CharacterId] = session;
             session.NeedsReenterWorld = false;
-            session.AoiKnown.Clear();
+            // A1: AoiKnown 을 비우지 않는다. 중복 EnterWorld 가 전체 EntityEnter 를 다시 쏘면
+            // 클라이언트가 같은 엔티티를 새로 만든 것처럼 받고, 경계 엔티티가 재진입한다.
+            // SendSnapshot 이 현재 관심 영역과의 차이만 계산한다.
             SendSnapshot(session, nowMs);
             _logger?.LogInformation("enter world re-entry account={Account} character={Character}",
                 session.AccountName, session.Player.Name);
@@ -707,8 +709,8 @@ public sealed partial class GameCore
         session.NeedsReenterWorld = false;
 
         // First snapshot immediately (no waiting for the next snapshot tick).
-        // AOI 상태는 새 연결 기준으로 다시 계산한다(진입 델타가 전체 목록이 된다).
-        session.AoiKnown.Clear();
+        // AOI 상태는 세션 단위로 유지한다 — 재접속이면 엔티티 id 가 바뀌므로 차이 계산이
+        // 이탈·진입을 그대로 만들어 내고, 새 연결이면 AoiKnown 이 비어 있어 전체가 진입이 된다.
         SendSnapshot(session, nowMs);
 
         _logger?.LogInformation("enter world account={Account} character={Character} channel={Channel} pos={X},{Y}",
@@ -880,8 +882,13 @@ public sealed partial class GameCore
     }
 
     /// <summary>AOI 반경(<see cref="ServerOptions.AoiRadius"/>) 안의 엔티티만 싣는 스냅샷.</summary>
-    public WorldSnapshot BuildSnapshot(GameSession session, long nowMs) =>
-        BuildSnapshot(session, nowMs, CollectAoi(session, _options.AoiRadius));
+    public WorldSnapshot BuildSnapshot(GameSession session, long nowMs)
+    {
+        lock (session.AoiGate)
+        {
+            return BuildSnapshot(session, nowMs, CollectAoi(session, _options.AoiRadius, session.AoiKnown));
+        }
+    }
 
     // ---------------------------------------------------------------- manager hooks
 

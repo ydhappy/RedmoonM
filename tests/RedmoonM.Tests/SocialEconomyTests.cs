@@ -31,7 +31,7 @@ public class PartyTests
 
         var created = fixture.Core.PartyCreate(a);
         Assert.True(created!.Success);
-        Assert.Equal(1, a.Party!.Members.Count);
+        Assert.Single(a.Party!.Members);
 
         var invited = fixture.Core.PartyInvite(a, new PartyInviteRequest(b.Player!.Name));
         Assert.True(invited!.Success, invited.Message);
@@ -49,10 +49,10 @@ public class PartyTests
     }
 
     [Fact]
-    public void Party_InviteWithoutParty_IsRejected()
+    public async Task Party_InviteWithoutParty_IsRejected()
     {
         using var fixture = new GameFixture();
-        var session = Flow.JoinAsync(fixture.Core, new FakeTransport(), "ptysolo", "혼자").GetAwaiter().GetResult();
+        var session = await Flow.JoinAsync(fixture.Core, new FakeTransport(), "ptysolo", "혼자");
 
         var result = fixture.Core.PartyInvite(session, new PartyInviteRequest("아무개"));
         Assert.False(result!.Success);

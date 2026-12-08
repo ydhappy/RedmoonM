@@ -134,6 +134,12 @@ public sealed class GameSession
     /// <summary>AOI: 이 세션이 마지막 스냅샷에서 알고 있던 엔티티 id 집합(진입/이탈 델타 계산용).</summary>
     public HashSet<int> AoiKnown { get; } = new();
 
+    /// <summary>
+    /// AOI 세션 락(SV-05). 스냅샷 생성·관심영역 갱신·전송이 틱 루프와 입장/맵이동에서 동시에
+    /// 일어나도 <see cref="AoiKnown"/>·<see cref="PendingEvents"/> 가 경쟁하지 않게 한다.
+    /// </summary>
+    public object AoiGate { get; } = new();
+
     /// <summary>Set while the session is resumed but the character is not in the world yet.</summary>
     public bool NeedsReenterWorld { get; set; }
 

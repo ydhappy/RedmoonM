@@ -47,9 +47,14 @@ public sealed class ServerMetrics
     /// <summary>AOI 적용 후 스냅샷 인코딩 바이트 합계(계측용).</summary>
     public long TotalAoiBytes;
 
+    /// <summary>델타 페이로드가 전체 스냅샷보다 커서 델타를 생략하고 전체로 폴백한 횟수.</summary>
+    public long TotalAoiDeltaSkipped;
+
     public void AoiEntered(int count) => Interlocked.Add(ref TotalAoiEntered, count);
 
     public void AoiLeft(int count) => Interlocked.Add(ref TotalAoiLeft, count);
+
+    public void AoiDeltaSkipped() => Interlocked.Increment(ref TotalAoiDeltaSkipped);
 
     public void AoiSnapshotBytes(int entities, int bytes)
     {

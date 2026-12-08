@@ -1,0 +1,31 @@
+Test run for /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/bin/Release/net8.0/RedmoonM.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.16]   Discovering: RedmoonM.Tests
+[xUnit.net 00:00:00.24]   Discovered:  RedmoonM.Tests
+[xUnit.net 00:00:00.25]   Starting:    RedmoonM.Tests
+[AOI] entities aoi=4 full=24 bytes aoi=223 full=943 ratio=0.24
+[AOI-A1] enters before=1 after=1 known=1
+[AOI-A4] leaveDelta=130B snapshot=109B skipped=1
+[AOI-A2] 800 snapshots, errors=0, known=21
+[AOI-A3] first=33 second=32 third=33 cap=32 refill=28
+  Passed RedmoonM.Tests.AoiTests.Aoi_SnapshotBytes_Shrink_ComparedToFullWorld [1 s]
+  Passed RedmoonM.Tests.AoiTests.Aoi_DuplicateEnterWorld_KeepsKnownSetAndDoesNotResendEnterDelta [66 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_PartyMemberOutsideRadius_IsIncludedAsShadow [78 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_LargeLeaveDelta_FallsBackToTheFullSnapshot [52 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_SnapshotRespectsConfiguredRadius [57 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_PartyShadow_CanBeDisabled [67 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_EntityEnter_Once_WhenEnteringRadius_And_EntityLeave_Once_WhenLeaving [58 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_ConcurrentSnapshots_DoNotCorruptSessionState [71 ms]
+  Passed RedmoonM.Tests.AoiTests.Aoi_SnapshotCap_UsesHysteresisAtTheBoundary [53 ms]
+[xUnit.net 00:00:02.20]   Finished:    RedmoonM.Tests
+  Passed RedmoonM.Tests.AoiTests.Aoi_EntityThirtyTilesAway_IsExcludedFromSnapshot [50 ms]
+
+Test Run Successful.
+Total tests: 10
+     Passed: 10
+ Total time: 2.8975 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

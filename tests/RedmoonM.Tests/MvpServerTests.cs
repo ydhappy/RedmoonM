@@ -140,7 +140,7 @@ public class MvpServerTests
     }
 
     [Fact]
-    public async Task WorldSpawnsFollowMapPlazaCoordinates()
+    public void WorldSpawnsFollowMapPlazaCoordinates()
     {
         using var fixture = new MvpGameFixture();
         var monsters = fixture.Core.World.Entities.Where(e => e.Kind == EntityKind.Monster).ToList();

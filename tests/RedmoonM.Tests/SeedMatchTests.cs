@@ -274,7 +274,7 @@ public class ClassCreationTests
 
         var blocked = await CreateAsync(fixture.Core, session, "균형미달", 6);
         Assert.Contains("레벨 25", blocked.Notice);
-        Assert.Empty(blocked.Characters.Where(c => c.Class == 6));
+        Assert.DoesNotContain(blocked.Characters, c => c.Class == 6);
 
         await BuildLevelAsync(fixture, first.Characters[0].Id, 25);
         var allowed = await CreateAsync(fixture.Core, session, "균형형", 6);

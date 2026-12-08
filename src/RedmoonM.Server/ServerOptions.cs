@@ -69,7 +69,18 @@ public sealed class ServerOptions
     /// </summary>
     public bool AoiPartyAlways { get; set; } = true;
 
+    /// <summary>
+    /// 스냅샷에 싣는 관심 영역 엔티티의 상한(자기 자신 제외). <c>World:MaxSnapshotEntities</c>.
+    /// 처음 채울 때의 목표 개수다.
+    /// </summary>
     public int MaxSnapshotEntities { get; set; } = 32;
+
+    /// <summary>
+    /// 상한 히스테리시스의 하한 워터마크 — 이미 실린 엔티티가 이 수 아래로 줄어야 새 엔티티를 받는다.
+    /// 0 이면 히스테리시스 없이 <see cref="MaxSnapshotEntities"/> 하드 컷(경계에서 깜빡임).
+    /// 기본 28 = 32 의 87.5%. <c>World:AoiRefillThreshold</c>.
+    /// </summary>
+    public int AoiRefillThreshold { get; set; } = 28;
 
     /// <summary>Party experience is shared with members within this many tiles.</summary>
     public int PartyShareRadius { get; set; } = 12;

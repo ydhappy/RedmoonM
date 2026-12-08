@@ -79,6 +79,17 @@ if (bool.TryParse(builder.Configuration["World:AoiPartyAlways"], out var aoiPart
     options.AoiPartyAlways = aoiPartyAlways;
 }
 
+// 상한 히스테리시스(2026-12-09): 진입 상한(World:MaxSnapshotEntities)·하한 워터마크(World:AoiRefillThreshold).
+if (int.TryParse(builder.Configuration["World:MaxSnapshotEntities"], out var maxSnapshotEntities) && maxSnapshotEntities > 0)
+{
+    options.MaxSnapshotEntities = maxSnapshotEntities;
+}
+
+if (int.TryParse(builder.Configuration["World:AoiRefillThreshold"], out var aoiRefill) && aoiRefill >= 0)
+{
+    options.AoiRefillThreshold = Math.Min(aoiRefill, options.MaxSnapshotEntities);
+}
+
 if (!Path.IsPathRooted(options.DatabasePath))
 {
     options.DatabasePath = Path.Combine(builder.Environment.ContentRootPath, options.DatabasePath);
@@ -241,6 +252,7 @@ app.MapGet("/health", () =>
         aoiSnapshotBytes = core.Metrics.LastAoiBytes,
         aoiEntered = core.Metrics.TotalAoiEntered,
         aoiLeft = core.Metrics.TotalAoiLeft,
+        aoiDeltaSkipped = core.Metrics.TotalAoiDeltaSkipped,
     });
 });
 
@@ -288,6 +300,9 @@ app.MapGet("/metrics", () =>
         # HELP redmoon_aoi_left_total Entities sent in EntityLeave deltas.
         # TYPE redmoon_aoi_left_total counter
         redmoon_aoi_left_total {metrics.TotalAoiLeft}
+        # HELP redmoon_aoi_delta_skipped_total Snapshots where the delta payload was larger than the full snapshot and was dropped.
+        # TYPE redmoon_aoi_delta_skipped_total counter
+        redmoon_aoi_delta_skipped_total {metrics.TotalAoiDeltaSkipped}
         """;
     return Results.Text(text, "text/plain; version=0.0.4; charset=utf-8");
 });

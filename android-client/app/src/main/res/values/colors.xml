@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 색 토큰: 예링 님 설계서(07 안드로이드 앱 화면·UX 설계서 §5.1) 값 그대로. 다크 테마 고정. -->
+<resources>
+    <color name="bg_base">#FF0B0D12</color>
+    <color name="bg_panel">#FF151A24</color>
+    <color name="bg_panel_high">#FF1E2635</color>
+
+    <color name="text_primary">#FFE8ECF6</color>
+    <color name="text_secondary">#FF8B96AD</color>
+    <color name="text_tertiary">#FF6B7488</color>
+
+    <color name="state_hp">#FFE24D4D</color>
+    <color name="state_mp">#FF3F9FE0</color>
+    <color name="state_exp">#FF6DDC8A</color>
+    <color name="state_gold">#FFF0C04A</color>
+
+    <color name="accent">#FFE6474D</color>
+    <color name="accent_text">#FFFF8A75</color>
+    <color name="button_primary">#FFB32B35</color>
+
+    <color name="state_ok">#FF4AD991</color>
+    <color name="state_warn">#FFF0B23A</color>
+    <color name="state_danger">#FFFF5D5D</color>
+    <color name="bar_track">#FF2A1C22</color>
+
+    <!-- 이전 이름 호환(레이아웃에서 쓰는 별칭) -->
+    <color name="rm_background">@color/bg_base</color>
+    <color name="rm_panel">#F2151A24</color>
+    <color name="rm_panel_soft">#E61E2635</color>
+    <color name="rm_accent">@color/accent</color>
+    <color name="rm_accent_dark">@color/button_primary</color>
+    <color name="rm_text">@color/text_primary</color>
+    <color name="rm_text_dim">@color/text_secondary</color>
+    <color name="rm_gold">@color/state_gold</color>
+    <color name="rm_hp">@color/state_hp</color>
+    <color name="rm_mp">@color/state_mp</color>
+    <color name="rm_exp">@color/state_exp</color>
+    <color name="rm_icon_bg">#FF0B0D12</color>
+</resources>

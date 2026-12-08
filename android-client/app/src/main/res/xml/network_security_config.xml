@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  개발용 네트워크 설정.
+  - 기본 서버는 wss:// (TLS) 이지만, 집·사무실에서 띄운 개발 서버에 ws://로 붙을 수 있도록
+    평문(cleartext)을 명시적으로 허용한다. Android 9(API 28)부터는 이 선언 없이는 ws:// 연결이 막힌다.
+  - 운영에서 wss:// 만 쓸 때는 cleartextTrafficPermitted="false" 로 바꾸면 된다.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

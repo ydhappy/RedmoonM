@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.RedmoonM" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/rm_background</item>
+        <item name="android:statusBarColor">@color/rm_background</item>
+        <item name="android:navigationBarColor">@color/rm_background</item>
+        <item name="colorPrimary">@color/rm_accent</item>
+        <item name="colorPrimaryDark">@color/rm_background</item>
+        <item name="colorAccent">@color/rm_accent</item>
+        <item name="android:textColorPrimary">@color/rm_text</item>
+        <item name="android:textColorSecondary">@color/rm_text_dim</item>
+        <item name="android:textColorHint">@color/rm_text_dim</item>
+    </style>
+
+    <style name="RmButton" parent="Widget.AppCompat.Button">
+        <item name="android:backgroundTint">@color/rm_accent_dark</item>
+        <item name="android:textColor">@color/rm_text</item>
+    </style>
+
+    <style name="RmInput" parent="Widget.AppCompat.EditText">
+        <item name="android:textColor">@color/rm_text</item>
+        <item name="android:backgroundTint">@color/rm_text_dim</item>
+    </style>
+</resources>

@@ -1,0 +1,11 @@
+# 안드로이드 빌드 산출물 — 저장소에는 소스만 둔다.
+.gradle/
+local.properties
+**/build/
+*.iml
+.idea/
+captures/
+.cxx/
+*.apk
+*.aab
+*.idsig

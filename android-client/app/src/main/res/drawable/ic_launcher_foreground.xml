@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 직접 그린 도형 아이콘(원작 로고·이미지 사용 없음). 어두운 원 위의 붉은 초승달과 검. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#0B0E14"
+        android:pathData="M0,0h108v108h-108z" />
+    <path
+        android:fillColor="#D84343"
+        android:pathData="M54,54m-30,0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0" />
+    <path
+        android:fillColor="#0B0E14"
+        android:pathData="M67,49m-27,0a27,27 0 1,0 54,0a27,27 0 1,0 -54,0" />
+    <path
+        android:fillColor="#F2D06B"
+        android:pathData="M50,40h4v24h-4z" />
+    <path
+        android:fillColor="#8A5A2B"
+        android:pathData="M45,63h14v4h-14z" />
+    <path
+        android:fillColor="#8A5A2B"
+        android:pathData="M50,67h4v6h-4z" />
+</vector>

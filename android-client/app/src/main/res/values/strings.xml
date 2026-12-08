@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">RedmoonM</string>
+    <string name="start_subtitle">서버에 접속해 캐릭터를 고르고 월드로 들어갑니다.</string>
+    <string name="settings_title">설정</string>
+
+    <string name="hint_account">아이디 (3자 이상)</string>
+    <string name="hint_password">비밀번호 (4자 이상)</string>
+    <string name="hint_new_character">새 캐릭터 이름</string>
+    <string name="hint_chat">채팅 (근거리)</string>
+
+    <string name="action_login">접속</string>
+    <string name="action_create_character">캐릭터 만들기</string>
+    <string name="action_server_settings">서버 설정</string>
+    <string name="action_send">보내기</string>
+    <string name="action_close">닫기</string>
+    <string name="action_update_check">업데이트 확인</string>
+    <string name="action_world_exit">월드 나가기</string>
+    <string name="action_save">저장</string>
+    <string name="action_install">지금 설치</string>
+    <string name="action_later">나중에</string>
+
+    <string name="label_inventory">소지품</string>
+    <string name="label_server">서버</string>
+    <string name="hint_server_url">wss://호스트/ws 또는 ws://호스트:포트/ws</string>
+    <string name="settings_server_info">서버 주소를 바꾸면 앱을 다시 시작할 때부터 적용됩니다. 기본값은 빌드에 들어 있는 주소입니다.</string>
+    <string name="settings_version">앱 버전</string>
+
+    <string name="msg_connecting">접속 중…</string>
+    <string name="msg_connected">연결되었습니다. 로그인해 주세요.</string>
+    <string name="msg_disconnected">연결이 끊어졌습니다.</string>
+    <string name="msg_update_available">새 버전이 있습니다</string>
+    <string name="msg_update_none">최신 버전입니다.</string>
+    <string name="msg_update_failed">업데이트 정보를 확인하지 못했습니다.</string>
+    <string name="msg_update_downloading">내려받는 중…</string>
+    <string name="msg_update_verify_failed">내려받은 파일이 손상되었거나 서명이 달라 설치할 수 없습니다.</string>
+    <string name="msg_install_permission">설치를 위해 이 앱의 \'알 수 없는 앱 설치\' 권한을 허용해 주세요.</string>
+
+    <string-array name="classes">
+        <item>전사</item>
+        <item>도적</item>
+        <item>마법사</item>
+    </string-array>
+</resources>

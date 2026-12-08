@@ -1,0 +1,84 @@
+plugins {
+    id("com.android.application")
+    id("org.jetbrains.kotlin.android")
+}
+
+// CI가 -PdmVersionCode=... -PdmVersionName=... 로 넘긴다. 로컬 기본값은 1 / 1.0.0.
+val dmVersionCode: Int = (findProperty("dmVersionCode") as String?)?.toIntOrNull() ?: 1
+val dmVersionName: String = (findProperty("dmVersionName") as String?) ?: "1.0.0"
+
+android {
+    namespace = "m.redmoonm.client"
+    compileSdk = 34
+
+    defaultConfig {
+        applicationId = "m.redmoonm.client"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = dmVersionCode
+        versionName = dmVersionName
+
+        // 기본 접속 주소. 앱의 설정 화면에서 바꾸면 SharedPreferences 값이 우선한다.
+        buildConfigField(
+            "String",
+            "SERVER_URL",
+            "\"wss://game-production-fce22038.up.railway.app/ws\""
+        )
+        // 앱 업데이트: 릴리스 태그 android-v1 의 update.json
+        buildConfigField(
+            "String",
+            "UPDATE_MANIFEST_URL",
+            "\"https://github.com/ydhappy/RedmoonM/releases/download/android-v1/update.json\""
+        )
+        buildConfigField(
+            "String",
+            "UPDATE_API_URL",
+            "\"https://api.github.com/repos/ydhappy/RedmoonM/releases/tags/android-v1\""
+        )
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildTypes {
+        release {
+            // 난독화는 쓰지 않는다(디버그 편의 + 프로토콜 필드 이름 보존). 필요해지면 켠다.
+            isMinifyEnabled = false
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
+        debug {
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-debug"
+        }
+    }
+
+    packaging {
+        resources.excludes += setOf("META-INF/AL2.0", "META-INF/LGPL2.1", "META-INF/*.kotlin_module")
+    }
+
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+}
+
+dependencies {
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("androidx.appcompat:appcompat:1.7.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.8.1")
+    // WebSocket 전송만 OkHttp에 맡긴다. 프레임 코덱·패킷 해석·게임 상태는 전부 이 저장소의 Kotlin 코드다.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
+
+    testImplementation("junit:junit:4.13.2")
+    // 안드로이드의 org.json 은 단위 테스트에서 스텁이라 실제 구현을 따로 넣는다.
+    testImplementation("org.json:json:20240303")
+}

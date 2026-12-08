@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>RedmoonM.Server</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedmoonM.Protocol\RedmoonM.Protocol.csproj" />
+    <ProjectReference Include="..\RedmoonM.Persistence\RedmoonM.Persistence.csproj" />
+  </ItemGroup>
+</Project>

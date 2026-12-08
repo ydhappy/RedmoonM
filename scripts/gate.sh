@@ -29,8 +29,26 @@ else
   fail "scripts/verify_seed.py 없음"
 fi
 
-# 2) 비밀·키 유출 검사 (커밋 대상에 사설키/토큰/비번이 섞였는지)
-if git rev-parse --git-dir >/dev/null 2>&1; then
+# 2) 비밀·키 유출 검사 (gitleaks 있으면 그걸로, 없으면 grep 폴백)
+if command -v gitleaks >/dev/null 2>&1 || [ -x /workspace/tools/bin/gitleaks ]; then
+  GL=$(command -v gitleaks || echo /workspace/tools/bin/gitleaks)
+  tmp=$(mktemp)
+  "$GL" dir . --no-banner --redact --exit-code 0 --max-target-megabytes 1 \
+    --report-format json --report-path "$tmp" \
+    --log-opts "" >/dev/null 2>&1
+  n=$(python3 -c "import json,os;p='$tmp';print(0 if (not os.path.exists(p) or os.path.getsize(p)==0) else len(json.load(open(p))))" 2>/dev/null || echo "?")
+  if [ "$n" = "0" ]; then
+    ok "비밀 스캔(gitleaks): 0건"
+  else
+    fail "비밀 스캔(gitleaks): ${n}건 의심"
+    python3 - "$tmp" <<'PY'
+import json, sys
+for f in json.load(open(sys.argv[1]))[:10]:
+    print(f"  {f.get('File')}:{f.get('StartLine')} {f.get('RuleID')}")
+PY
+  fi
+  rm -f "$tmp"
+elif git rev-parse --git-dir >/dev/null 2>&1; then
   hits=$(git ls-files -z | grep -zvE '\.md$' | xargs -0 grep -InE 'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|railway-token|AKIA[0-9A-Z]{16}' 2>/dev/null | grep -v '^scripts/gate.sh' | head -20)
   if [ -n "$hits" ]; then
     fail "비밀 의심 파일이 커밋 대상에 있음"
@@ -39,7 +57,7 @@ if git rev-parse --git-dir >/dev/null 2>&1; then
     ok "비밀 스캔: 없음"
   fi
 else
-  say "[skip] git 저장소 아님"
+  say "[skip] git 저장소 아님 / gitleaks 없음"
 fi
 
 # 3) 시드↔서버 매칭 (생성 카탈로그가 seed와 같은 개수인지)

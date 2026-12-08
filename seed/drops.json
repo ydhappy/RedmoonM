@@ -1,6 +1,6 @@
 {
   "_source": "드랍 구조(등급별 확률·골드 수량)는 원작 공개 자료가 없어 우리 서버 설계값으로 만든 표다. 몬스터·아이템 id는 monsters.json·items.json을 참조한다.",
-  "_note": "모든 확률·수량은 '설계값(원작 미공개)'이다. rate 단위는 퍼센트(0~100)이고 처치 1회당 각 행을 독립 판정한다. monsters.json의 drops[]는 빠른 목록이고, 이 파일이 권위 있는 드랍표다.",
+  "_note": "모든 확률·수량은 '설계값(원작 미공개)'이다. rate 단위는 퍼센트(0~100)이고 처치 1회당 각 행을 독립 판정한다. monsters.json의 drops[]는 빠른 목록이고, 이 파일이 권위 있는 드랍표다. [seed v2.1 2026-12-08] 확정 1·5·7항 반영 — (1) 시간 추정을 경험치 기준으로 바꾸고 pacing 을 다시 계산했다. (5) 아이템 기대값은 v2.1 상점가(×12) 기준, 물약 지출은 ×4 가격 기준이며 v2 값도 함께 남겼다. (7) 50레벨 이상 몬스터의 gold 행을 tau 로 교체하고 tau 1/100 환산으로 합쳤다. 원본 드랍 행의 min·max·rate 중 50 미만 구간은 하나도 바꾸지 않았다.",
   "design": {
     "rate_unit": "percent",
     "roll": "몬스터 1마리 처치당 1회, 행별 독립 판정",
@@ -13,6 +13,157 @@
       "전설": 0.4,
       "성장": 0.2,
       "boss_multiplier": 6.0
+    },
+    "expected_value_rule": {
+      "sellRatio": 0.25,
+      "goldPerKill": "Σ((min+max)/2 × rate/100)",
+      "itemValuePerKill": "Σ(상점가 × 0.25 × rate/100) — price 0(거래 불가)은 0으로 계산",
+      "expPerKill": "monsters.json exp(v2.1 재산출) 그대로",
+      "bossContribution": "3600 / respawnSeconds 로 시간당 환산해 합산",
+      "source": "설계값 — 원작 드랍률 비공개(U5)"
+    },
+    "currency_conversion": {
+      "rule": "50레벨 이상 몬스터의 gold 드랍 행을 없애고 tau 행으로 합친다. 환산은 tau 1 = gold 100(계산용).",
+      "appliedTo": [
+        "scout_drone",
+        "scout_robot",
+        "temple_priest",
+        "palace_guardian"
+      ],
+      "detail": [
+        {
+          "monsterId": "scout_drone",
+          "level": 52,
+          "goldRemoved": {
+            "min": 2175,
+            "max": 3480
+          },
+          "tauAfter": {
+            "min": 30,
+            "max": 50
+          },
+          "tauV2": {
+            "min": 10,
+            "max": 15
+          }
+        },
+        {
+          "monsterId": "scout_robot",
+          "level": 56,
+          "goldRemoved": {
+            "min": 2520,
+            "max": 4030
+          },
+          "tauAfter": {
+            "min": 40,
+            "max": 65
+          },
+          "tauV2": {
+            "min": 15,
+            "max": 25
+          }
+        },
+        {
+          "monsterId": "temple_priest",
+          "level": 57,
+          "goldRemoved": {
+            "min": 2610,
+            "max": 4175
+          },
+          "tauAfter": {
+            "min": 40,
+            "max": 65
+          },
+          "tauV2": {
+            "min": 15,
+            "max": 25
+          }
+        },
+        {
+          "monsterId": "palace_guardian",
+          "level": 60,
+          "goldRemoved": {
+            "min": 2890,
+            "max": 4625
+          },
+          "tauAfter": {
+            "min": 50,
+            "max": 75
+          },
+          "tauV2": {
+            "min": 20,
+            "max": 30
+          }
+        }
+      ],
+      "source": "확정 7항 — 김유담(@kimyudam6) 님 측 확정(08 §7-7)"
+    },
+    "economy_assumptions": {
+      "killsPerHour": {
+        "train": 600,
+        "residential": 480,
+        "downtown": 400,
+        "junkyard": 330,
+        "desert": 270,
+        "snowfield": 240,
+        "orbital": 200,
+        "freetown": 180,
+        "skykeep": 0
+      },
+      "killsPerHourRule": "동시 생존 수(maxAlive)와 리스폰·이동 시간으로 만든 가정값(설계). 파티 분배·자동사냥 미포함.",
+      "potions": {
+        "early": {
+          "itemId": "cons_potion_early",
+          "name": "잿물약",
+          "price": 45,
+          "priceV2": 15,
+          "heal": 300,
+          "healV2": 300,
+          "currency": "gold",
+          "levelRange": [
+            1,
+            24
+          ]
+        },
+        "mid": {
+          "itemId": "cons_potion_mid",
+          "name": "무쇠물약",
+          "price": 240,
+          "priceV2": 80,
+          "heal": 1200,
+          "healV2": 1200,
+          "currency": "gold",
+          "levelRange": [
+            25,
+            49
+          ]
+        },
+        "late": {
+          "itemId": "cons_potion_late",
+          "name": "별물약",
+          "price": 75,
+          "priceV2": 25,
+          "heal": 6500,
+          "healV2": 5000,
+          "currency": "tau",
+          "levelRange": [
+            50,
+            60
+          ]
+        }
+      },
+      "potionPriceRule": "v2.1 물약 가격 ×4 (확정 5항). 처치 1마리당 받는 피해 = 몬스터 공격력 × 2.5, 물약 회복량으로 나눠 소모 개수를 구한다(설계)",
+      "repairRule": "수리 1회 = 방어구 defense 합 × 0.1, 시간당 1회(설계)",
+      "targetIncomeCoverage": 3.0,
+      "nominalValue": {
+        "일반": 100,
+        "고급": 3000,
+        "희귀": 150000,
+        "전설": 900000,
+        "성장": 0
+      },
+      "nominalValueRule": "price 0 아이템(거래 불가)의 명목 가치. 현금화되지 않으므로 순수입에서 제외하고 rareDropNominal 로만 표기한다(설계 추정).",
+      "source": "설계값"
     }
   },
   "tables": [
@@ -27,7 +178,22 @@
           "rate": 100,
           "note": "골드 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "깡패",
+      "monsterLevel": 2,
+      "isBoss": false,
+      "appearsIn": [
+        "train",
+        "residential"
+      ],
+      "expectedPerKill": {
+        "gold": 20.0,
+        "tau": 0,
+        "itemValue": 0,
+        "rareDropNominal": 0,
+        "exp": 35,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      }
     },
     {
       "monsterId": "hooligan",
@@ -47,8 +213,37 @@
           "max": 1,
           "rate": 6.0,
           "note": "일반 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_ring_00",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 6.0,
+          "note": "일반 등급 드랍(설계값) — v2.1 신규 반지 무기 경로"
         }
-      ]
+      ],
+      "monsterName": "불량배",
+      "monsterLevel": 4,
+      "isBoss": false,
+      "appearsIn": [
+        "residential"
+      ],
+      "expectedPerKill": {
+        "gold": 32.5,
+        "tau": 0,
+        "itemValue": 2.3,
+        "rareDropNominal": 0,
+        "exp": 225,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_gloves_01",
+        "name": "잿돌 장갑",
+        "rate": 6.0,
+        "price": 95,
+        "killCountFor50Percent": 12
+      }
     },
     {
       "monsterId": "spy",
@@ -69,7 +264,29 @@
           "rate": 6.0,
           "note": "일반 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "첩자",
+      "monsterLevel": 8,
+      "isBoss": false,
+      "appearsIn": [
+        "residential",
+        "downtown"
+      ],
+      "expectedPerKill": {
+        "gold": 77.5,
+        "tau": 0,
+        "itemValue": 7.2,
+        "rareDropNominal": 0,
+        "exp": 1040,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_shield_01",
+        "name": "잿돌 방패",
+        "rate": 6.0,
+        "price": 480,
+        "killCountFor50Percent": 12
+      }
     },
     {
       "monsterId": "robber",
@@ -90,7 +307,28 @@
           "rate": 6.0,
           "note": "일반 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "도둑",
+      "monsterLevel": 16,
+      "isBoss": false,
+      "appearsIn": [
+        "downtown"
+      ],
+      "expectedPerKill": {
+        "gold": 280.0,
+        "tau": 0,
+        "itemValue": 39.6,
+        "rareDropNominal": 0,
+        "exp": 5865,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ac_neck_01",
+        "name": "잿돌 목걸이",
+        "rate": 6.0,
+        "price": 2640,
+        "killCountFor50Percent": 12
+      }
     },
     {
       "monsterId": "bully",
@@ -111,7 +349,28 @@
           "rate": 6.0,
           "note": "일반 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "건달",
+      "monsterLevel": 22,
+      "isBoss": false,
+      "appearsIn": [
+        "downtown"
+      ],
+      "expectedPerKill": {
+        "gold": 512.5,
+        "tau": 0,
+        "itemValue": 10.8,
+        "rareDropNominal": 0,
+        "exp": 12790,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_belt_01",
+        "name": "잿돌 허리띠",
+        "rate": 6.0,
+        "price": 720,
+        "killCountFor50Percent": 12
+      }
     },
     {
       "monsterId": "cyborg",
@@ -132,7 +391,28 @@
           "rate": 3.0,
           "note": "고급 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "사이보그",
+      "monsterLevel": 27,
+      "isBoss": false,
+      "appearsIn": [
+        "junkyard"
+      ],
+      "expectedPerKill": {
+        "gold": 772.5,
+        "tau": 0,
+        "itemValue": 378.0,
+        "rareDropNominal": 0,
+        "exp": 21035,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_chest_02",
+        "name": "무쇠 상의",
+        "rate": 3.0,
+        "price": 50400,
+        "killCountFor50Percent": 23
+      }
     },
     {
       "monsterId": "jester",
@@ -161,7 +441,28 @@
           "rate": 3.0,
           "note": "고급 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "광대",
+      "monsterLevel": 31,
+      "isBoss": false,
+      "appearsIn": [
+        "junkyard"
+      ],
+      "expectedPerKill": {
+        "gold": 1015.0,
+        "tau": 0,
+        "itemValue": 522.0,
+        "rareDropNominal": 0,
+        "exp": 29080,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "wp_wand_02",
+        "name": "무쇠 법봉",
+        "rate": 3.0,
+        "price": 38400,
+        "killCountFor50Percent": 23
+      }
     },
     {
       "monsterId": "dragon_infantry",
@@ -190,7 +491,28 @@
           "rate": 3.0,
           "note": "고급 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "용족 보병",
+      "monsterLevel": 34,
+      "isBoss": false,
+      "appearsIn": [
+        "junkyard"
+      ],
+      "expectedPerKill": {
+        "gold": 1215.0,
+        "tau": 0,
+        "itemValue": 630.0,
+        "rareDropNominal": 0,
+        "exp": 40030,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_shield_02",
+        "name": "무쇠 방패",
+        "rate": 3.0,
+        "price": 60000,
+        "killCountFor50Percent": 23
+      }
     },
     {
       "monsterId": "mutant",
@@ -219,7 +541,28 @@
           "rate": 1.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "돌연변이",
+      "monsterLevel": 38,
+      "isBoss": false,
+      "appearsIn": [
+        "desert"
+      ],
+      "expectedPerKill": {
+        "gold": 1515.0,
+        "tau": 0,
+        "itemValue": 0.0,
+        "rareDropNominal": 3600.0,
+        "exp": 52630,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "wp_sword_03",
+        "name": "물빛 장검",
+        "rate": 1.2,
+        "price": 0,
+        "killCountFor50Percent": 58
+      }
     },
     {
       "monsterId": "spy_king",
@@ -280,7 +623,28 @@
           "rate": 7.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "첩자장",
+      "monsterLevel": 41,
+      "isBoss": true,
+      "appearsIn": [
+        "desert"
+      ],
+      "expectedPerKill": {
+        "gold": 1762.5,
+        "tau": 0,
+        "itemValue": 0.0,
+        "rareDropNominal": 64800.0,
+        "exp": 361645,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "wp_sword_03",
+        "name": "물빛 장검",
+        "rate": 7.2,
+        "price": 0,
+        "killCountFor50Percent": 10
+      }
     },
     {
       "monsterId": "yeti",
@@ -317,7 +681,28 @@
           "rate": 1.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "설인",
+      "monsterLevel": 45,
+      "isBoss": false,
+      "appearsIn": [
+        "snowfield"
+      ],
+      "expectedPerKill": {
+        "gold": 2120.0,
+        "tau": 0,
+        "itemValue": 0.0,
+        "rareDropNominal": 5400.0,
+        "exp": 88565,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_chest_03",
+        "name": "물빛 상의",
+        "rate": 1.2,
+        "price": 0,
+        "killCountFor50Percent": 58
+      }
     },
     {
       "monsterId": "destroyer",
@@ -354,26 +739,39 @@
           "rate": 1.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "파괴자",
+      "monsterLevel": 48,
+      "isBoss": false,
+      "appearsIn": [
+        "snowfield"
+      ],
+      "expectedPerKill": {
+        "gold": 2412.5,
+        "tau": 0,
+        "itemValue": 0.0,
+        "rareDropNominal": 5400.0,
+        "exp": 103060,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_chest_03",
+        "name": "물빛 상의",
+        "rate": 1.2,
+        "price": 0,
+        "killCountFor50Percent": 58
+      }
     },
     {
       "monsterId": "scout_drone",
       "drops": [
         {
           "itemId": null,
-          "currency": "gold",
-          "min": 2175,
-          "max": 3480,
-          "rate": 100,
-          "note": "골드 드랍(설계값)"
-        },
-        {
-          "itemId": null,
           "currency": "tau",
-          "min": 10,
-          "max": 15,
+          "min": 30,
+          "max": 50,
           "rate": 100,
-          "note": "타우 드랍(설계값)"
+          "note": "타우 드랍(설계값) — v2.1: gold 2175~3480 를 tau 1/100 로 환산해 흡수(v2 tau 10~15)"
         },
         {
           "itemId": "ar_boots_03",
@@ -383,26 +781,39 @@
           "rate": 1.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "정찰기",
+      "monsterLevel": 52,
+      "isBoss": false,
+      "appearsIn": [
+        "orbital"
+      ],
+      "expectedPerKill": {
+        "gold": 0,
+        "tau": 40.0,
+        "itemValue": 0.0,
+        "rareDropNominal": 1800.0,
+        "exp": 141695,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_boots_03",
+        "name": "물빛 신발",
+        "rate": 1.2,
+        "price": 0,
+        "killCountFor50Percent": 58
+      }
     },
     {
       "monsterId": "scout_robot",
       "drops": [
         {
           "itemId": null,
-          "currency": "gold",
-          "min": 2520,
-          "max": 4030,
-          "rate": 100,
-          "note": "골드 드랍(설계값)"
-        },
-        {
-          "itemId": null,
           "currency": "tau",
-          "min": 15,
-          "max": 25,
+          "min": 40,
+          "max": 65,
           "rate": 100,
-          "note": "타우 드랍(설계값)"
+          "note": "타우 드랍(설계값) — v2.1: gold 2520~4030 를 tau 1/100 로 환산해 흡수(v2 tau 15~25)"
         },
         {
           "itemId": "ar_boots_03",
@@ -420,26 +831,40 @@
           "rate": 1.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "정찰로봇",
+      "monsterLevel": 56,
+      "isBoss": false,
+      "appearsIn": [
+        "orbital",
+        "freetown"
+      ],
+      "expectedPerKill": {
+        "gold": 0,
+        "tau": 52.5,
+        "itemValue": 0.0,
+        "rareDropNominal": 3600.0,
+        "exp": 175490,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ar_boots_03",
+        "name": "물빛 신발",
+        "rate": 1.2,
+        "price": 0,
+        "killCountFor50Percent": 58
+      }
     },
     {
       "monsterId": "temple_priest",
       "drops": [
         {
           "itemId": null,
-          "currency": "gold",
-          "min": 2610,
-          "max": 4175,
-          "rate": 100,
-          "note": "골드 드랍(설계값)"
-        },
-        {
-          "itemId": null,
           "currency": "tau",
-          "min": 15,
-          "max": 25,
+          "min": 40,
+          "max": 65,
           "rate": 100,
-          "note": "타우 드랍(설계값)"
+          "note": "타우 드랍(설계값) — v2.1: gold 2610~4175 를 tau 1/100 로 환산해 흡수(v2 tau 15~25)"
         },
         {
           "itemId": "ac_ankle_03",
@@ -457,26 +882,39 @@
           "rate": 1.2,
           "note": "희귀 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "성전 사제",
+      "monsterLevel": 57,
+      "isBoss": false,
+      "appearsIn": [
+        "freetown"
+      ],
+      "expectedPerKill": {
+        "gold": 0,
+        "tau": 52.5,
+        "itemValue": 0.0,
+        "rareDropNominal": 3600.0,
+        "exp": 188930,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "ac_ankle_03",
+        "name": "물빛 발찌",
+        "rate": 1.2,
+        "price": 0,
+        "killCountFor50Percent": 58
+      }
     },
     {
       "monsterId": "palace_guardian",
       "drops": [
         {
           "itemId": null,
-          "currency": "gold",
-          "min": 2890,
-          "max": 4625,
-          "rate": 100,
-          "note": "골드 드랍(설계값)"
-        },
-        {
-          "itemId": null,
           "currency": "tau",
-          "min": 20,
-          "max": 30,
+          "min": 50,
+          "max": 75,
           "rate": 100,
-          "note": "타우 드랍(설계값)"
+          "note": "타우 드랍(설계값) — v2.1: gold 2890~4625 를 tau 1/100 로 환산해 흡수(v2 tau 20~30)"
         },
         {
           "itemId": "wp_sword_04",
@@ -550,7 +988,882 @@
           "rate": 2.4,
           "note": "전설 등급 드랍(설계값)"
         }
-      ]
+      ],
+      "monsterName": "궁정 수호자",
+      "monsterLevel": 60,
+      "isBoss": true,
+      "appearsIn": [
+        "skykeep"
+      ],
+      "expectedPerKill": {
+        "gold": 0,
+        "tau": 62.5,
+        "itemValue": 0.0,
+        "rareDropNominal": 194400.0,
+        "exp": 1642900,
+        "formula": "gold/τ = Σ((min+max)/2 × rate/100), itemValue = Σ(상점가 × 0.25 × rate/100), rareDropNominal = Σ(명목가 × rate/100) — 거래 불가라 수입에는 미포함"
+      },
+      "bestDrop": {
+        "itemId": "wp_sword_04",
+        "name": "별무리 대검",
+        "rate": 2.4,
+        "price": 0,
+        "killCountFor50Percent": 29
+      }
     }
-  ]
+  ],
+  "hourlyEconomySummary": {
+    "levelCap": 60,
+    "model": {
+      "pacing": "경험치 기준 — Σ exp_to_next(L) ÷ expPerHour(사냥터). 보스 10% 캡을 그대로 반영한다.",
+      "pacingV2": "v2 는 처치 수 기준(Σ kills_per_level ÷ killsPerHour)이라 보스 전용 사냥터를 과대평가했다(08 §3.4).",
+      "income": "골드·타우·아이템 기대값은 마리당 기대값 × 시간당 처치 수 + 보스 기여."
+    },
+    "currencyScopes": {
+      "gold": "1~49 지역",
+      "tau": "50~60 지역",
+      "conversionForCalc": "tau 1 = gold 100 (계산용 환산 — 실제 환전 불가)"
+    },
+    "byMap": [
+      {
+        "mapId": "train",
+        "name": "새벽 마당",
+        "levelBand": [
+          1,
+          2
+        ],
+        "region": "earth",
+        "primaryCurrency": "gold",
+        "monsterMix": [
+          {
+            "monsterId": "thug",
+            "name": "깡패",
+            "spawnLevel": 2,
+            "sharePercent": 100.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 600.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 14.0,
+        "goldPerKill": 20.0,
+        "tauPerKill": 0.0,
+        "itemValuePerKill": 0.0,
+        "expPerKill": 35.0,
+        "goldPerHour": 12000,
+        "tauPerHour": 0.0,
+        "itemValuePerHour": 0.0,
+        "rareDropNominalPerHour": 0.0,
+        "goldEquivalentPerHour": 12000,
+        "goldEquivalentV2PerHour": 12000,
+        "expPerHour": 21000,
+        "levelsPerHour": 35.0,
+        "minutesPerLevel": 1.7,
+        "potion": {
+          "itemId": "cons_potion_early",
+          "name": "잿물약",
+          "price": 45,
+          "priceV2": 15,
+          "currency": "gold",
+          "heal": 300,
+          "potionsPerKill": 0.117
+        },
+        "potionCostPerHour": 3150.0,
+        "potionCostV2PerHour": 1050.0,
+        "potionSharePercent": 26.2,
+        "potionShareV2Percent": 8.8,
+        "repairCostPerHour": 0,
+        "sinkGoldEquivalentPerHour": 3150,
+        "netGoldEquivalentPerHour": 8850,
+        "netPrimaryCurrencyPerHour": 8850,
+        "incomeCoverage": 3.81,
+        "verification": {
+          "status": "PASS",
+          "notes": []
+        },
+        "pacing": {
+          "levels": 2,
+          "expRequired": 705,
+          "kills": 20,
+          "hours": 0.03,
+          "minutesPerLevel": 1.0
+        }
+      },
+      {
+        "mapId": "residential",
+        "name": "담장 골목",
+        "levelBand": [
+          3,
+          14
+        ],
+        "region": "earth",
+        "primaryCurrency": "gold",
+        "monsterMix": [
+          {
+            "monsterId": "thug",
+            "name": "깡패",
+            "spawnLevel": 5,
+            "sharePercent": 30.0
+          },
+          {
+            "monsterId": "hooligan",
+            "name": "불량배",
+            "spawnLevel": 4,
+            "sharePercent": 45.0
+          },
+          {
+            "monsterId": "spy",
+            "name": "첩자",
+            "spawnLevel": 8,
+            "sharePercent": 25.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 480.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 27.2,
+        "goldPerKill": 40.0,
+        "tauPerKill": 0.0,
+        "itemValuePerKill": 2.8,
+        "expPerKill": 371.8,
+        "goldPerHour": 19200,
+        "tauPerHour": 0.0,
+        "itemValuePerHour": 1360.8,
+        "rareDropNominalPerHour": 0.0,
+        "goldEquivalentPerHour": 20561,
+        "goldEquivalentV2PerHour": 19313,
+        "expPerHour": 178440,
+        "levelsPerHour": 1.609,
+        "minutesPerLevel": 37.3,
+        "potion": {
+          "itemId": "cons_potion_early",
+          "name": "잿물약",
+          "price": 45,
+          "priceV2": 15,
+          "currency": "gold",
+          "heal": 300,
+          "potionsPerKill": 0.227
+        },
+        "potionCostPerHour": 4905.0,
+        "potionCostV2PerHour": 1635.0,
+        "potionSharePercent": 23.9,
+        "potionShareV2Percent": 8.5,
+        "repairCostPerHour": 5,
+        "sinkGoldEquivalentPerHour": 4910,
+        "netGoldEquivalentPerHour": 15651,
+        "netPrimaryCurrencyPerHour": 15651,
+        "incomeCoverage": 4.19,
+        "verification": {
+          "status": "PASS",
+          "notes": []
+        },
+        "pacing": {
+          "levels": 12,
+          "expRequired": 462480,
+          "kills": 1244,
+          "hours": 2.59,
+          "minutesPerLevel": 13.0
+        }
+      },
+      {
+        "mapId": "downtown",
+        "name": "등불 거리",
+        "levelBand": [
+          15,
+          24
+        ],
+        "region": "earth",
+        "primaryCurrency": "gold",
+        "monsterMix": [
+          {
+            "monsterId": "robber",
+            "name": "도둑",
+            "spawnLevel": 16,
+            "sharePercent": 45.0
+          },
+          {
+            "monsterId": "bully",
+            "name": "건달",
+            "spawnLevel": 22,
+            "sharePercent": 40.0
+          },
+          {
+            "monsterId": "spy",
+            "name": "첩자",
+            "spawnLevel": 18,
+            "sharePercent": 15.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 400.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 119.2,
+        "goldPerKill": 342.6,
+        "tauPerKill": 0.0,
+        "itemValuePerKill": 23.2,
+        "expPerKill": 7911.2,
+        "goldPerHour": 137050,
+        "tauPerHour": 0.0,
+        "itemValuePerHour": 9288.0,
+        "rareDropNominalPerHour": 0.0,
+        "goldEquivalentPerHour": 146338,
+        "goldEquivalentV2PerHour": 137824,
+        "expPerHour": 3164500,
+        "levelsPerHour": 5.517,
+        "minutesPerLevel": 10.9,
+        "potion": {
+          "itemId": "cons_potion_early",
+          "name": "잿물약",
+          "price": 45,
+          "priceV2": 15,
+          "currency": "gold",
+          "heal": 300,
+          "potionsPerKill": 0.993
+        },
+        "potionCostPerHour": 17872.5,
+        "potionCostV2PerHour": 5957.5,
+        "potionSharePercent": 12.2,
+        "potionShareV2Percent": 4.3,
+        "repairCostPerHour": 45,
+        "sinkGoldEquivalentPerHour": 17918,
+        "netGoldEquivalentPerHour": 128420,
+        "netPrimaryCurrencyPerHour": 128420,
+        "incomeCoverage": 8.17,
+        "verification": {
+          "status": "PASS",
+          "notes": []
+        },
+        "pacing": {
+          "levels": 10,
+          "expRequired": 3215315,
+          "kills": 406,
+          "hours": 1.02,
+          "minutesPerLevel": 6.1
+        }
+      },
+      {
+        "mapId": "junkyard",
+        "name": "고철 벌판",
+        "levelBand": [
+          25,
+          34
+        ],
+        "region": "earth",
+        "primaryCurrency": "gold",
+        "monsterMix": [
+          {
+            "monsterId": "cyborg",
+            "name": "사이보그",
+            "spawnLevel": 27,
+            "sharePercent": 40.0
+          },
+          {
+            "monsterId": "jester",
+            "name": "광대",
+            "spawnLevel": 31,
+            "sharePercent": 35.0
+          },
+          {
+            "monsterId": "dragon_infantry",
+            "name": "용족 보병",
+            "spawnLevel": 34,
+            "sharePercent": 25.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 330.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 232.4,
+        "goldPerKill": 968.0,
+        "tauPerKill": 0.0,
+        "itemValuePerKill": 491.4,
+        "expPerKill": 28599.5,
+        "goldPerHour": 319440,
+        "tauPerHour": 0.0,
+        "itemValuePerHour": 162162.0,
+        "rareDropNominalPerHour": 0.0,
+        "goldEquivalentPerHour": 481602,
+        "goldEquivalentV2PerHour": 332954,
+        "expPerHour": 9437835,
+        "levelsPerHour": 5.125,
+        "minutesPerLevel": 11.7,
+        "potion": {
+          "itemId": "cons_potion_mid",
+          "name": "무쇠물약",
+          "price": 240,
+          "priceV2": 80,
+          "currency": "gold",
+          "heal": 1200,
+          "potionsPerKill": 0.484
+        },
+        "potionCostPerHour": 38354.2,
+        "potionCostV2PerHour": 12784.8,
+        "potionSharePercent": 8.0,
+        "potionShareV2Percent": 3.8,
+        "repairCostPerHour": 45,
+        "sinkGoldEquivalentPerHour": 38399,
+        "netGoldEquivalentPerHour": 443203,
+        "netPrimaryCurrencyPerHour": 443203,
+        "incomeCoverage": 12.54,
+        "verification": {
+          "status": "PASS",
+          "notes": []
+        },
+        "pacing": {
+          "levels": 10,
+          "expRequired": 11782105,
+          "kills": 412,
+          "hours": 1.25,
+          "minutesPerLevel": 7.5
+        }
+      },
+      {
+        "mapId": "desert",
+        "name": "모래 관문",
+        "levelBand": [
+          35,
+          41
+        ],
+        "region": "earth",
+        "primaryCurrency": "gold",
+        "monsterMix": [
+          {
+            "monsterId": "mutant",
+            "name": "돌연변이",
+            "spawnLevel": 38,
+            "sharePercent": 100.0
+          }
+        ],
+        "bossSpawns": [
+          {
+            "monsterId": "spy_king",
+            "name": "첩자장",
+            "spawnLevel": 41,
+            "respawnSeconds": 900,
+            "killsPerHour": 4.0
+          }
+        ],
+        "killsPerHour": 270.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 308.0,
+        "goldPerKill": 1515.0,
+        "tauPerKill": 0.0,
+        "itemValuePerKill": 0.0,
+        "expPerKill": 52630.0,
+        "goldPerHour": 416100,
+        "tauPerHour": 0.0,
+        "itemValuePerHour": 0.0,
+        "rareDropNominalPerHour": 1231200.0,
+        "goldEquivalentPerHour": 416100,
+        "goldEquivalentV2PerHour": 416100,
+        "expPerHour": 15656680,
+        "levelsPerHour": 4.329,
+        "minutesPerLevel": 13.9,
+        "potion": {
+          "itemId": "cons_potion_mid",
+          "name": "무쇠물약",
+          "price": 240,
+          "priceV2": 80,
+          "currency": "gold",
+          "heal": 1200,
+          "potionsPerKill": 0.642
+        },
+        "potionCostPerHour": 41580.0,
+        "potionCostV2PerHour": 13860.0,
+        "potionSharePercent": 10.0,
+        "potionShareV2Percent": 3.3,
+        "repairCostPerHour": 45,
+        "sinkGoldEquivalentPerHour": 41625,
+        "netGoldEquivalentPerHour": 374475,
+        "netPrimaryCurrencyPerHour": 374475,
+        "incomeCoverage": 10.0,
+        "verification": {
+          "status": "PASS",
+          "notes": []
+        },
+        "pacing": {
+          "levels": 7,
+          "expRequired": 19441515,
+          "kills": 335,
+          "hours": 1.24,
+          "minutesPerLevel": 10.6
+        }
+      },
+      {
+        "mapId": "snowfield",
+        "name": "서리 고원",
+        "levelBand": [
+          42,
+          49
+        ],
+        "region": "earth",
+        "primaryCurrency": "gold",
+        "monsterMix": [
+          {
+            "monsterId": "yeti",
+            "name": "설인",
+            "spawnLevel": 45,
+            "sharePercent": 55.0
+          },
+          {
+            "monsterId": "destroyer",
+            "name": "파괴자",
+            "spawnLevel": 48,
+            "sharePercent": 45.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 240.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 393.0,
+        "goldPerKill": 2251.6,
+        "tauPerKill": 0.0,
+        "itemValuePerKill": 0.0,
+        "expPerKill": 95087.8,
+        "goldPerHour": 540390,
+        "tauPerHour": 0.0,
+        "itemValuePerHour": 0.0,
+        "rareDropNominalPerHour": 1296000.0,
+        "goldEquivalentPerHour": 540390,
+        "goldEquivalentV2PerHour": 540390,
+        "expPerHour": 22821060,
+        "levelsPerHour": 3.19,
+        "minutesPerLevel": 18.8,
+        "potion": {
+          "itemId": "cons_potion_mid",
+          "name": "무쇠물약",
+          "price": 240,
+          "priceV2": 80,
+          "currency": "gold",
+          "heal": 1200,
+          "potionsPerKill": 0.819
+        },
+        "potionCostPerHour": 47154.0,
+        "potionCostV2PerHour": 15718.0,
+        "potionSharePercent": 8.7,
+        "potionShareV2Percent": 2.9,
+        "repairCostPerHour": 170,
+        "sinkGoldEquivalentPerHour": 47324,
+        "netGoldEquivalentPerHour": 493066,
+        "netPrimaryCurrencyPerHour": 493066,
+        "incomeCoverage": 11.42,
+        "verification": {
+          "status": "PASS",
+          "notes": []
+        },
+        "pacing": {
+          "levels": 8,
+          "expRequired": 43545155,
+          "kills": 458,
+          "hours": 1.91,
+          "minutesPerLevel": 14.3
+        }
+      },
+      {
+        "mapId": "orbital",
+        "name": "궤도 부두",
+        "levelBand": [
+          50,
+          53
+        ],
+        "region": "orbit",
+        "primaryCurrency": "tau",
+        "monsterMix": [
+          {
+            "monsterId": "scout_drone",
+            "name": "정찰기",
+            "spawnLevel": 52,
+            "sharePercent": 55.0
+          },
+          {
+            "monsterId": "scout_robot",
+            "name": "정찰로봇",
+            "spawnLevel": 53,
+            "sharePercent": 45.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 200.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 472.4,
+        "goldPerKill": 0.0,
+        "tauPerKill": 45.62,
+        "itemValuePerKill": 0.0,
+        "expPerKill": 156902.8,
+        "goldPerHour": 0,
+        "tauPerHour": 9125.0,
+        "itemValuePerHour": 0.0,
+        "rareDropNominalPerHour": 522000.0,
+        "goldEquivalentPerHour": 912500,
+        "goldEquivalentV2PerHour": 912500,
+        "expPerHour": 31380550,
+        "levelsPerHour": 3.203,
+        "minutesPerLevel": 18.7,
+        "potion": {
+          "itemId": "cons_potion_late",
+          "name": "별물약",
+          "price": 75,
+          "priceV2": 25,
+          "currency": "tau",
+          "heal": 6500,
+          "potionsPerKill": 0.182
+        },
+        "potionCostPerHour": 2725.1,
+        "potionCostV2PerHour": 908.4,
+        "potionSharePercent": 29.9,
+        "potionShareV2Percent": 10.0,
+        "repairCostPerHour": 1,
+        "sinkGoldEquivalentPerHour": 272610,
+        "netGoldEquivalentPerHour": 639890,
+        "netPrimaryCurrencyPerHour": 6398.9,
+        "incomeCoverage": 3.35,
+        "verification": {
+          "status": "PASS",
+          "notes": [
+            "tau 지역 — gold 드랍 없음(확정 7항). goldEquivalent 는 tau 1 = gold 100 계산용 환산"
+          ]
+        },
+        "pacing": {
+          "levels": 4,
+          "expRequired": 35002050,
+          "kills": 223,
+          "hours": 1.12,
+          "minutesPerLevel": 16.7
+        }
+      },
+      {
+        "mapId": "freetown",
+        "name": "쉼터 마을",
+        "levelBand": [
+          54,
+          57
+        ],
+        "region": "orbit",
+        "primaryCurrency": "tau",
+        "monsterMix": [
+          {
+            "monsterId": "temple_priest",
+            "name": "성전 사제",
+            "spawnLevel": 57,
+            "sharePercent": 55.0
+          },
+          {
+            "monsterId": "scout_robot",
+            "name": "정찰로봇",
+            "spawnLevel": 57,
+            "sharePercent": 45.0
+          }
+        ],
+        "bossSpawns": [],
+        "killsPerHour": 180.0,
+        "bossOnly": false,
+        "avgMonsterAttack": 502.1,
+        "goldPerKill": 0.0,
+        "tauPerKill": 52.5,
+        "itemValuePerKill": 0.0,
+        "expPerKill": 182882.0,
+        "goldPerHour": 0,
+        "tauPerHour": 9450.0,
+        "itemValuePerHour": 0.0,
+        "rareDropNominalPerHour": 648000.0,
+        "goldEquivalentPerHour": 945000,
+        "goldEquivalentV2PerHour": 945000,
+        "expPerHour": 32918760,
+        "levelsPerHour": 2.489,
+        "minutesPerLevel": 24.1,
+        "potion": {
+          "itemId": "cons_potion_late",
+          "name": "별물약",
+          "price": 75,
+          "priceV2": 25,
+          "currency": "tau",
+          "heal": 6500,
+          "potionsPerKill": 0.193
+        },
+        "potionCostPerHour": 2606.8,
+        "potionCostV2PerHour": 868.9,
+        "potionSharePercent": 27.6,
+        "potionShareV2Percent": 9.2,
+        "repairCostPerHour": 1,
+        "sinkGoldEquivalentPerHour": 260780,
+        "netGoldEquivalentPerHour": 684220,
+        "netPrimaryCurrencyPerHour": 6842.2,
+        "incomeCoverage": 3.62,
+        "verification": {
+          "status": "PASS",
+          "notes": [
+            "tau 지역 — gold 드랍 없음(확정 7항). goldEquivalent 는 tau 1 = gold 100 계산용 환산"
+          ]
+        },
+        "pacing": {
+          "levels": 4,
+          "expRequired": 47484025,
+          "kills": 260,
+          "hours": 1.44,
+          "minutesPerLevel": 21.6
+        }
+      },
+      {
+        "mapId": "skykeep",
+        "name": "구름 왕좌",
+        "levelBand": [
+          58,
+          60
+        ],
+        "region": "orbit",
+        "primaryCurrency": "tau",
+        "monsterMix": [],
+        "bossSpawns": [
+          {
+            "monsterId": "palace_guardian",
+            "name": "궁정 수호자",
+            "spawnLevel": 60,
+            "respawnSeconds": 300,
+            "killsPerHour": 12.0
+          }
+        ],
+        "killsPerHour": 12.0,
+        "bossOnly": true,
+        "avgMonsterAttack": 864,
+        "goldPerKill": 0.0,
+        "tauPerKill": 62.5,
+        "itemValuePerKill": 0.0,
+        "expPerKill": 1642900.0,
+        "goldPerHour": 0,
+        "tauPerHour": 750.0,
+        "itemValuePerHour": 0.0,
+        "rareDropNominalPerHour": 2332800.0,
+        "goldEquivalentPerHour": 75000,
+        "goldEquivalentV2PerHour": 75000,
+        "expPerHour": 19714800,
+        "levelsPerHour": 1.2,
+        "minutesPerLevel": 50.0,
+        "potion": {
+          "itemId": "cons_potion_late",
+          "name": "별물약",
+          "price": 75,
+          "priceV2": 25,
+          "currency": "tau",
+          "heal": 6500,
+          "potionsPerKill": 0.0
+        },
+        "potionCostPerHour": 0.0,
+        "potionCostV2PerHour": 0.0,
+        "potionSharePercent": 0.0,
+        "potionShareV2Percent": 0.0,
+        "repairCostPerHour": 1,
+        "sinkGoldEquivalentPerHour": 100,
+        "netGoldEquivalentPerHour": 74900,
+        "netPrimaryCurrencyPerHour": 749.0,
+        "incomeCoverage": 750.0,
+        "verification": {
+          "status": "PASS",
+          "notes": [
+            "tau 지역 — gold 드랍 없음(확정 7항). goldEquivalent 는 tau 1 = gold 100 계산용 환산"
+          ]
+        },
+        "pacing": {
+          "levels": 3,
+          "expRequired": 45950720,
+          "kills": 28,
+          "hours": 2.33,
+          "minutesPerLevel": 46.6
+        }
+      },
+      {
+        "mapId": "arena",
+        "name": "겨루기 마당",
+        "levelBand": [
+          null,
+          null
+        ],
+        "region": "pvp",
+        "primaryCurrency": null,
+        "monsterMix": [],
+        "bossSpawns": [],
+        "killsPerHour": 0,
+        "avgMonsterAttack": 0,
+        "goldPerKill": 0,
+        "tauPerKill": 0,
+        "itemValuePerKill": 0,
+        "expPerKill": 0,
+        "potion": null,
+        "goldPerHour": 0,
+        "tauPerHour": 0,
+        "itemValuePerHour": 0,
+        "rareDropNominalPerHour": 0,
+        "goldEquivalentPerHour": 0,
+        "expPerHour": 0,
+        "levelsPerHour": 0,
+        "minutesPerLevel": null,
+        "potionCostPerHour": 0,
+        "potionCostV2PerHour": 0,
+        "repairCostPerHour": 0,
+        "sinkGoldEquivalentPerHour": 0,
+        "netGoldEquivalentPerHour": 0,
+        "netPrimaryCurrencyPerHour": 0,
+        "incomeCoverage": null,
+        "pacing": null,
+        "verification": {
+          "status": "N/A",
+          "notes": [
+            "PvP 전용 — 사냥 수입 없음. 보상은 결투 승패 지급(설계 예정)"
+          ]
+        }
+      }
+    ],
+    "pacing": {
+      "byMap": [
+        {
+          "mapId": "train",
+          "name": "새벽 마당",
+          "levelRange": [
+            1,
+            2
+          ],
+          "levels": 2,
+          "expRequired": 705,
+          "expPerHour": 21000,
+          "killsPerHour": 600.0,
+          "kills": 20,
+          "hours": 0.03,
+          "minutesPerLevel": 1.0
+        },
+        {
+          "mapId": "residential",
+          "name": "담장 골목",
+          "levelRange": [
+            3,
+            14
+          ],
+          "levels": 12,
+          "expRequired": 462480,
+          "expPerHour": 178440,
+          "killsPerHour": 480.0,
+          "kills": 1244,
+          "hours": 2.59,
+          "minutesPerLevel": 13.0
+        },
+        {
+          "mapId": "downtown",
+          "name": "등불 거리",
+          "levelRange": [
+            15,
+            24
+          ],
+          "levels": 10,
+          "expRequired": 3215315,
+          "expPerHour": 3164500,
+          "killsPerHour": 400.0,
+          "kills": 406,
+          "hours": 1.02,
+          "minutesPerLevel": 6.1
+        },
+        {
+          "mapId": "junkyard",
+          "name": "고철 벌판",
+          "levelRange": [
+            25,
+            34
+          ],
+          "levels": 10,
+          "expRequired": 11782105,
+          "expPerHour": 9437835,
+          "killsPerHour": 330.0,
+          "kills": 412,
+          "hours": 1.25,
+          "minutesPerLevel": 7.5
+        },
+        {
+          "mapId": "desert",
+          "name": "모래 관문",
+          "levelRange": [
+            35,
+            41
+          ],
+          "levels": 7,
+          "expRequired": 19441515,
+          "expPerHour": 15656680,
+          "killsPerHour": 270.0,
+          "kills": 335,
+          "hours": 1.24,
+          "minutesPerLevel": 10.6
+        },
+        {
+          "mapId": "snowfield",
+          "name": "서리 고원",
+          "levelRange": [
+            42,
+            49
+          ],
+          "levels": 8,
+          "expRequired": 43545155,
+          "expPerHour": 22821060,
+          "killsPerHour": 240.0,
+          "kills": 458,
+          "hours": 1.91,
+          "minutesPerLevel": 14.3
+        },
+        {
+          "mapId": "orbital",
+          "name": "궤도 부두",
+          "levelRange": [
+            50,
+            53
+          ],
+          "levels": 4,
+          "expRequired": 35002050,
+          "expPerHour": 31380550,
+          "killsPerHour": 200.0,
+          "kills": 223,
+          "hours": 1.12,
+          "minutesPerLevel": 16.7
+        },
+        {
+          "mapId": "freetown",
+          "name": "쉼터 마을",
+          "levelRange": [
+            54,
+            57
+          ],
+          "levels": 4,
+          "expRequired": 47484025,
+          "expPerHour": 32918760,
+          "killsPerHour": 180.0,
+          "kills": 260,
+          "hours": 1.44,
+          "minutesPerLevel": 21.6
+        },
+        {
+          "mapId": "skykeep",
+          "name": "구름 왕좌",
+          "levelRange": [
+            58,
+            60
+          ],
+          "levels": 3,
+          "expRequired": 45950720,
+          "expPerHour": 19714800,
+          "killsPerHour": 12.0,
+          "kills": 28,
+          "hours": 2.33,
+          "minutesPerLevel": 46.6
+        }
+      ],
+      "totalKillsTo60": 3386,
+      "totalHoursTo60": 12.93,
+      "targetHours": [
+        12,
+        14
+      ],
+      "targetMet": true,
+      "note": "kills_target 34+floor(L/6), 보스 리스폰 300초, 사냥터 시간당 처치 가정 기준 1인 추정치(설계)"
+    },
+    "notes": [
+      "구름 왕좌는 보스 1종(리스폰 300초 = 12킬/h)만 서식하므로 killsPerHour 대신 리스폰 기반으로 계산한다.",
+      "50레벨 이상 지역에는 gold 드랍이 없다(확정 7항). goldEquivalent 는 tau 1 = gold 100 계산용 환산이다.",
+      "price 0(거래 불가) 아이템은 수입 계산에 넣지 않고 rareDropNominalPerHour 로 따로 표기한다.",
+      "PvP(arena)는 사냥 수입 0으로 두고, 보상은 결투 승패 지급으로 분리한다."
+    ]
+  }
 }

@@ -1,9 +1,13 @@
 {
   "_source": "지역 구성(지구 주거지→번화가→폐차장→사막→설원→궤도→자유 마을→천공)은 원작 진행 순서(커뮤니티 가이드)를 참고해 10곳으로 압축.",
-  "_note": "지역 표시명은 자체 작명표로 새로 지었고 원작 대응은 source_zone 주석에만 남긴다. 권장 레벨 밴드·연결 그래프(connections)·안전 구역 플래그는 60레벨 압축 설계값. 결투장은 진행 밴드가 없어 min/max 를 null, currency 를 null 로 둔다.",
+  "_note": "지역 표시명은 자체 작명표로 새로 지었고 원작 대응은 source_zone 주석에만 남긴다. 권장 레벨 밴드·연결 그래프(connections)·안전 구역 플래그는 60레벨 압축 설계값. 결투장은 진행 밴드가 없어 min/max 를 null, currency 를 null 로 둔다. [seed v2.1 2026-12-08] 확정 1항 반영 — 구름 왕좌 보스(palace_guardian) 리스폰을 1,200초에서 300초로 낮췄다(확정값). 다른 사냥터의 스폰·가중치·동시 생존 수는 v2 그대로다.",
   "design": {
     "level_band_rule": "진행 밴드는 1~60을 겹침·빈칸 없이 자른다. 결투장(arena)은 pvpOnly 로 밴드 검사에서 제외한다.",
-    "connections_rule": "connections 는 양방향 그래프다. A→B 가 있으면 B→A 도 있어야 한다."
+    "connections_rule": "connections 는 양방향 그래프다. A→B 가 있으면 B→A 도 있어야 한다.",
+    "spawn_rule": "mapSpawns[].spawnLevel 은 그 맵에서 스폰되는 레벨이며 min_level~max_level 안이어야 한다. weight 0 은 보스(주기 리스폰)다. monsters.json 레벨은 템플릿 기준값이고, 실제 스폰 레벨은 이 표가 우선한다.",
+    "travel_rule": "connections 는 양방향 도보·텔레포트 이동 그래프다(검증 C10 이 대칭을 요구). 세부 종류·해금 레벨·요금은 connectionDetails 가 갖는다. 귀환(returnService)은 그래프 간선이 아니라 각 필드에서 안전 구역으로 돌아가는 일방 서비스다.",
+    "safe_zone_rule": "safeZone = PK 금지 구역(원작 주택가 1~3·건물 내부 안전지대[확인]). 몬스터는 서식할 수 있다. v2 에서 담장 골목(원작 주택가 1~3 대응)을 안전 구역으로 바로잡았다 — v1 은 false 였으나 원작 안전지대 목록과 어긋난다.",
+    "boss_respawn_rule": "v2.1 확정 1항: 구름 왕좌 palace_guardian 리스폰 300초(시간당 12킬). v2 는 1,200초(시간당 3킬)라 마지막 3레벨이 10시간(경험치 기준)을 먹었다."
   },
   "maps": [
     {
@@ -20,7 +24,48 @@
       "safeZone": true,
       "currency": "gold",
       "source_zone": "초보존(추정)",
-      "note": "사망 페널티가 없는 안전 구역. 처음 접속한 캐릭터가 조작을 익히는 곳."
+      "note": "사망 페널티가 없는 안전 구역. 처음 접속한 캐릭터가 조작을 익히는 곳.",
+      "connectionDetails": [
+        {
+          "to": "residential",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "thug",
+          "name": "깡패",
+          "spawnLevel": 2,
+          "templateLevel": 2,
+          "weight": 100,
+          "maxAlive": 12,
+          "respawnSeconds": 8,
+          "spawnType": "normal",
+          "attackType": "melee"
+        }
+      ],
+      "returnPoint": "train",
+      "returnService": {
+        "target": "train",
+        "targetName": "새벽 마당",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "gold",
+          "amount": 0
+        },
+        "deathReturn": "train",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "residential",
@@ -37,10 +82,97 @@
         "downtown",
         "arena"
       ],
-      "safeZone": false,
+      "safeZone": true,
       "currency": "gold",
       "source_zone": "주택가 1~3(Street)",
-      "note": "상점·은행·치료소·목걸이 상인이 모인 생활 거점."
+      "note": "상점·은행·치료소·목걸이 상인이 모인 생활 거점.",
+      "connectionDetails": [
+        {
+          "to": "train",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "downtown",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "arena",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "thug",
+          "name": "깡패",
+          "spawnLevel": 5,
+          "templateLevel": 2,
+          "weight": 30,
+          "maxAlive": 10,
+          "respawnSeconds": 10,
+          "spawnType": "normal",
+          "attackType": "melee"
+        },
+        {
+          "monsterId": "hooligan",
+          "name": "불량배",
+          "spawnLevel": 4,
+          "templateLevel": 4,
+          "weight": 45,
+          "maxAlive": 10,
+          "respawnSeconds": 10,
+          "spawnType": "normal",
+          "attackType": "melee"
+        },
+        {
+          "monsterId": "spy",
+          "name": "첩자",
+          "spawnLevel": 8,
+          "templateLevel": 8,
+          "weight": 25,
+          "maxAlive": 6,
+          "respawnSeconds": 12,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        }
+      ],
+      "returnPoint": "residential",
+      "returnService": {
+        "target": "residential",
+        "targetName": "담장 골목",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "gold",
+          "amount": 0
+        },
+        "deathReturn": "residential",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "downtown",
@@ -54,12 +186,115 @@
       ],
       "connections": [
         "residential",
-        "junkyard"
+        "junkyard",
+        "desert",
+        "snowfield"
       ],
       "safeZone": false,
       "currency": "gold",
       "source_zone": "번화가 1~4(Downtown)",
-      "note": "첫 관문 지역. 사람이 많아 필드 PK 태그가 자주 붙는다."
+      "note": "첫 관문 지역. 사람이 많아 필드 PK 태그가 자주 붙는다.",
+      "connectionDetails": [
+        {
+          "to": "residential",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "junkyard",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "desert",
+          "kind": "airport",
+          "bidirectional": true,
+          "unlockLevel": 35,
+          "cost": {
+            "currency": "gold",
+            "amount": 500
+          },
+          "travelSeconds": 8,
+          "name": "공항(사하라 노선)",
+          "source": "원작 번화가4 공항[추정] · 수치 설계"
+        },
+        {
+          "to": "snowfield",
+          "kind": "airport",
+          "bidirectional": true,
+          "unlockLevel": 42,
+          "cost": {
+            "currency": "gold",
+            "amount": 1200
+          },
+          "travelSeconds": 10,
+          "name": "공항(설원 노선)",
+          "source": "원작 번화가4 공항[추정] · 수치 설계"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "robber",
+          "name": "도둑",
+          "spawnLevel": 16,
+          "templateLevel": 16,
+          "weight": 45,
+          "maxAlive": 10,
+          "respawnSeconds": 12,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        },
+        {
+          "monsterId": "bully",
+          "name": "건달",
+          "spawnLevel": 22,
+          "templateLevel": 22,
+          "weight": 40,
+          "maxAlive": 8,
+          "respawnSeconds": 14,
+          "spawnType": "normal",
+          "attackType": "melee"
+        },
+        {
+          "monsterId": "spy",
+          "name": "첩자",
+          "spawnLevel": 18,
+          "templateLevel": 8,
+          "weight": 15,
+          "maxAlive": 5,
+          "respawnSeconds": 12,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        }
+      ],
+      "returnPoint": "residential",
+      "returnService": {
+        "target": "residential",
+        "targetName": "담장 골목",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "gold",
+          "amount": 0
+        },
+        "deathReturn": "residential",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "junkyard",
@@ -78,7 +313,82 @@
       "safeZone": false,
       "currency": "gold",
       "source_zone": "폐차장(Junkyard)",
-      "note": "경험치 효율이 좋아 중반 성장의 중심지."
+      "note": "경험치 효율이 좋아 중반 성장의 중심지.",
+      "connectionDetails": [
+        {
+          "to": "downtown",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "desert",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "cyborg",
+          "name": "사이보그",
+          "spawnLevel": 27,
+          "templateLevel": 27,
+          "weight": 40,
+          "maxAlive": 8,
+          "respawnSeconds": 14,
+          "spawnType": "normal",
+          "attackType": "melee"
+        },
+        {
+          "monsterId": "jester",
+          "name": "광대",
+          "spawnLevel": 31,
+          "templateLevel": 31,
+          "weight": 35,
+          "maxAlive": 8,
+          "respawnSeconds": 16,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        },
+        {
+          "monsterId": "dragon_infantry",
+          "name": "용족 보병",
+          "spawnLevel": 34,
+          "templateLevel": 34,
+          "weight": 25,
+          "maxAlive": 6,
+          "respawnSeconds": 18,
+          "spawnType": "normal",
+          "attackType": "melee"
+        }
+      ],
+      "returnPoint": "residential",
+      "returnService": {
+        "target": "residential",
+        "targetName": "담장 골목",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "gold",
+          "amount": 0
+        },
+        "deathReturn": "residential",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "desert",
@@ -90,13 +400,91 @@
         "spy_king"
       ],
       "connections": [
+        "downtown",
         "junkyard",
         "snowfield"
       ],
       "safeZone": false,
       "currency": "gold",
       "source_zone": "사하라 1~2, 첩보대장 던전",
-      "note": "중간 보스가 주기적으로 리스폰하는 관문."
+      "note": "중간 보스가 주기적으로 리스폰하는 관문.",
+      "connectionDetails": [
+        {
+          "to": "downtown",
+          "kind": "airport",
+          "bidirectional": true,
+          "unlockLevel": 35,
+          "cost": {
+            "currency": "gold",
+            "amount": 500
+          },
+          "travelSeconds": 8,
+          "name": "공항(사하라 노선)",
+          "source": "원작 번화가4 공항[추정] · 수치 설계"
+        },
+        {
+          "to": "junkyard",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "snowfield",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "mutant",
+          "name": "돌연변이",
+          "spawnLevel": 38,
+          "templateLevel": 38,
+          "weight": 100,
+          "maxAlive": 8,
+          "respawnSeconds": 18,
+          "spawnType": "normal",
+          "attackType": "melee"
+        },
+        {
+          "monsterId": "spy_king",
+          "name": "첩자장",
+          "spawnLevel": 41,
+          "templateLevel": 41,
+          "weight": 0,
+          "maxAlive": 1,
+          "respawnSeconds": 900,
+          "spawnType": "boss",
+          "attackType": "ranged"
+        }
+      ],
+      "returnPoint": "residential",
+      "returnService": {
+        "target": "residential",
+        "targetName": "담장 골목",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "gold",
+          "amount": 0
+        },
+        "deathReturn": "residential",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "snowfield",
@@ -108,13 +496,91 @@
         "destroyer"
       ],
       "connections": [
+        "downtown",
         "desert",
         "orbital"
       ],
       "safeZone": false,
       "currency": "gold",
       "source_zone": "히말라야(필드·던전)",
-      "note": "던전 입구가 있고, 얼어붙은 인물을 찾는 퀘스트를 둘 수 있다."
+      "note": "던전 입구가 있고, 얼어붙은 인물을 찾는 퀘스트를 둘 수 있다.",
+      "connectionDetails": [
+        {
+          "to": "downtown",
+          "kind": "airport",
+          "bidirectional": true,
+          "unlockLevel": 42,
+          "cost": {
+            "currency": "gold",
+            "amount": 1200
+          },
+          "travelSeconds": 10,
+          "name": "공항(설원 노선)",
+          "source": "원작 번화가4 공항[추정] · 수치 설계"
+        },
+        {
+          "to": "desert",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "orbital",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "yeti",
+          "name": "설인",
+          "spawnLevel": 45,
+          "templateLevel": 45,
+          "weight": 55,
+          "maxAlive": 8,
+          "respawnSeconds": 18,
+          "spawnType": "normal",
+          "attackType": "melee"
+        },
+        {
+          "monsterId": "destroyer",
+          "name": "파괴자",
+          "spawnLevel": 48,
+          "templateLevel": 48,
+          "weight": 45,
+          "maxAlive": 6,
+          "respawnSeconds": 20,
+          "spawnType": "normal",
+          "attackType": "splash"
+        }
+      ],
+      "returnPoint": "residential",
+      "returnService": {
+        "target": "residential",
+        "targetName": "담장 골목",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "gold",
+          "amount": 0
+        },
+        "deathReturn": "residential",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "orbital",
@@ -127,12 +593,90 @@
       ],
       "connections": [
         "snowfield",
-        "freetown"
+        "freetown",
+        "skykeep"
       ],
       "safeZone": false,
       "currency": "tau",
       "source_zone": "우주선·시그너스 AX~DX",
-      "note": "화폐가 gold에서 tau로 바뀌는 첫 지역."
+      "note": "화폐가 gold에서 tau로 바뀌는 첫 지역.",
+      "connectionDetails": [
+        {
+          "to": "snowfield",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "freetown",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "skykeep",
+          "kind": "ship",
+          "bidirectional": true,
+          "unlockLevel": 58,
+          "cost": {
+            "currency": "tau",
+            "amount": 40
+          },
+          "travelSeconds": 20,
+          "name": "우주선(천공 노선)",
+          "source": "원작 우주선 정시 출항[추정] · 수치 설계"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "scout_drone",
+          "name": "정찰기",
+          "spawnLevel": 52,
+          "templateLevel": 52,
+          "weight": 55,
+          "maxAlive": 8,
+          "respawnSeconds": 16,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        },
+        {
+          "monsterId": "scout_robot",
+          "name": "정찰로봇",
+          "spawnLevel": 53,
+          "templateLevel": 56,
+          "weight": 45,
+          "maxAlive": 6,
+          "respawnSeconds": 18,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        }
+      ],
+      "returnPoint": "freetown",
+      "returnService": {
+        "target": "freetown",
+        "targetName": "쉼터 마을",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "tau",
+          "amount": 0
+        },
+        "deathReturn": "freetown",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "freetown",
@@ -150,7 +694,71 @@
       "safeZone": true,
       "currency": "tau",
       "source_zone": "자유의마을(Freedom Village)",
-      "note": "안전지대+필드. 후반 물약·강화 NPC 배치."
+      "note": "안전지대+필드. 후반 물약·강화 NPC 배치.",
+      "connectionDetails": [
+        {
+          "to": "orbital",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        },
+        {
+          "to": "skykeep",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "temple_priest",
+          "name": "성전 사제",
+          "spawnLevel": 57,
+          "templateLevel": 57,
+          "weight": 55,
+          "maxAlive": 6,
+          "respawnSeconds": 20,
+          "spawnType": "normal",
+          "attackType": "psychic"
+        },
+        {
+          "monsterId": "scout_robot",
+          "name": "정찰로봇",
+          "spawnLevel": 57,
+          "templateLevel": 56,
+          "weight": 45,
+          "maxAlive": 6,
+          "respawnSeconds": 18,
+          "spawnType": "normal",
+          "attackType": "ranged"
+        }
+      ],
+      "returnPoint": "freetown",
+      "returnService": {
+        "target": "freetown",
+        "targetName": "쉼터 마을",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "tau",
+          "amount": 0
+        },
+        "deathReturn": "freetown",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "skykeep",
@@ -161,12 +769,67 @@
         "palace_guardian"
       ],
       "connections": [
+        "orbital",
         "freetown"
       ],
       "safeZone": false,
       "currency": "tau",
       "source_zone": "천공도시(Uni/Anatu/Bau/Cyrn/Dyaus)·천공성",
-      "note": "최종 보스 구역."
+      "note": "최종 보스 구역.",
+      "connectionDetails": [
+        {
+          "to": "orbital",
+          "kind": "ship",
+          "bidirectional": true,
+          "unlockLevel": 58,
+          "cost": {
+            "currency": "tau",
+            "amount": 40
+          },
+          "travelSeconds": 20,
+          "name": "우주선(천공 노선)",
+          "source": "원작 우주선 정시 출항[추정] · 수치 설계"
+        },
+        {
+          "to": "freetown",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [
+        {
+          "monsterId": "palace_guardian",
+          "name": "궁정 수호자",
+          "spawnLevel": 60,
+          "templateLevel": 60,
+          "weight": 0,
+          "maxAlive": 1,
+          "respawnSeconds": 300,
+          "spawnType": "boss",
+          "attackType": "splash"
+        }
+      ],
+      "returnPoint": "freetown",
+      "returnService": {
+        "target": "freetown",
+        "targetName": "쉼터 마을",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": "tau",
+          "amount": 0
+        },
+        "deathReturn": "freetown",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      }
     },
     {
       "_id": "arena",
@@ -181,7 +844,46 @@
       "currency": null,
       "source_zone": "결투장(Battle Arena)",
       "note": "PvP 전용. 사망해도 경험치·아이템 손실 없음(원작 규칙). 진행 밴드에는 포함되지 않는다.",
-      "pvpOnly": true
+      "pvpOnly": true,
+      "connectionDetails": [
+        {
+          "to": "residential",
+          "kind": "walk",
+          "bidirectional": true,
+          "unlockLevel": 1,
+          "cost": {
+            "currency": null,
+            "amount": 0
+          },
+          "travelSeconds": 0,
+          "source": "원본 connections(설계)"
+        }
+      ],
+      "mapSpawns": [],
+      "returnPoint": "arena",
+      "returnService": {
+        "target": "arena",
+        "targetName": "겨루기 마당",
+        "type": "귀환 주문",
+        "castSeconds": 3,
+        "cooldownSeconds": 300,
+        "cost": {
+          "currency": null,
+          "amount": 0
+        },
+        "deathReturn": "arena",
+        "source": "설계값(원작은 마을 귀환·현장 부활 선택[확인])"
+      },
+      "pvpRules": {
+        "lossOnDeath": false,
+        "levelBracket": [
+          1,
+          60
+        ],
+        "honorChange": false,
+        "rewardRule": "승패 지급은 관리자 설정(설계 예정)",
+        "source": "원작 결투장 사망 손실 없음[확인]"
+      }
     }
   ]
 }

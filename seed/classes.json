@@ -1,6 +1,6 @@
 {
   "_source": "원작 레드문 온라인/모바일 공식 가이드의 '캐릭터 별 포인트 당 증가하는 수치' 표(9캐릭터)를 근거로, 9계보(코어 6 + 확장 3)로 재구성.",
-  "_note": "성장 계수(growth)는 원작 공식 수치를 그대로 옮긴 '확인' 값. 직업 이름은 자체 작명이며 원작 캐릭터명은 source_archetype 주석에만 남긴다. weapons[]는 원작 착용 무기 구성(확인)이고, 무기 '슬롯'은 ring_slots로 분리했다.",
+  "_note": "성장 계수(growth)는 원작 공식 수치를 그대로 옮긴 '확인' 값. 직업 이름은 자체 작명이며 원작 캐릭터명은 source_archetype 주석에만 남긴다. weapons[]는 원작 착용 무기 구성(확인)이고, 무기 '슬롯'은 ring_slots로 분리했다. [seed v2.1 2026-12-08] 확정 4항 반영 — 1레벨 반지 무기(wp_ring_00 잿돌 고리)를 신설하고 반지 계보 startingWeapons 를 무기 슬롯과 일치시켰다(술사·마법 근접 = 반지, 주술사 = 검+반지). 확정 6항(확장 3계보 개방 Lv25·퀘스트35·퀘스트45)은 v2 값을 그대로 유지했다 — 변경 없음. 4계수·무기 슬롯·반지 슬롯 수는 원작 공식 표 그대로다.",
   "design": {
     "base_at_level_1": {
       "str": 10,
@@ -11,7 +11,139 @@
     "bonus_points_per_level": 3,
     "primary_stat_rule": "주 스탯 1~2개에 포인트를 몰아넣는 원작 관행을 따른다(예: 창병=근력+기골, 술사=정신+기골).",
     "ring_slot_rule": "ring_slots 는 손가락 슬롯 수다. weapons[] 의 ring 개수와 일치해야 하며, 술사·아즐라 계열은 반지 3개를 착용해 마법 공격을 만든다.",
-    "role_rule": "정신(spr)이 최저값인 직업은 정신을 주 스탯으로 두지 않는다. 총잡이는 근력+민첩, 방어구는 medium."
+    "role_rule": "정신(spr)이 최저값인 직업은 정신을 주 스탯으로 두지 않는다. 총잡이는 근력+민첩, 방어구는 medium.",
+    "unlock_plan": {
+      "rule": "코어 6계보는 캐릭터 생성 시 바로, 확장 3계보는 레벨 25·퀘스트 35·퀘스트 45로 개방한다(계정 단위 해금, 계정 내 모든 캐릭터가 공유).",
+      "order": [
+        "pikeman",
+        "swordsman",
+        "gunner",
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
+      ],
+      "stages": [
+        {
+          "tier": 1,
+          "unlock": "from_start",
+          "level": 1,
+          "classes": [
+            "pikeman",
+            "swordsman",
+            "gunner",
+            "archer",
+            "invoker",
+            "shaman"
+          ]
+        },
+        {
+          "tier": 2,
+          "unlock": "level",
+          "level": 25,
+          "classes": [
+            "allrounder"
+          ]
+        },
+        {
+          "tier": 3,
+          "unlock": "quest",
+          "level": 35,
+          "questId": "q_desert_echo",
+          "classes": [
+            "arcanist"
+          ]
+        },
+        {
+          "tier": 4,
+          "unlock": "quest",
+          "level": 45,
+          "questId": "q_frost_forge",
+          "classes": [
+            "weaponmaster"
+          ]
+        }
+      ],
+      "details": [
+        {
+          "order": 1,
+          "classId": "pikeman",
+          "type": "from_start",
+          "level": 1,
+          "reason": "근접 탱커. 이동·공격 두 동작만으로 굴러가 초보 진입점으로 가장 단순하다."
+        },
+        {
+          "order": 2,
+          "classId": "swordsman",
+          "type": "from_start",
+          "level": 1,
+          "reason": "근접 딜러 표준. 창병과 같은 근력 축을 쓰되 기골 배분만 달라 비교 학습이 쉽다."
+        },
+        {
+          "order": 3,
+          "classId": "gunner",
+          "type": "from_start",
+          "level": 1,
+          "reason": "원거리 입문. 근접 2종과 사거리 개념이 갈려 첫 선택에서 플레이 감각 차이를 보여 준다."
+        },
+        {
+          "order": 4,
+          "classId": "archer",
+          "type": "from_start",
+          "level": 1,
+          "reason": "원작 9인 중 하나. 민첩 20의 극단 계보지만 활·완드를 함께 써 마법 무기로도 성장할 수 있다."
+        },
+        {
+          "order": 5,
+          "classId": "invoker",
+          "type": "from_start",
+          "level": 1,
+          "reason": "유일한 힐러. 파티 없이 시작하는 1인 플레이에서도 회복 수단이 있어야 하므로 처음부터 연다."
+        },
+        {
+          "order": 6,
+          "classId": "shaman",
+          "type": "from_start",
+          "level": 1,
+          "reason": "검·총·완드·반지를 섞는 복합 계보. 원작 6인 축을 그대로 생성 선택지로 제공한다."
+        },
+        {
+          "order": 7,
+          "classId": "allrounder",
+          "type": "level",
+          "level": 25,
+          "reason": "고철 벌판(25~34)에서 성장 정체를 겪는 시점에 '다시 고르기'를 제공한다(균형형)."
+        },
+        {
+          "order": 8,
+          "classId": "arcanist",
+          "type": "quest",
+          "level": 35,
+          "questId": "q_desert_echo",
+          "questName": "모래에 남은 메아리",
+          "reason": "모래 관문 퀘스트 완료 후. 반지 3개 마법 근접은 장비 이해가 필요해 후반 퀘스트 보상으로 연다."
+        },
+        {
+          "order": 9,
+          "classId": "weaponmaster",
+          "type": "quest",
+          "level": 45,
+          "questId": "q_frost_forge",
+          "questName": "서리 고원의 옛 대장간",
+          "reason": "서리 고원 퀘스트 완료 후. 다무기 올라운더는 세 무기군을 모두 다루므로 마지막에 연다."
+        }
+      ],
+      "confirmed": {
+        "item": 6,
+        "decision": "Lv25 / 퀘스트 35 / 퀘스트 45 유지",
+        "source": "김유담(@kimyudam6) 님 측 확정(08 §7-6)"
+      },
+      "source": "설계값 — 원작은 캐릭터 생성 시 9인 전원 선택 가능[확인]. 코어 6은 생성 즉시(원작 충실), 확장 3(균형·하이브리드·다무기)은 계정 3슬롯에서 초심자 실패 비용이 큰 계보라 단계 개방으로 바꿨다."
+    },
+    "starting_weapon_rule": "startingWeapons 는 required_level ≤ 1 이고 classes 에 해당 계보가 포함된 아이템만 가리킨다. 생성 시 지급하며 귀속(거래 불가) 처리한다(설계값). v2.1: 반지 슬롯 계보(술사 ring×3 · 마법 근접 ring×3)는 1레벨 반지 무기 wp_ring_00 를 지급해 classes[].weapons 와 일치시켰고, 주술사(4무기+반지1)는 검과 반지를 함께 지급한다.",
+    "stat_growth_rule": "statGrowth.perPoint 는 growth 와 같은 값(원작 공식 표). recommendedDistribution 은 primary_stats 안에서 합 1.0 으로 나눈 권장 배분이며, 강제가 아니다. maxMainStatAt60 = 10 + (level_cap × bonus_points_per_level) × growth[주스탯]."
   },
   "classes": [
     {
@@ -34,7 +166,41 @@
       "ring_slots": 0,
       "armor_type": "heavy",
       "source_archetype": "박진희(Jarexx) 계열 — 근력/기골 15, 정신 8",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 1,
+      "unlockCondition": {
+        "type": "from_start",
+        "level": 1,
+        "questId": null,
+        "description": "처음부터 선택 가능",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_spear_01",
+          "name": "잿돌 창",
+          "slot": "weapon:spear",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 15,
+          "spr": 8,
+          "dex": 10,
+          "pow": 15
+        },
+        "recommendedDistribution": {
+          "str": 0.6,
+          "pow": 0.4
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 2710,
+        "mainStat": "str",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "swordsman",
@@ -56,7 +222,41 @@
       "ring_slots": 0,
       "armor_type": "heavy",
       "source_archetype": "사다드(Sadad) 계열 — 근력 15, 기골 13",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 1,
+      "unlockCondition": {
+        "type": "from_start",
+        "level": 1,
+        "questId": null,
+        "description": "처음부터 선택 가능",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_sword_01",
+          "name": "잿돌 장검",
+          "slot": "weapon:sword",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 15,
+          "spr": 10,
+          "dex": 10,
+          "pow": 13
+        },
+        "recommendedDistribution": {
+          "str": 0.5,
+          "pow": 0.5
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 2710,
+        "mainStat": "str",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "gunner",
@@ -79,7 +279,41 @@
       "ring_slots": 0,
       "armor_type": "medium",
       "source_archetype": "캐논(Canon) 계열 — 근력 14, 민첩 12",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 1,
+      "unlockCondition": {
+        "type": "from_start",
+        "level": 1,
+        "questId": null,
+        "description": "처음부터 선택 가능",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_gun_01",
+          "name": "잿돌 권총",
+          "slot": "weapon:gun",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 14,
+          "spr": 10,
+          "dex": 12,
+          "pow": 12
+        },
+        "recommendedDistribution": {
+          "str": 0.6,
+          "dex": 0.4
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 2530,
+        "mainStat": "str",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "archer",
@@ -102,7 +336,41 @@
       "ring_slots": 0,
       "armor_type": "light",
       "source_archetype": "라비타(Lavita) 계열 — 민첩 20",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 1,
+      "unlockCondition": {
+        "type": "from_start",
+        "level": 1,
+        "questId": null,
+        "description": "처음부터 선택 가능",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_bow_01",
+          "name": "잿돌 활",
+          "slot": "weapon:bow",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 8,
+          "spr": 10,
+          "dex": 20,
+          "pow": 10
+        },
+        "recommendedDistribution": {
+          "dex": 0.8,
+          "spr": 0.2
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 3610,
+        "mainStat": "dex",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "invoker",
@@ -126,7 +394,41 @@
       "ring_slots": 3,
       "armor_type": "robe",
       "source_archetype": "필라르(Philar) 계열 — 정신 20, 반지 3개 착용",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 1,
+      "unlockCondition": {
+        "type": "from_start",
+        "level": 1,
+        "questId": null,
+        "description": "처음부터 선택 가능",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_ring_00",
+          "name": "잿돌 고리",
+          "slot": "weapon:ring",
+          "quantity": 3
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 8,
+          "spr": 20,
+          "dex": 10,
+          "pow": 10
+        },
+        "recommendedDistribution": {
+          "spr": 0.8,
+          "pow": 0.2
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 3610,
+        "mainStat": "spr",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "shaman",
@@ -151,7 +453,47 @@
       "ring_slots": 1,
       "armor_type": "robe",
       "source_archetype": "한지화(Kitara) 계열 — 정신 15, 민첩 13",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 1,
+      "unlockCondition": {
+        "type": "from_start",
+        "level": 1,
+        "questId": null,
+        "description": "처음부터 선택 가능",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_sword_01",
+          "name": "잿돌 장검",
+          "slot": "weapon:sword",
+          "quantity": 1
+        },
+        {
+          "itemId": "wp_ring_00",
+          "name": "잿돌 고리",
+          "slot": "weapon:ring",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 10,
+          "spr": 15,
+          "dex": 13,
+          "pow": 10
+        },
+        "recommendedDistribution": {
+          "spr": 0.6,
+          "dex": 0.4
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 2710,
+        "mainStat": "spr",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     }
   ],
   "extensions": [
@@ -176,7 +518,41 @@
       "ring_slots": 0,
       "armor_type": "medium",
       "source_archetype": "루나레나(Lunarena) 계열 — 4스탯 균등 12",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 25,
+      "unlockCondition": {
+        "type": "level",
+        "level": 25,
+        "questId": null,
+        "description": "계정 레벨 25 이상",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_sword_01",
+          "name": "잿돌 장검",
+          "slot": "weapon:sword",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 12,
+          "spr": 12,
+          "dex": 12,
+          "pow": 12
+        },
+        "recommendedDistribution": {
+          "str": 0.5,
+          "dex": 0.5
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 2170,
+        "mainStat": "str",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "arcanist",
@@ -200,7 +576,41 @@
       "ring_slots": 3,
       "armor_type": "robe",
       "source_archetype": "아즐라(Azlar) 계열 — 정신 18, 반지 3개 착용(무기 없음)",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 35,
+      "unlockCondition": {
+        "type": "quest",
+        "level": 35,
+        "questId": "q_desert_echo",
+        "description": "모래에 남은 메아리 완료(레벨 35 이상)",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_ring_00",
+          "name": "잿돌 고리",
+          "slot": "weapon:ring",
+          "quantity": 3
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 10,
+          "spr": 18,
+          "dex": 8,
+          "pow": 12
+        },
+        "recommendedDistribution": {
+          "spr": 0.7,
+          "pow": 0.3
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 3250,
+        "mainStat": "spr",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     },
     {
       "id": "weaponmaster",
@@ -224,7 +634,41 @@
       "ring_slots": 0,
       "armor_type": "medium",
       "source_archetype": "데스티노(Destino) 계열 — 검·활·총",
-      "source": "확인(원작 공식 표 — 포인트당 상승치)"
+      "source": "확인(원작 공식 표 — 포인트당 상승치)",
+      "unlockLevel": 45,
+      "unlockCondition": {
+        "type": "quest",
+        "level": 45,
+        "questId": "q_frost_forge",
+        "description": "서리 고원의 옛 대장간 완료(레벨 45 이상)",
+        "unlockScope": "account",
+        "source": "설계값"
+      },
+      "startingWeapons": [
+        {
+          "itemId": "wp_sword_01",
+          "name": "잿돌 장검",
+          "slot": "weapon:sword",
+          "quantity": 1
+        }
+      ],
+      "statGrowth": {
+        "perLevelPoints": 3,
+        "perPoint": {
+          "str": 14,
+          "spr": 10,
+          "dex": 14,
+          "pow": 10
+        },
+        "recommendedDistribution": {
+          "str": 0.5,
+          "dex": 0.5
+        },
+        "distributionSum": 1.0,
+        "maxMainStatAt60": 2530,
+        "mainStat": "str",
+        "source": "perPoint=원작 공식 표[확인] / recommendedDistribution·maxMainStatAt60=설계값"
+      }
     }
   ]
 }

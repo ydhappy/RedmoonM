@@ -1,11 +1,11 @@
 {
   "_source": "원작 몬스터 이름·등장 지역 감각은 커뮤니티 위키/육성 가이드 참고. HP·공격력·방어력·경험치는 우리 서버 설계값.",
-  "_note": "HP·공격력·방어력은 60레벨 압축 설계식, 경험치는 progression.json 의 typical_monster_exp(floor5)와 일치한다. 보스 경험치는 '해당 레벨 요구 경험치의 10%'(원작 10% 캡)를 정확히 채운다 — typical의 ×1.6~×3.0. attackType 4종(melee/ranged/psychic/splash)과 defenseIgnored(정신 공격=기골 무시), traits 는 원작 전투 구조(확인)를 필드화한 것이다. stats 4계수는 우리 설계값(원작 HP·계수 비공개).",
+  "_note": "HP·공격력·방어력은 60레벨 압축 설계식, 경험치는 progression.json 의 typical_monster_exp(floor5)와 일치한다. 보스 경험치는 '해당 레벨 요구 경험치의 10%'(원작 10% 캡)를 정확히 채운다 — typical의 ×1.6~×3.0. attackType 4종(melee/ranged/psychic/splash)과 defenseIgnored(정신 공격=기골 무시), traits 는 원작 전투 구조(확인)를 필드화한 것이다. stats 4계수는 우리 설계값(원작 HP·계수 비공개). [seed v2.1 2026-12-08] 확정 1항 반영 — exp 를 progression v2.1 의 typical_monster_exp(비보스 = floor5(exp_to_next(L)/kills_target(L)), 보스 = floor5(exp_to_next(L)/10)) 로 다시 계산했다. HP·공격·방어·속성·서식지·드랍 목록은 v2 그대로이며, 레벨·이름도 바꾸지 않았다.",
   "formula": {
     "hp": "round(20 + 9*level^1.55) (보스 ×4.5)",
     "attack": "round(6 + 3.2*level^1.25) (보스 ×1.6)",
     "defense": "round(1.5*level^1.15) (보스 ×1.6)",
-    "exp": "비보스 = progression.json typical_monster_exp(level), 보스 = floor5(exp_to_next(level)/10) — 원작 10% 캡"
+    "exp": "비보스 = progression.json typical_monster_exp(level) = floor5(exp_to_next(level)/kills_target(level)), kills_target(L) = 16+6×floor(L/6) (v2.1) · 보스 = floor5(exp_to_next(level)/10) — 원작 10% 캡"
   },
   "attackType_enum": {
     "melee": "근접",
@@ -28,7 +28,7 @@
       "hp": 46,
       "attack": 14,
       "defense": 3,
-      "exp": 60,
+      "exp": 35,
       "mapIds": [
         "train",
         "residential"
@@ -60,7 +60,7 @@
       "hp": 97,
       "attack": 24,
       "defense": 7,
-      "exp": 360,
+      "exp": 225,
       "mapIds": [
         "residential"
       ],
@@ -92,7 +92,7 @@
       "hp": 246,
       "attack": 49,
       "defense": 16,
-      "exp": 2080,
+      "exp": 1040,
       "mapIds": [
         "residential",
         "downtown"
@@ -125,7 +125,7 @@
       "hp": 682,
       "attack": 108,
       "defense": 36,
-      "exp": 13690,
+      "exp": 5865,
       "mapIds": [
         "downtown"
       ],
@@ -157,7 +157,7 @@
       "hp": 1104,
       "attack": 158,
       "defense": 52,
-      "exp": 33460,
+      "exp": 12790,
       "mapIds": [
         "downtown"
       ],
@@ -190,7 +190,7 @@
       "hp": 1509,
       "attack": 203,
       "defense": 66,
-      "exp": 60100,
+      "exp": 21035,
       "mapIds": [
         "junkyard"
       ],
@@ -222,7 +222,7 @@
       "hp": 1864,
       "attack": 240,
       "defense": 78,
-      "exp": 89180,
+      "exp": 29080,
       "mapIds": [
         "junkyard"
       ],
@@ -255,7 +255,7 @@
       "hp": 2148,
       "attack": 269,
       "defense": 87,
-      "exp": 122760,
+      "exp": 40030,
       "mapIds": [
         "junkyard"
       ],
@@ -288,7 +288,7 @@
       "hp": 2549,
       "attack": 308,
       "defense": 98,
-      "exp": 171060,
+      "exp": 52630,
       "mapIds": [
         "desert"
       ],
@@ -360,7 +360,7 @@
       "hp": 3306,
       "attack": 379,
       "defense": 119,
-      "exp": 302170,
+      "exp": 88565,
       "mapIds": [
         "snowfield"
       ],
@@ -394,7 +394,7 @@
       "hp": 3652,
       "attack": 410,
       "defense": 129,
-      "exp": 366450,
+      "exp": 103060,
       "mapIds": [
         "snowfield"
       ],
@@ -428,7 +428,7 @@
       "hp": 4132,
       "attack": 453,
       "defense": 141,
-      "exp": 503815,
+      "exp": 141695,
       "mapIds": [
         "orbital"
       ],
@@ -460,7 +460,7 @@
       "hp": 4632,
       "attack": 496,
       "defense": 154,
-      "exp": 646545,
+      "exp": 175490,
       "mapIds": [
         "orbital",
         "freetown"
@@ -495,7 +495,7 @@
       "hp": 4761,
       "attack": 507,
       "defense": 157,
-      "exp": 696070,
+      "exp": 188930,
       "mapIds": [
         "freetown"
       ],

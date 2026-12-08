@@ -1,6 +1,6 @@
 {
   "_source": "아이템 부위·등급 계열·강화 구조는 원작 공개 정보(상점 목록·공식 가이드·점검 공지)를 참고하고, 이름·수치·가격은 우리 서버 자체 설계.",
-  "_note": "표시 이름은 자체 작명표(잿돌→무쇠→물빛→별무리→자람)로 새로 지었고, 원작 목록에서 온 이름은 source_name 주석 필드에만 남긴다. 공격력·방어력·가격·드랍처는 60레벨 서버 설계값이며 원작 수치가 아니다. 강화 확률표(+1~+20)는 원작 미공개로 전부 설계값이다.",
+  "_note": "표시 이름은 자체 작명표(잿돌→무쇠→물빛→별무리→자람)로 새로 지었고, 원작 목록에서 온 이름은 source_name 주석 필드에만 남긴다. 공격력·방어력·가격·드랍처는 60레벨 서버 설계값이며 원작 수치가 아니다. 강화 확률표(+1~+20)는 원작 미공개로 전부 설계값이다. [seed v2.1 2026-12-08] 확정 3·4·5항 반영 — (3) 성장 아이템 단수당 상승률을 방어구 +10%, 무기·고리 +15%로 나눴다. (4) 1레벨 반지 무기 wp_ring_00(잿돌 고리)을 신설하고 상점·드랍 경로를 붙였다. (5) 일반 상점 장비·액세서리 가격 ×12, 물약 ×4. 강화 재료 가격과 강화 기준가(enhanceBaseValue)는 상점가 인상과 분리했다 — 강화비 곡선(08 §4.5, +15까지 3~7시간)을 지키기 위해서다. 기존 아이템의 id·등급·부위·능력치는 v2 그대로이고 가격만 바뀐다.",
   "design": {
     "grades": [
       "일반",
@@ -21,7 +21,7 @@
       "gold": "지구 구간(1~49) 상점·드랍",
       "tau": "궤도 이후(50~60) 상점·드랍"
     },
-    "stage_formula": "stage_formula: attack = base_attack + round((stage + str + spr + dex + pow) * 0.5) — 원작 성장 아이템의 '단수 + 4스탯' 규칙을 옮긴 설계식",
+    "stage_formula": "attack = round(base_attack × (1 + 0.15 × stage)), defense = round(base_defense × (1 + 0.10 × stage)), spirit_attack / spr_bonus = round(base × (1 + 0.15 × stage)) — stage = 고유단수 + 근력·정신·민첩·기골 단수(각 0~4) 합 0~20. v2 는 전 부위 15%였고, v2.1 은 확정 3항에 따라 방어구만 10%로 낮췄다.",
     "enhancement": {
       "max_level": 20,
       "safe_until": 5,
@@ -32,140 +32,140 @@
           "success_rate": 100,
           "fail_effect": "유지",
           "break_rate": 0,
-          "note": "안전 구간(+1~+5)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 2,
           "success_rate": 100,
           "fail_effect": "유지",
           "break_rate": 0,
-          "note": "안전 구간(+1~+5)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 3,
           "success_rate": 100,
           "fail_effect": "유지",
           "break_rate": 0,
-          "note": "안전 구간(+1~+5)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 4,
           "success_rate": 100,
           "fail_effect": "유지",
           "break_rate": 0,
-          "note": "안전 구간(+1~+5)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 5,
           "success_rate": 100,
           "fail_effect": "유지",
           "break_rate": 0,
-          "note": "안전 구간(+1~+5)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 6,
           "success_rate": 70,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 7,
           "success_rate": 55,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 8,
           "success_rate": 45,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 9,
           "success_rate": 35,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 10,
           "success_rate": 25,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 11,
           "success_rate": 22,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 12,
           "success_rate": 19,
-          "fail_effect": "하락",
+          "fail_effect": "유지",
           "break_rate": 0,
-          "note": "하락 구간(+6~+12)"
+          "note": "실패 시 단계 유지(+1~+12)"
         },
         {
           "level": 13,
           "success_rate": 16,
           "fail_effect": "파괴",
           "break_rate": 5,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 14,
           "success_rate": 14,
           "fail_effect": "파괴",
           "break_rate": 7,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 15,
           "success_rate": 12,
           "fail_effect": "파괴",
           "break_rate": 9,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 16,
           "success_rate": 10,
           "fail_effect": "파괴",
           "break_rate": 11,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 17,
           "success_rate": 8,
           "fail_effect": "파괴",
           "break_rate": 13,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 18,
           "success_rate": 6,
           "fail_effect": "파괴",
           "break_rate": 15,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 19,
           "success_rate": 4,
           "fail_effect": "파괴",
           "break_rate": 17,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         },
         {
           "level": 20,
           "success_rate": 2,
           "fail_effect": "파괴",
           "break_rate": 20,
-          "note": "파괴 구간(+13~+20)"
+          "note": "실패 시 break_rate% 확률로 파괴, 나머지는 단계 유지(+13~+20)"
         }
       ],
       "note": "원작은 +0~+20 강화와 월장석·세이프가드 재료가 있었다(확인). 성공·하락·파괴 확률은 비공개(U5)라 전부 우리 설계값이며, 06 문서 §5-2 권장안을 그대로 표로 옮겼다.",
@@ -173,6 +173,98 @@
         "+1~+10": "월장석",
         "+11~+20": "황장석",
         "보조": "세이프가드(파괴→실패 전환)"
+      },
+      "fail_effect_rule": "실패 판정: (1-success_rate) 중 break_rate% 가 파괴, 나머지는 단계 유지. 세이프가드는 파괴를 유지로 바꾼다. v1 의 '하락' 규칙은 +11~+12 성공률 22/19% 구간에서 기대 시도가 20만 회를 넘어 사실상 도달 불가여서 v2 에서 제거했다(08 문서 §4-5).",
+      "material_table": {
+        "materials": {
+          "mat_moonstone": {
+            "name": "월장석",
+            "use": "+1~+10",
+            "price": {
+              "gold": 120,
+              "tau": 1.2
+            }
+          },
+          "mat_sunstone": {
+            "name": "황장석",
+            "use": "+11~+20",
+            "price": {
+              "gold": 800,
+              "tau": 8
+            }
+          },
+          "mat_safeguard": {
+            "name": "세이프가드",
+            "use": "파괴를 실패로 전환(선택)",
+            "price": {
+              "gold": 3000,
+              "tau": 30
+            }
+          }
+        },
+        "bands": [
+          {
+            "enhanceFrom": 1,
+            "enhanceTo": 5,
+            "materials": [
+              {
+                "itemId": "mat_moonstone",
+                "amount": 1
+              }
+            ],
+            "note": "안전 구간(실패 유지)"
+          },
+          {
+            "enhanceFrom": 6,
+            "enhanceTo": 10,
+            "materials": [
+              {
+                "itemId": "mat_moonstone",
+                "amount": 2
+              }
+            ],
+            "note": "실패 유지 구간"
+          },
+          {
+            "enhanceFrom": 11,
+            "enhanceTo": 15,
+            "materials": [
+              {
+                "itemId": "mat_moonstone",
+                "amount": 3
+              },
+              {
+                "itemId": "mat_sunstone",
+                "amount": 1
+              }
+            ],
+            "note": "파괴 구간 진입"
+          },
+          {
+            "enhanceFrom": 16,
+            "enhanceTo": 20,
+            "materials": [
+              {
+                "itemId": "mat_sunstone",
+                "amount": 2
+              },
+              {
+                "itemId": "mat_safeguard",
+                "amount": 1
+              }
+            ],
+            "note": "세이프가드 필수 권장"
+          }
+        ],
+        "gold_cost_rule": "attemptGold(n) = round5(enhanceBaseValue × 3 × 0.08 × n). enhanceBaseValue = v2 기본가(상점가 인상 전 price) 또는 price 0 이면 4000 + 150×required_level. v2.1 상점가 인상(×12)은 강화비에 적용하지 않는다.",
+        "grade_max_enhance": {
+          "일반": 10,
+          "고급": 15,
+          "희귀": 20,
+          "전설": 20,
+          "성장": 0
+        },
+        "source": "설계값(원작 재료 3종·최대 +20·세이프가드 구조는 확인[05 §6.2], 소모량·비용은 미공개)"
       }
     },
     "slot_enum": {
@@ -199,6 +291,24 @@
         "ring",
         "anklet"
       ]
+    },
+    "drop_source_rule": "dropSources 는 아이템 하나가 세상에 들어오는 모든 경로다. monster 의 rate 는 drops.json 의 같은 행과 같고, shop 은 price>0 인 아이템만, quest·craft 는 설계 예정 콘텐츠다.",
+    "growth_stage_rule": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n). 캐릭터 경험치를 직접 소모하며, 실패 시 파괴. 총 +20 비용 32,548,850은 60레벨 전체 누적(206,884,070)의 15.7%, 50레벨부터 3.5레벨분이다. 단수당 상승률은 방어구 10%, 무기·고리 15%(확정 3항).",
+    "currency_scope_note": "required_level 50 이상 아이템은 tau 지역에서만 쓰이므로 강화 비용을 tau로 환산해 표기한다(1/100).",
+    "price_inflation": {
+      "confirmed": {
+        "item": 5,
+        "decision": "일반 상점 장비·아이템 가격 ×10~15, 물약 가격 ×3~5"
+      },
+      "equipmentMultiplier": 12,
+      "potionMultiplier": 3,
+      "applied": "무기·방어구·액세서리 price (×12, 5 단위 반올림) / 물약 3종(×4)",
+      "excluded": [
+        "강화 재료 3종(월장석·황장석·세이프가드) — 재료까지 ×12 로 올리면 +20 강화비가 12배가 되어 08 §4.5 의 '+15까지 3~7시간' 설계가 40시간대로 깨진다. 재료는 상점 장비가 아니라 강화 소모품이므로 제외했다.",
+        "강화 기준가(enhanceBaseValue) — 상점가와 분리해 v2 기본가를 유지한다."
+      ],
+      "sellRatio": 0.25,
+      "source": "설계값 — 인상 폭은 확정 범위(10~15, 3~5) 안에서 하단·중단을 골랐다: 08b 검산에서 상점 구매 10~25분, 물약 지출 비중 8~19%가 되는 값을 선택했다."
     }
   },
   "items": [
@@ -210,11 +320,53 @@
       "slot": "weapon:sword",
       "required_level": 1,
       "attack": 14,
-      "price": 5,
+      "price": 60,
       "classes": [
         "swordsman",
-        "shaman"
-      ]
+        "shaman",
+        "allrounder",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 5,
+      "priceV2": 5,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_sword_02",
@@ -224,11 +376,69 @@
       "slot": "weapon:sword",
       "required_level": 24,
       "attack": 96,
-      "price": 3200,
+      "price": 38400,
       "classes": [
         "swordsman",
-        "shaman"
-      ]
+        "shaman",
+        "allrounder",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 3200,
+      "priceV2": 3200,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 38400,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 3840,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 7680,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 11520,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "wp_sword_03",
@@ -242,12 +452,92 @@
       "price": 0,
       "classes": [
         "swordsman",
-        "shaman"
+        "shaman",
+        "allrounder",
+        "weaponmaster"
       ],
       "drop_from": [
         "mutant",
         "spy_king"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "mutant",
+          "monsterName": "돌연변이",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "monster",
+          "monsterId": "spy_king",
+          "monsterName": "첩자장",
+          "rate": 7.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_sword_04",
@@ -260,12 +550,84 @@
       "defense": 60,
       "price": 0,
       "classes": [
-        "swordsman"
+        "swordsman",
+        "allrounder",
+        "weaponmaster"
       ],
       "drop_from": [
         "palace_guardian"
       ],
-      "dex_bonus": 120
+      "dex_bonus": 120,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_spear_01",
@@ -275,11 +637,51 @@
       "slot": "weapon:spear",
       "required_level": 1,
       "attack": 15,
-      "price": 6,
+      "price": 70,
       "classes": [
         "pikeman"
       ],
-      "range": 2
+      "range": 2,
+      "enhanceBaseValue": 6,
+      "priceV2": 6,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 70,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 15,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_spear_02",
@@ -289,11 +691,67 @@
       "slot": "weapon:spear",
       "required_level": 24,
       "attack": 102,
-      "price": 3400,
+      "price": 40800,
       "classes": [
         "pikeman"
       ],
-      "range": 2
+      "range": 2,
+      "enhanceBaseValue": 3400,
+      "priceV2": 3400,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 40800,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8160,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 12240,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "wp_spear_03",
@@ -312,7 +770,85 @@
         "mutant",
         "spy_king"
       ],
-      "range": 2
+      "range": 2,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "mutant",
+          "monsterName": "돌연변이",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "monster",
+          "monsterId": "spy_king",
+          "monsterName": "첩자장",
+          "rate": 7.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_spear_04",
@@ -331,7 +867,77 @@
         "palace_guardian"
       ],
       "pow_bonus": 100,
-      "range": 2
+      "range": 2,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_bow_01",
@@ -341,11 +947,53 @@
       "slot": "weapon:bow",
       "required_level": 1,
       "attack": 13,
-      "price": 6,
+      "price": 70,
       "classes": [
-        "archer"
+        "archer",
+        "allrounder",
+        "weaponmaster"
       ],
-      "range": 4
+      "range": 4,
+      "enhanceBaseValue": 6,
+      "priceV2": 6,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 70,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 15,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_bow_02",
@@ -355,11 +1003,69 @@
       "slot": "weapon:bow",
       "required_level": 24,
       "attack": 92,
-      "price": 3300,
+      "price": 39600,
       "classes": [
-        "archer"
+        "archer",
+        "allrounder",
+        "weaponmaster"
       ],
-      "range": 4
+      "range": 4,
+      "enhanceBaseValue": 3300,
+      "priceV2": 3300,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 39600,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 3960,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 7920,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 11880,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "wp_bow_03",
@@ -371,12 +1077,84 @@
       "attack": 205,
       "price": 0,
       "classes": [
-        "archer"
+        "archer",
+        "allrounder",
+        "weaponmaster"
       ],
       "drop_from": [
         "spy_king"
       ],
-      "range": 5
+      "range": 5,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "spy_king",
+          "monsterName": "첩자장",
+          "rate": 7.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_bow_04",
@@ -388,13 +1166,85 @@
       "attack": 320,
       "price": 0,
       "classes": [
-        "archer"
+        "archer",
+        "allrounder",
+        "weaponmaster"
       ],
       "drop_from": [
         "palace_guardian"
       ],
       "dex_bonus": 140,
-      "range": 6
+      "range": 6,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_gun_01",
@@ -404,11 +1254,52 @@
       "slot": "weapon:gun",
       "required_level": 1,
       "attack": 16,
-      "price": 8,
+      "price": 95,
       "classes": [
-        "gunner"
+        "gunner",
+        "weaponmaster"
       ],
-      "range": 4
+      "range": 4,
+      "enhanceBaseValue": 8,
+      "priceV2": 8,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 95,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 20,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_gun_02",
@@ -418,11 +1309,68 @@
       "slot": "weapon:gun",
       "required_level": 24,
       "attack": 100,
-      "price": 3600,
+      "price": 43200,
       "classes": [
-        "gunner"
+        "gunner",
+        "weaponmaster"
       ],
-      "range": 4
+      "range": 4,
+      "enhanceBaseValue": 3600,
+      "priceV2": 3600,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 43200,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4320,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8640,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 12960,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "wp_gun_03",
@@ -434,12 +1382,83 @@
       "attack": 215,
       "price": 0,
       "classes": [
-        "gunner"
+        "gunner",
+        "weaponmaster"
       ],
       "drop_from": [
         "spy_king"
       ],
-      "range": 5
+      "range": 5,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "spy_king",
+          "monsterName": "첩자장",
+          "rate": 7.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_gun_04",
@@ -451,13 +1470,84 @@
       "attack": 350,
       "price": 0,
       "classes": [
-        "gunner"
+        "gunner",
+        "weaponmaster"
       ],
       "drop_from": [
         "palace_guardian"
       ],
       "dex_bonus": 100,
-      "range": 6
+      "range": 6,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_hgun_01",
@@ -467,11 +1557,75 @@
       "slot": "weapon:heavy_gun",
       "required_level": 30,
       "attack": 150,
-      "price": 4800,
+      "price": 57600,
       "classes": [
         "gunner"
       ],
-      "range": 5
+      "range": 5,
+      "enhanceBaseValue": 4800,
+      "priceV2": 4800,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "junkyard",
+          "mapName": "고철 벌판",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 57600,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        },
+        {
+          "type": "quest",
+          "questId": "q_junkyard_arms",
+          "questName": "고철 벌판의 잔해",
+          "level": 30,
+          "quantity": 1,
+          "source": "설계값 — 퀘스트 데이터는 seed v3 후속"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5760,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 11520,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17280,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "wp_hgun_02",
@@ -489,7 +1643,77 @@
         "palace_guardian"
       ],
       "range": 6,
-      "dex_bonus": 60
+      "dex_bonus": 60,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_wand_00",
@@ -500,12 +1724,53 @@
       "required_level": 1,
       "attack": 4,
       "spirit_attack": 12,
-      "price": 5,
+      "price": 60,
       "classes": [
         "invoker",
         "shaman",
-        "archer"
-      ]
+        "archer",
+        "arcanist"
+      ],
+      "enhanceBaseValue": 5,
+      "priceV2": 5,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_wand_01",
@@ -516,12 +1781,53 @@
       "required_level": 10,
       "attack": 6,
       "spirit_attack": 30,
-      "price": 400,
+      "price": 4800,
       "classes": [
         "invoker",
         "shaman",
-        "archer"
-      ]
+        "archer",
+        "arcanist"
+      ],
+      "enhanceBaseValue": 400,
+      "priceV2": 400,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 4800,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 480,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 960,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_wand_02",
@@ -532,12 +1838,77 @@
       "required_level": 24,
       "attack": 12,
       "spirit_attack": 90,
-      "price": 3200,
+      "price": 38400,
       "classes": [
         "invoker",
         "shaman",
-        "archer"
-      ]
+        "archer",
+        "arcanist"
+      ],
+      "enhanceBaseValue": 3200,
+      "priceV2": 3200,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "jester",
+          "monsterName": "광대",
+          "rate": 3.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 38400,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 3840,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 7680,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 11520,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "wp_wand_03",
@@ -551,11 +1922,82 @@
       "price": 0,
       "classes": [
         "invoker",
-        "shaman"
+        "shaman",
+        "arcanist"
       ],
       "drop_from": [
         "temple_priest"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "temple_priest",
+          "monsterName": "성전 사제",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_wand_04",
@@ -569,11 +2011,147 @@
       "price": 0,
       "classes": [
         "invoker",
-        "shaman"
+        "shaman",
+        "arcanist"
       ],
       "drop_from": [
         "palace_guardian"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
+    },
+    {
+      "_id": "wp_ring_00",
+      "name": "잿돌 고리",
+      "source_name": "자체 설계(1레벨 반지 마법 무기)",
+      "grade": "일반",
+      "slot": "weapon:ring",
+      "required_level": 1,
+      "spirit_attack": 4,
+      "price": 60,
+      "classes": [
+        "invoker",
+        "shaman",
+        "arcanist"
+      ],
+      "note": "반지 3슬롯 계보(술사·마법 근접)의 1레벨 시작 무기. v1·v2 에는 반지 무기가 46레벨부터 있어 술사·마법 근접이 시작 무기를 완드로 대체해야 했다(08 v2 §1.4).",
+      "source": "설계값(이름 자체 작명, 수치는 마법 무기 L1 기준)",
+      "enhanceBaseValue": 5,
+      "priceV2": 5,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "hooligan",
+          "monsterName": "불량배",
+          "rate": 6.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "wp_ring_03",
@@ -586,11 +2164,82 @@
       "price": 0,
       "classes": [
         "invoker",
-        "shaman"
+        "shaman",
+        "arcanist"
       ],
       "drop_from": [
         "spy_king"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "spy_king",
+          "monsterName": "첩자장",
+          "rate": 7.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "wp_ring_04",
@@ -603,11 +2252,82 @@
       "price": 0,
       "classes": [
         "invoker",
-        "shaman"
+        "shaman",
+        "arcanist"
       ],
       "drop_from": [
         "palace_guardian"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_chest_01",
@@ -617,10 +2337,50 @@
       "slot": "armor:chest",
       "required_level": 1,
       "defense": 5,
-      "price": 5,
+      "price": 60,
       "classes": [
         "all"
-      ]
+      ],
+      "enhanceBaseValue": 5,
+      "priceV2": 5,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_pants_01",
@@ -630,10 +2390,50 @@
       "slot": "armor:pants",
       "required_level": 1,
       "defense": 5,
-      "price": 5,
+      "price": 60,
       "classes": [
         "all"
-      ]
+      ],
+      "enhanceBaseValue": 5,
+      "priceV2": 5,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_helm_01",
@@ -643,10 +2443,50 @@
       "slot": "armor:helm",
       "required_level": 1,
       "defense": 5,
-      "price": 5,
+      "price": 60,
       "classes": [
         "all"
-      ]
+      ],
+      "enhanceBaseValue": 5,
+      "priceV2": 5,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_gloves_01",
@@ -657,10 +2497,58 @@
       "required_level": 5,
       "attack": 2,
       "defense": 5,
-      "price": 8,
+      "price": 95,
       "classes": [
         "all"
-      ]
+      ],
+      "enhanceBaseValue": 8,
+      "priceV2": 8,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "hooligan",
+          "monsterName": "불량배",
+          "rate": 6.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 95,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 20,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_boots_01",
@@ -670,11 +2558,51 @@
       "slot": "armor:boots",
       "required_level": 3,
       "defense": 5,
-      "price": 8,
+      "price": 95,
       "classes": [
         "all"
       ],
-      "dex_bonus": 10
+      "dex_bonus": 10,
+      "enhanceBaseValue": 8,
+      "priceV2": 8,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 95,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 20,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_shield_01",
@@ -684,12 +2612,62 @@
       "slot": "armor:shield",
       "required_level": 8,
       "defense": 20,
-      "price": 40,
+      "price": 480,
       "classes": [
         "pikeman",
         "swordsman",
-        "gunner"
-      ]
+        "gunner",
+        "allrounder",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 40,
+      "priceV2": 40,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "spy",
+          "monsterName": "첩자",
+          "rate": 6.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 480,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 95,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_belt_01",
@@ -699,10 +2677,58 @@
       "slot": "armor:belt",
       "required_level": 10,
       "defense": 8,
-      "price": 60,
+      "price": 720,
       "classes": [
         "all"
-      ]
+      ],
+      "enhanceBaseValue": 60,
+      "priceV2": 60,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "bully",
+          "monsterName": "건달",
+          "rate": 6.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 720,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 70,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 145,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ar_chest_02",
@@ -712,13 +2738,82 @@
       "slot": "armor:chest",
       "required_level": 24,
       "defense": 110,
-      "price": 4200,
+      "price": 50400,
       "classes": [
         "pikeman",
         "swordsman",
         "gunner",
-        "archer"
-      ]
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 4200,
+      "priceV2": 4200,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "cyborg",
+          "monsterName": "사이보그",
+          "rate": 3.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 50400,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5040,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 15120,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ar_pants_02",
@@ -728,13 +2823,82 @@
       "slot": "armor:pants",
       "required_level": 24,
       "defense": 60,
-      "price": 2600,
+      "price": 31200,
       "classes": [
         "pikeman",
         "swordsman",
         "gunner",
-        "archer"
-      ]
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 2600,
+      "priceV2": 2600,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "jester",
+          "monsterName": "광대",
+          "rate": 3.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 31200,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 3120,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 6240,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 9360,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ar_helm_02",
@@ -744,10 +2908,66 @@
       "slot": "armor:helm",
       "required_level": 24,
       "defense": 40,
-      "price": 1800,
+      "price": 21600,
       "classes": [
         "all"
-      ]
+      ],
+      "enhanceBaseValue": 1800,
+      "priceV2": 1800,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 21600,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 2160,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4320,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 6480,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ar_gloves_02",
@@ -758,13 +2978,82 @@
       "required_level": 24,
       "attack": 10,
       "defense": 30,
-      "price": 2000,
+      "price": 24000,
       "classes": [
         "pikeman",
         "swordsman",
         "gunner",
-        "archer"
-      ]
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 2000,
+      "priceV2": 2000,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "dragon_infantry",
+          "monsterName": "용족 보병",
+          "rate": 3.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 24000,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 2400,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4800,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 7200,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ar_boots_02",
@@ -774,14 +3063,75 @@
       "slot": "armor:boots",
       "required_level": 24,
       "defense": 70,
-      "price": 2400,
+      "price": 28800,
       "classes": [
         "pikeman",
         "swordsman",
         "gunner",
-        "archer"
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
       ],
-      "dex_bonus": 80
+      "dex_bonus": 80,
+      "enhanceBaseValue": 2400,
+      "priceV2": 2400,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 28800,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 2880,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5760,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8640,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ar_shield_02",
@@ -791,12 +3141,78 @@
       "slot": "armor:shield",
       "required_level": 24,
       "defense": 120,
-      "price": 5000,
+      "price": 60000,
       "classes": [
         "pikeman",
         "swordsman",
-        "gunner"
-      ]
+        "gunner",
+        "allrounder",
+        "weaponmaster"
+      ],
+      "enhanceBaseValue": 5000,
+      "priceV2": 5000,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "dragon_infantry",
+          "monsterName": "용족 보병",
+          "rate": 3.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60000,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 6000,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 12000,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 18000,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ar_chest_03",
@@ -814,7 +3230,85 @@
         "yeti",
         "destroyer"
       ],
-      "pow_bonus": 60
+      "pow_bonus": 60,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "yeti",
+          "monsterName": "설인",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "monster",
+          "monsterId": "destroyer",
+          "monsterName": "파괴자",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_pants_03",
@@ -829,11 +3323,86 @@
         "pikeman",
         "swordsman",
         "gunner",
-        "archer"
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
       ],
       "drop_from": [
         "destroyer"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "destroyer",
+          "monsterName": "파괴자",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_helm_03",
@@ -849,7 +3418,77 @@
       ],
       "drop_from": [
         "yeti"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "yeti",
+          "monsterName": "설인",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_gloves_03",
@@ -866,7 +3505,77 @@
       ],
       "drop_from": [
         "yeti"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "yeti",
+          "monsterName": "설인",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_boots_03",
@@ -884,7 +3593,85 @@
         "scout_drone",
         "scout_robot"
       ],
-      "dex_bonus": 190
+      "dex_bonus": 190,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "scout_drone",
+          "monsterName": "정찰기",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "monster",
+          "monsterId": "scout_robot",
+          "monsterName": "정찰로봇",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_shield_03",
@@ -898,11 +3685,83 @@
       "classes": [
         "pikeman",
         "swordsman",
-        "gunner"
+        "gunner",
+        "allrounder",
+        "weaponmaster"
       ],
       "drop_from": [
         "destroyer"
-      ]
+      ],
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "destroyer",
+          "monsterName": "파괴자",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_belt_03",
@@ -919,7 +3778,77 @@
       "drop_from": [
         "scout_robot"
       ],
-      "str_bonus": 300
+      "str_bonus": 300,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "scout_robot",
+          "monsterName": "정찰로봇",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_chest_04",
@@ -934,12 +3863,87 @@
         "pikeman",
         "swordsman",
         "gunner",
-        "archer"
+        "archer",
+        "invoker",
+        "shaman",
+        "allrounder",
+        "arcanist",
+        "weaponmaster"
       ],
       "drop_from": [
         "palace_guardian"
       ],
-      "pow_bonus": 120
+      "pow_bonus": 120,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ar_shield_04",
@@ -952,12 +3956,85 @@
       "price": 0,
       "classes": [
         "pikeman",
-        "swordsman"
+        "swordsman",
+        "gunner",
+        "allrounder",
+        "weaponmaster"
       ],
       "drop_from": [
         "palace_guardian"
       ],
-      "pow_bonus": 100
+      "pow_bonus": 100,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "palace_guardian",
+          "monsterName": "궁정 수호자",
+          "rate": 2.4,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 50,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 100,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 150,
+          "currency": "tau"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 205,
+          "currency": "tau"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ac_neck_01",
@@ -967,13 +4044,61 @@
       "slot": "accessory:necklace",
       "required_level": 10,
       "defense": 5,
-      "price": 220,
+      "price": 2640,
       "classes": [
         "all"
       ],
       "spr_bonus": 25,
       "dex_bonus": 25,
-      "pow_bonus": 10
+      "pow_bonus": 10,
+      "enhanceBaseValue": 220,
+      "priceV2": 220,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "robber",
+          "monsterName": "도둑",
+          "rate": 6.0,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        },
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 2640,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 265,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 530,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ac_neck_02",
@@ -983,13 +4108,69 @@
       "slot": "accessory:necklace",
       "required_level": 30,
       "defense": 10,
-      "price": 5000,
+      "price": 60000,
       "classes": [
         "all"
       ],
       "spr_bonus": 50,
       "dex_bonus": 50,
-      "pow_bonus": 50
+      "pow_bonus": 50,
+      "enhanceBaseValue": 5000,
+      "priceV2": 5000,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "junkyard",
+          "mapName": "고철 벌판",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 60000,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 6000,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 12000,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 18000,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ac_neck_03",
@@ -1008,7 +4189,77 @@
       ],
       "spr_bonus": 100,
       "dex_bonus": 100,
-      "pow_bonus": 50
+      "pow_bonus": 50,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "spy_king",
+          "monsterName": "첩자장",
+          "rate": 7.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4300,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8600,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 12900,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17200,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "ac_ring_01",
@@ -1017,11 +4268,51 @@
       "grade": "일반",
       "slot": "accessory:ring",
       "required_level": 10,
-      "price": 180,
+      "price": 2160,
       "classes": [
         "all"
       ],
-      "str_bonus": 45
+      "str_bonus": 45,
+      "enhanceBaseValue": 180,
+      "priceV2": 180,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "residential",
+          "mapName": "담장 골목",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 2160,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 215,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 430,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ac_ring_02",
@@ -1030,11 +4321,67 @@
       "grade": "고급",
       "slot": "accessory:ring",
       "required_level": 30,
-      "price": 4200,
+      "price": 50400,
       "classes": [
         "all"
       ],
-      "spr_bonus": 190
+      "spr_bonus": 190,
+      "enhanceBaseValue": 4200,
+      "priceV2": 4200,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "junkyard",
+          "mapName": "고철 벌판",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 50400,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 5040,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 10080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 15120,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 15
     },
     {
       "_id": "ac_ankle_01",
@@ -1043,11 +4390,59 @@
       "grade": "일반",
       "slot": "accessory:anklet",
       "required_level": 20,
-      "price": 900,
+      "price": 10800,
       "classes": [
         "all"
       ],
-      "dex_bonus": 60
+      "dex_bonus": 60,
+      "enhanceBaseValue": 900,
+      "priceV2": 900,
+      "dropSources": [
+        {
+          "type": "shop",
+          "mapId": "downtown",
+          "mapName": "등불 거리",
+          "npc": "장비 상인",
+          "currency": "gold",
+          "price": 10800,
+          "source": "설계값(상점 배치) — v2.1 가격 ×12"
+        },
+        {
+          "type": "quest",
+          "questId": "q_downtown_post",
+          "questName": "등불 거리의 소포",
+          "level": 20,
+          "quantity": 1,
+          "source": "설계값 — 퀘스트 데이터는 seed v3 후속"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 1080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 2160,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 10
     },
     {
       "_id": "ac_ankle_03",
@@ -1063,7 +4458,77 @@
       "drop_from": [
         "temple_priest"
       ],
-      "dex_bonus": 300
+      "dex_bonus": 300,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "monster",
+          "monsterId": "temple_priest",
+          "monsterName": "성전 사제",
+          "rate": 1.2,
+          "rateUnit": "percent",
+          "source": "drops.json 동일 행(설계값)"
+        }
+      ],
+      "enhanceMaterials": [
+        {
+          "enhanceFrom": 1,
+          "enhanceTo": 5,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 4360,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 6,
+          "enhanceTo": 10,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 2
+            }
+          ],
+          "goldCostPerAttemptAtTop": 8720,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 11,
+          "enhanceTo": 15,
+          "materials": [
+            {
+              "itemId": "mat_moonstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_sunstone",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 13080,
+          "currency": "gold"
+        },
+        {
+          "enhanceFrom": 16,
+          "enhanceTo": 20,
+          "materials": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 2
+            },
+            {
+              "itemId": "mat_safeguard",
+              "amount": 1
+            }
+          ],
+          "goldCostPerAttemptAtTop": 17440,
+          "currency": "gold"
+        }
+      ],
+      "maxEnhance": 20
     },
     {
       "_id": "gn_sword",
@@ -1076,13 +4541,176 @@
       "price": 0,
       "classes": [
         "swordsman",
-        "shaman"
+        "shaman",
+        "allrounder",
+        "weaponmaster"
       ],
       "acquisition": "제작(천공 강화소)",
       "base_attack": 80,
-      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "stage_formula": "attack = round(base_attack × (1 + 0.15 × stage)), spirit_attack = round(base_spr × (1 + 0.15 × stage)) — 무기 단수당 +15%",
       "max_stage": 20,
-      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.15,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 80,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.75,
+            "attack": 140,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.5,
+            "attack": 200,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 15,
+            "multiplier": 3.25,
+            "attack": 260,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 20,
+            "multiplier": 4.0,
+            "attack": 320,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 15%"
+      }
     },
     {
       "_id": "gn_spear",
@@ -1099,9 +4727,170 @@
       "range": 2,
       "acquisition": "제작(천공 강화소)",
       "base_attack": 85,
-      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "stage_formula": "attack = round(base_attack × (1 + 0.15 × stage)), spirit_attack = round(base_spr × (1 + 0.15 × stage)) — 무기 단수당 +15%",
       "max_stage": 20,
-      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.15,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 85,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.75,
+            "attack": 149,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.5,
+            "attack": 212,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 15,
+            "multiplier": 3.25,
+            "attack": 276,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 20,
+            "multiplier": 4.0,
+            "attack": 340,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 15%"
+      }
     },
     {
       "_id": "gn_bow",
@@ -1113,14 +4902,177 @@
       "attack": 78,
       "price": 0,
       "classes": [
-        "archer"
+        "archer",
+        "allrounder",
+        "weaponmaster"
       ],
       "range": 5,
       "acquisition": "제작(천공 강화소)",
       "base_attack": 78,
-      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "stage_formula": "attack = round(base_attack × (1 + 0.15 × stage)), spirit_attack = round(base_spr × (1 + 0.15 × stage)) — 무기 단수당 +15%",
       "max_stage": 20,
-      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.15,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 78,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.75,
+            "attack": 136,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.5,
+            "attack": 195,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 15,
+            "multiplier": 3.25,
+            "attack": 254,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 20,
+            "multiplier": 4.0,
+            "attack": 312,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 15%"
+      }
     },
     {
       "_id": "gn_gun",
@@ -1132,14 +5084,176 @@
       "attack": 88,
       "price": 0,
       "classes": [
-        "gunner"
+        "gunner",
+        "weaponmaster"
       ],
       "range": 5,
       "acquisition": "제작(천공 강화소)",
       "base_attack": 88,
-      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "stage_formula": "attack = round(base_attack × (1 + 0.15 × stage)), spirit_attack = round(base_spr × (1 + 0.15 × stage)) — 무기 단수당 +15%",
       "max_stage": 20,
-      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.15,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 88,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.75,
+            "attack": 154,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.5,
+            "attack": 220,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 15,
+            "multiplier": 3.25,
+            "attack": 286,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 20,
+            "multiplier": 4.0,
+            "attack": 352,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": null
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 15%"
+      }
     },
     {
       "_id": "gn_wand",
@@ -1153,13 +5267,175 @@
       "price": 0,
       "classes": [
         "invoker",
-        "shaman"
+        "shaman",
+        "arcanist"
       ],
       "acquisition": "제작(천공 강화소)",
       "base_attack": 30,
-      "stage_formula": "attack = base_attack + round((stage + str + spr + dex + pow) * 0.5)",
+      "stage_formula": "attack = round(base_attack × (1 + 0.15 × stage)), spirit_attack = round(base_spr × (1 + 0.15 × stage)) — 무기 단수당 +15%",
       "max_stage": 20,
-      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.15,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 30,
+            "defense": null,
+            "spiritAttack": 120,
+            "sprBonus": null
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.75,
+            "attack": 52,
+            "defense": null,
+            "spiritAttack": 210,
+            "sprBonus": null
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.5,
+            "attack": 75,
+            "defense": null,
+            "spiritAttack": 300,
+            "sprBonus": null
+          },
+          {
+            "stage": 15,
+            "multiplier": 3.25,
+            "attack": 98,
+            "defense": null,
+            "spiritAttack": 390,
+            "sprBonus": null
+          },
+          {
+            "stage": 20,
+            "multiplier": 4.0,
+            "attack": 120,
+            "defense": null,
+            "spiritAttack": 480,
+            "sprBonus": null
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 15%"
+      }
     },
     {
       "_id": "gn_armor",
@@ -1174,10 +5450,171 @@
         "all"
       ],
       "acquisition": "제작(천공 강화소)",
-      "stage_formula": "defense = base_defense + round((stage + pow) * 8)",
+      "stage_formula": "defense = round(base_defense × (1 + 0.10 × stage)) — 방어구 단수당 +10%",
       "max_stage": 20,
       "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
-      "base_defense": 300
+      "base_defense": 300,
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.1,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 0,
+            "defense": 300,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.5,
+            "attack": 0,
+            "defense": 450,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.0,
+            "attack": 0,
+            "defense": 600,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 15,
+            "multiplier": 2.5,
+            "attack": 0,
+            "defense": 750,
+            "spiritAttack": null,
+            "sprBonus": null
+          },
+          {
+            "stage": 20,
+            "multiplier": 3.0,
+            "attack": 0,
+            "defense": 900,
+            "spiritAttack": null,
+            "sprBonus": null
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 10%"
+      }
     },
     {
       "_id": "gn_ring",
@@ -1192,9 +5629,170 @@
       ],
       "spr_bonus": 100,
       "acquisition": "제작(천공 강화소)",
-      "stage_formula": "spirit_attack = round((stage + spr) * 2)",
+      "stage_formula": "spr_bonus = round(base_bonus × (1 + 0.15 × stage)) — 고리 단수당 +15%",
       "max_stage": 20,
-      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)"
+      "fail_rule": "강화 실패 시 파괴(세이프가드로 실패 전환)",
+      "enhanceBaseValue": 0,
+      "dropSources": [
+        {
+          "type": "craft",
+          "mapId": "freetown",
+          "mapName": "쉼터 마을",
+          "npc": "천공 강화소",
+          "currency": "tau",
+          "price": 60,
+          "recipe": [
+            {
+              "itemId": "mat_sunstone",
+              "amount": 3
+            },
+            {
+              "itemId": "mat_moonstone",
+              "amount": 5
+            }
+          ],
+          "source": "원작 성장 아이템은 천공 강화소에서 제작[확인] · 재료·가격은 설계값"
+        }
+      ],
+      "enhanceMaterials": [],
+      "maxEnhance": 0,
+      "growth": {
+        "enabled": true,
+        "maxStage": 20,
+        "stageDefinition": "고유단수(0~4) + 근력단수 + 정신단수 + 민첩단수 + 기골단수(각 0~4) = 총단수 0~20 — 원작 규칙[확인]",
+        "statPerStage": 0.15,
+        "statPerStageV2": 0.15,
+        "formula": "stageExp(n) = round50(exp_to_next(50) × 0.02 × n)",
+        "expSource": "character_exp",
+        "stageExpTable": [
+          {
+            "stage": 1,
+            "requiredExp": 155000
+          },
+          {
+            "stage": 2,
+            "requiredExp": 310000
+          },
+          {
+            "stage": 3,
+            "requiredExp": 465000
+          },
+          {
+            "stage": 4,
+            "requiredExp": 620000
+          },
+          {
+            "stage": 5,
+            "requiredExp": 774950
+          },
+          {
+            "stage": 6,
+            "requiredExp": 929950
+          },
+          {
+            "stage": 7,
+            "requiredExp": 1084950
+          },
+          {
+            "stage": 8,
+            "requiredExp": 1239950
+          },
+          {
+            "stage": 9,
+            "requiredExp": 1394950
+          },
+          {
+            "stage": 10,
+            "requiredExp": 1549950
+          },
+          {
+            "stage": 11,
+            "requiredExp": 1704950
+          },
+          {
+            "stage": 12,
+            "requiredExp": 1859950
+          },
+          {
+            "stage": 13,
+            "requiredExp": 2014950
+          },
+          {
+            "stage": 14,
+            "requiredExp": 2169900
+          },
+          {
+            "stage": 15,
+            "requiredExp": 2324900
+          },
+          {
+            "stage": 16,
+            "requiredExp": 2479900
+          },
+          {
+            "stage": 17,
+            "requiredExp": 2634900
+          },
+          {
+            "stage": 18,
+            "requiredExp": 2789900
+          },
+          {
+            "stage": 19,
+            "requiredExp": 2944900
+          },
+          {
+            "stage": 20,
+            "requiredExp": 3099900
+          }
+        ],
+        "totalExpToMax": 32548850,
+        "equivalentLevelsFrom50": 3.5,
+        "stageStatTable": [
+          {
+            "stage": 0,
+            "multiplier": 1.0,
+            "attack": 0,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": 100
+          },
+          {
+            "stage": 5,
+            "multiplier": 1.75,
+            "attack": 0,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": 175
+          },
+          {
+            "stage": 10,
+            "multiplier": 2.5,
+            "attack": 0,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": 250
+          },
+          {
+            "stage": 15,
+            "multiplier": 3.25,
+            "attack": 0,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": 325
+          },
+          {
+            "stage": 20,
+            "multiplier": 4.0,
+            "attack": 0,
+            "defense": null,
+            "spiritAttack": null,
+            "sprBonus": 400
+          }
+        ],
+        "failRule": "강화 실패 시 아이템 파괴(세이프가드 없음 — 단수는 경험치 강화로만 오른다)",
+        "source": "설계값(원작은 경험치 소모 강화·실패 시 파괴·총단수 5합[확인], 수치는 미공개) — v2.1 방어구 15%"
+      }
     }
   ]
 }

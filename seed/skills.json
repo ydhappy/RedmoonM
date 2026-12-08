@@ -1,6 +1,6 @@
 {
   "_source": "원작 공개 정보: 모든 캐릭터에 선(파랑)/악(빨강) 2계열이 있고, 해금 조건은 레벨·필요 정신·명성 3종이며, 스킬 레벨 게이트는 1·50·100·...(800)이다(확인). 원작 스킬 이름표는 커뮤니티 위키 기준으로만 확인된다.",
-  "_note": "스킬 이름은 자체 작명표로 새로 지었다(원작 스킬명 사용 안 함). 댐/힐 계수·MP·쿨다운은 원작 미공개라 '설계값(원작 미공개)'이다. 60레벨 압축에 맞춰 원작 게이트(1~800)를 1·10·20·30·40·50으로 압축했고, 원작 게이트 값은 source_gate 주석에 남긴다.",
+  "_note": "스킬 이름은 자체 작명표로 새로 지었다(원작 스킬명 사용 안 함). 댐/힐 계수·MP·쿨다운은 원작 미공개라 '설계값(원작 미공개)'이다. 60레벨 압축에 맞춰 원작 게이트(1~800)를 1·10·20·30·40·50으로 압축했고, 원작 게이트 값은 source_gate 주석에 남긴다. [seed seed v2.1 2026-12-08] 확정 2항 반영 — 108종의 kind 를 계보 정체성에 맞춰 재분류하고, 이름과 종류가 어긋난 16종의 이름을 함께 고쳤다(예: 총잡이 T2 '급소 조준' heal→buff, 궁수 T3 '뒤로 걷기' attack→'발목 노리기' debuff). 광역(T5)·필살(T6)은 전 계보 공통을 유지했다. kind 는 형태(attack/buff/debuff/heal/aoe/ultimate), effectType 은 효과(피해/버프/회복/약화)다. 해금 게이트·필요 정신·MP·계수는 v1 값을 그대로 두었다(검증 C8 단조 조건 보존).",
   "design": {
     "unlock_levels": [
       1,
@@ -21,7 +21,54 @@
     "alignment_rule": "alignment=good 이면 명성 0 이상, evil 이면 0 이하에서만 습득·사용 가능. 명성 0은 중립으로 양쪽 모두 사용 불가(06 문서 §5-4).",
     "spirit_rule": "requiredSpirit = round5(unlockLevel^1.2 * (직업 정신 계수 / 10)), 1레벨 스킬은 0",
     "damage_rule": "coefficient 는 '설계값(원작 미공개)'. 물리 스킬은 attack_physical, 정신 스킬은 attack_magic 에 계수를 곱한다.",
-    "aoe_rule": "직업별 광역기(aoe) 해금 레벨을 40으로 통일 — 원작은 광역기 해금 시점 차이가 성장 격차를 만들었다(05 문서 §5 교훈)."
+    "aoe_rule": "직업별 광역기(aoe) 해금 레벨을 40으로 통일 — 원작은 광역기 해금 시점 차이가 성장 격차를 만들었다(05 문서 §5 교훈).",
+    "kind_semantics": {
+      "kind": "형태 — attack·aoe·ultimate(공격 형태) / buff·heal(지원 형태) / debuff(약화 형태)",
+      "effectType": "효과 — damage·buff·heal·debuff. 광역·필살은 계보에 따라 피해 또는 힐·버프가 된다",
+      "rule": "선(good) 계열은 buff·heal(보호·회복·정화), 악(evil) 계열은 attack·debuff(저주·폭발·흡수)만 갖는다. 따라서 계보 차이는 (선 T1~T4 의 버프:회복 비율)과 (악 T1~T4 의 공격:약화 비율)로 만들어진다. T5 광역·T6 필살은 전 계보 공통이다(원작 '광역기 해금 시점 차이 = 성장 격차' 교훈).",
+      "identity": {
+        "pikeman": "근접 탱커 — 방어 버프·자가 회복·약화 위주",
+        "swordsman": "근접 딜러 — 태세 버프 + 연격",
+        "gunner": "원거리 딜러 — 사격 태세 + 공격 4 (약화 없음)",
+        "archer": "원거리 견제 — 기동 버프 + 속박·독",
+        "invoker": "지원·힐러 — 보호 버프 + 회복 2 + 저주 4, 공격기는 광역·필살뿐",
+        "shaman": "지원·디버퍼 — 부적 버프 + 저주 3",
+        "allrounder": "균형 딜러 — 버프·회복 2/2 + 연격 3",
+        "arcanist": "마법 근접 딜러 — 집중 버프 + 회복 3 + 주먹 3",
+        "weaponmaster": "다무기 딜러 — 정비(회복) 3 + 일격 4"
+      },
+      "source": "설계값 — v2 대칭 구조(버프·회복·버프·회복·광역·필살)를 폐기"
+    },
+    "skill_point_rule": {
+      "perLevel": 1,
+      "startLevel": 1,
+      "questBonus": 6,
+      "totalAt60": 66,
+      "costByGate": {
+        "1": 2,
+        "10": 3,
+        "20": 5,
+        "30": 7,
+        "40": 9,
+        "50": 12
+      },
+      "rankCostRule": "rankCost(n) = pointCost + (n-1) × 2",
+      "maxRank": 2,
+      "formula": "pointCost(unlockLevel) = {1:2, 10:3, 20:5, 30:7, 40:9, 50:12}, 2랭크는 +2",
+      "source": "설계값(원작은 스킬 포인트 개념 대신 레벨·정신·명성 3조건 게이트를 썼다[확인])"
+    },
+    "prerequisite_rule": "같은 계보·같은 계열(alignment) 안에서만 선행한다. 2티어부터 같은 계열의 직전 티어 스킬을 요구한다. 계열이 다르면 명성 부호가 반대라 선행 자체가 성립하지 않는다(설계값).",
+    "cast_condition_rule": "requiredWeaponType 은 착용 무기 슬롯 subtype 목록이며 빈 배열이면 무기와 무관(버프)하다. reputationMin/Max 는 양 끝을 배타(>)로 비교한다 — 명성 0 중립은 선/악 모두 사용 불가(06 문서 §5-4).",
+    "value_origin": {
+      "pointCost": "설계값",
+      "maxRank": "설계값",
+      "prerequisites": "설계값",
+      "requiredWeaponType": "설계값",
+      "reputationMin/Max": "설계값(구조는 원작 확인)",
+      "castConditions": "설계값",
+      "requiredSpirit/mpCost/coefficient": "설계값(원작 미공개) — v1 값 유지",
+      "kind": "설계값 — v2.1 재분류(확정 2항)"
+    }
   },
   "skills": [
     {
@@ -37,13 +84,42 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_good_02",
       "classId": "pikeman",
       "alignment": "good",
-      "name": "밀어내기",
+      "name": "숨 고르기",
       "unlockLevel": 10,
       "source_gate": 50,
       "requiredSpirit": 15,
@@ -52,7 +128,40 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "pikeman_good_01",
+      "prerequisites": [
+        "pikeman_good_01"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 3,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_good_03",
@@ -67,7 +176,38 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "pikeman_good_02",
+      "prerequisites": [
+        "pikeman_good_02"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_good_04",
@@ -78,11 +218,42 @@
       "source_gate": 200,
       "requiredSpirit": 45,
       "requiredHonor": 40,
-      "kind": "heal",
+      "kind": "buff",
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "pikeman_good_03",
+      "prerequisites": [
+        "pikeman_good_03"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_good_05",
@@ -97,7 +268,40 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "pikeman_good_04",
+      "prerequisites": [
+        "pikeman_good_04"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 3,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_good_06",
@@ -112,7 +316,40 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "pikeman_good_05",
+      "prerequisites": [
+        "pikeman_good_05"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_evil_01",
@@ -123,11 +360,42 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "attack",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 15,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_evil_02",
@@ -138,11 +406,44 @@
       "source_gate": 50,
       "requiredSpirit": 15,
       "requiredHonor": 0,
-      "kind": "attack",
+      "kind": "debuff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "pikeman_evil_01",
+      "prerequisites": [
+        "pikeman_evil_01"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_evil_03",
@@ -157,7 +458,40 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "pikeman_evil_02",
+      "prerequisites": [
+        "pikeman_evil_02"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_evil_04",
@@ -172,7 +506,40 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "pikeman_evil_03",
+      "prerequisites": [
+        "pikeman_evil_03"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_evil_05",
@@ -187,7 +554,40 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "pikeman_evil_04",
+      "prerequisites": [
+        "pikeman_evil_04"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 3,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "pikeman_evil_06",
@@ -202,13 +602,46 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "pikeman_evil_05",
+      "prerequisites": [
+        "pikeman_evil_05"
+      ],
+      "tree": {
+        "lineage": "pikeman",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "spear"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "pikeman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_good_01",
       "classId": "swordsman",
       "alignment": "good",
-      "name": "곧은 베기",
+      "name": "바른 자세",
       "unlockLevel": 1,
       "source_gate": 1,
       "requiredSpirit": 0,
@@ -217,7 +650,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_good_02",
@@ -228,11 +690,42 @@
       "source_gate": 50,
       "requiredSpirit": 15,
       "requiredHonor": 0,
-      "kind": "heal",
+      "kind": "buff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "swordsman_good_01",
+      "prerequisites": [
+        "swordsman_good_01"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_good_03",
@@ -247,7 +740,38 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "swordsman_good_02",
+      "prerequisites": [
+        "swordsman_good_02"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_good_04",
@@ -262,7 +786,40 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "swordsman_good_03",
+      "prerequisites": [
+        "swordsman_good_03"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 3,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_good_05",
@@ -277,7 +834,40 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "swordsman_good_04",
+      "prerequisites": [
+        "swordsman_good_04"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 3,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_good_06",
@@ -292,7 +882,40 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "swordsman_good_05",
+      "prerequisites": [
+        "swordsman_good_05"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_evil_01",
@@ -303,11 +926,42 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "attack",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 15,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_evil_02",
@@ -322,7 +976,40 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "swordsman_evil_01",
+      "prerequisites": [
+        "swordsman_evil_01"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 20,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_evil_03",
@@ -337,7 +1024,40 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "swordsman_evil_02",
+      "prerequisites": [
+        "swordsman_evil_02"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_evil_04",
@@ -352,7 +1072,40 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "swordsman_evil_03",
+      "prerequisites": [
+        "swordsman_evil_03"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_evil_05",
@@ -367,7 +1120,40 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "swordsman_evil_04",
+      "prerequisites": [
+        "swordsman_evil_04"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 3,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "swordsman_evil_06",
@@ -382,13 +1168,46 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "swordsman_evil_05",
+      "prerequisites": [
+        "swordsman_evil_05"
+      ],
+      "tree": {
+        "lineage": "swordsman",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 3,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "swordsman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_good_01",
       "classId": "gunner",
       "alignment": "good",
-      "name": "견제 사격",
+      "name": "사격 자세",
       "unlockLevel": 1,
       "source_gate": 1,
       "requiredSpirit": 0,
@@ -397,7 +1216,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_good_02",
@@ -408,11 +1256,42 @@
       "source_gate": 50,
       "requiredSpirit": 15,
       "requiredHonor": 0,
-      "kind": "heal",
+      "kind": "buff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "gunner_good_01",
+      "prerequisites": [
+        "gunner_good_01"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_good_03",
@@ -427,13 +1306,44 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "gunner_good_02",
+      "prerequisites": [
+        "gunner_good_02"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_good_04",
       "classId": "gunner",
       "alignment": "good",
-      "name": "매복 사격",
+      "name": "야전 붕대",
       "unlockLevel": 30,
       "source_gate": 200,
       "requiredSpirit": 60,
@@ -442,7 +1352,41 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "gunner_good_03",
+      "prerequisites": [
+        "gunner_good_03"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 9,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_good_05",
@@ -457,7 +1401,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "gunner_good_04",
+      "prerequisites": [
+        "gunner_good_04"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 9,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_good_06",
@@ -472,7 +1450,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "gunner_good_05",
+      "prerequisites": [
+        "gunner_good_05"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 9,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_evil_01",
@@ -483,11 +1495,43 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "attack",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 9,
+        "spCost": 15,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_evil_02",
@@ -502,7 +1546,41 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "gunner_evil_01",
+      "prerequisites": [
+        "gunner_evil_01"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 9,
+        "spCost": 20,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_evil_03",
@@ -513,11 +1591,45 @@
       "source_gate": 100,
       "requiredSpirit": 35,
       "requiredHonor": -20,
-      "kind": "debuff",
+      "kind": "attack",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "gunner_evil_02",
+      "prerequisites": [
+        "gunner_evil_02"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 9,
+        "spCost": 25,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_evil_04",
@@ -532,7 +1644,41 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "gunner_evil_03",
+      "prerequisites": [
+        "gunner_evil_03"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 9,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_evil_05",
@@ -547,7 +1693,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "gunner_evil_04",
+      "prerequisites": [
+        "gunner_evil_04"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 9,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "gunner_evil_06",
@@ -562,7 +1742,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "gunner_evil_05",
+      "prerequisites": [
+        "gunner_evil_05"
+      ],
+      "tree": {
+        "lineage": "gunner",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "gun",
+        "heavy_gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 9,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "gunner_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_good_01",
@@ -577,7 +1791,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_good_02",
@@ -588,17 +1831,48 @@
       "source_gate": 50,
       "requiredSpirit": 15,
       "requiredHonor": 0,
-      "kind": "heal",
+      "kind": "buff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "archer_good_01",
+      "prerequisites": [
+        "archer_good_01"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_good_03",
       "classId": "archer",
       "alignment": "good",
-      "name": "바람 화살",
+      "name": "깃털 걸음",
       "unlockLevel": 20,
       "source_gate": 100,
       "requiredSpirit": 35,
@@ -607,13 +1881,44 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "archer_good_02",
+      "prerequisites": [
+        "archer_good_02"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_good_04",
       "classId": "archer",
       "alignment": "good",
-      "name": "덫 놓기",
+      "name": "약초 붙이기",
       "unlockLevel": 30,
       "source_gate": 200,
       "requiredSpirit": 60,
@@ -622,7 +1927,41 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "archer_good_03",
+      "prerequisites": [
+        "archer_good_03"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 8,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_good_05",
@@ -637,7 +1976,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "archer_good_04",
+      "prerequisites": [
+        "archer_good_04"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 8,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_good_06",
@@ -652,7 +2025,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "archer_good_05",
+      "prerequisites": [
+        "archer_good_05"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 8,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_evil_01",
@@ -663,26 +2070,92 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "debuff",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 8,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_evil_02",
       "classId": "archer",
       "alignment": "evil",
-      "name": "뒤로 걷기",
+      "name": "발목 노리기",
       "unlockLevel": 10,
       "source_gate": 50,
       "requiredSpirit": 15,
       "requiredHonor": 0,
-      "kind": "attack",
+      "kind": "debuff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "archer_evil_01",
+      "prerequisites": [
+        "archer_evil_01"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 8,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_evil_03",
@@ -693,11 +2166,45 @@
       "source_gate": 100,
       "requiredSpirit": 35,
       "requiredHonor": -20,
-      "kind": "debuff",
+      "kind": "attack",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "archer_evil_02",
+      "prerequisites": [
+        "archer_evil_02"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 8,
+        "spCost": 25,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_evil_04",
@@ -708,11 +2215,45 @@
       "source_gate": 200,
       "requiredSpirit": 60,
       "requiredHonor": -40,
-      "kind": "attack",
+      "kind": "debuff",
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "archer_evil_03",
+      "prerequisites": [
+        "archer_evil_03"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 8,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_evil_05",
@@ -727,7 +2268,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "archer_evil_04",
+      "prerequisites": [
+        "archer_evil_04"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 8,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "archer_evil_06",
@@ -742,7 +2317,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "archer_evil_05",
+      "prerequisites": [
+        "archer_evil_05"
+      ],
+      "tree": {
+        "lineage": "archer",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "bow",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 8,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "archer_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_good_01",
@@ -757,7 +2366,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_good_02",
@@ -772,7 +2410,41 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "invoker_good_01",
+      "prerequisites": [
+        "invoker_good_01"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_good_03",
@@ -787,7 +2459,38 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "invoker_good_02",
+      "prerequisites": [
+        "invoker_good_02"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_good_04",
@@ -802,7 +2505,41 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "invoker_good_03",
+      "prerequisites": [
+        "invoker_good_03"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_good_05",
@@ -817,7 +2554,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "invoker_good_04",
+      "prerequisites": [
+        "invoker_good_04"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "area",
+        "range": 7,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_good_06",
@@ -832,7 +2603,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "invoker_good_05",
+      "prerequisites": [
+        "invoker_good_05"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_evil_01",
@@ -843,11 +2648,43 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "debuff",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_evil_02",
@@ -858,11 +2695,45 @@
       "source_gate": 50,
       "requiredSpirit": 30,
       "requiredHonor": 0,
-      "kind": "attack",
+      "kind": "debuff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "invoker_evil_01",
+      "prerequisites": [
+        "invoker_evil_01"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_evil_03",
@@ -877,7 +2748,41 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "invoker_evil_02",
+      "prerequisites": [
+        "invoker_evil_02"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_evil_04",
@@ -888,11 +2793,45 @@
       "source_gate": 200,
       "requiredSpirit": 120,
       "requiredHonor": -40,
-      "kind": "attack",
+      "kind": "debuff",
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "invoker_evil_03",
+      "prerequisites": [
+        "invoker_evil_03"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_evil_05",
@@ -907,7 +2846,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "invoker_evil_04",
+      "prerequisites": [
+        "invoker_evil_04"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 7,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "invoker_evil_06",
@@ -922,7 +2895,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "invoker_evil_05",
+      "prerequisites": [
+        "invoker_evil_05"
+      ],
+      "tree": {
+        "lineage": "invoker",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "invoker_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_good_01",
@@ -937,7 +2944,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_good_02",
@@ -952,7 +2988,43 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "shaman_good_01",
+      "prerequisites": [
+        "shaman_good_01"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_good_03",
@@ -967,7 +3039,38 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "shaman_good_02",
+      "prerequisites": [
+        "shaman_good_02"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_good_04",
@@ -982,7 +3085,43 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "shaman_good_03",
+      "prerequisites": [
+        "shaman_good_03"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_good_05",
@@ -997,7 +3136,43 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "shaman_good_04",
+      "prerequisites": [
+        "shaman_good_04"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "area",
+        "range": 6,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_good_06",
@@ -1012,7 +3187,43 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "shaman_good_05",
+      "prerequisites": [
+        "shaman_good_05"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_evil_01",
@@ -1023,11 +3234,45 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "debuff",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_evil_02",
@@ -1038,11 +3283,47 @@
       "source_gate": 50,
       "requiredSpirit": 25,
       "requiredHonor": 0,
-      "kind": "attack",
+      "kind": "debuff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "shaman_evil_01",
+      "prerequisites": [
+        "shaman_evil_01"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_evil_03",
@@ -1057,7 +3338,43 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "shaman_evil_02",
+      "prerequisites": [
+        "shaman_evil_02"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_evil_04",
@@ -1072,7 +3389,43 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "shaman_evil_03",
+      "prerequisites": [
+        "shaman_evil_03"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_evil_05",
@@ -1087,7 +3440,43 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "shaman_evil_04",
+      "prerequisites": [
+        "shaman_evil_04"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 6,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "shaman_evil_06",
@@ -1102,7 +3491,43 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "shaman_evil_05",
+      "prerequisites": [
+        "shaman_evil_05"
+      ],
+      "tree": {
+        "lineage": "shaman",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "gun",
+        "wand",
+        "ring"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "shaman_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_good_01",
@@ -1117,7 +3542,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_good_02",
@@ -1128,32 +3582,97 @@
       "source_gate": 50,
       "requiredSpirit": 20,
       "requiredHonor": 0,
-      "kind": "heal",
+      "kind": "buff",
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "allrounder_good_01",
+      "prerequisites": [
+        "allrounder_good_01"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_good_03",
       "classId": "allrounder",
       "alignment": "good",
-      "name": "반격의 틀",
+      "name": "균형의 숨",
       "unlockLevel": 20,
       "source_gate": 100,
       "requiredSpirit": 45,
       "requiredHonor": 20,
-      "kind": "buff",
+      "kind": "heal",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "allrounder_good_02",
+      "prerequisites": [
+        "allrounder_good_02"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 5,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_good_04",
       "classId": "allrounder",
       "alignment": "good",
-      "name": "균형의 검",
+      "name": "상처 봉합",
       "unlockLevel": 30,
       "source_gate": 200,
       "requiredSpirit": 70,
@@ -1162,13 +3681,47 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "allrounder_good_03",
+      "prerequisites": [
+        "allrounder_good_03"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 5,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_good_05",
       "classId": "allrounder",
       "alignment": "good",
-      "name": "바람의 발",
+      "name": "휩쓰는 발",
       "unlockLevel": 40,
       "source_gate": 400,
       "requiredSpirit": 100,
@@ -1177,7 +3730,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "allrounder_good_04",
+      "prerequisites": [
+        "allrounder_good_04"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 5,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_good_06",
@@ -1192,7 +3779,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "allrounder_good_05",
+      "prerequisites": [
+        "allrounder_good_05"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 5,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_evil_01",
@@ -1203,11 +3824,43 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "debuff",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 5,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_evil_02",
@@ -1222,7 +3875,41 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "allrounder_evil_01",
+      "prerequisites": [
+        "allrounder_evil_01"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 5,
+        "spCost": 20,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_evil_03",
@@ -1233,11 +3920,45 @@
       "source_gate": 100,
       "requiredSpirit": 45,
       "requiredHonor": -20,
-      "kind": "debuff",
+      "kind": "attack",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "allrounder_evil_02",
+      "prerequisites": [
+        "allrounder_evil_02"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 5,
+        "spCost": 25,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_evil_04",
@@ -1252,7 +3973,41 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "allrounder_evil_03",
+      "prerequisites": [
+        "allrounder_evil_03"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 5,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_evil_05",
@@ -1267,7 +4022,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "allrounder_evil_04",
+      "prerequisites": [
+        "allrounder_evil_04"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 5,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "allrounder_evil_06",
@@ -1282,7 +4071,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "allrounder_evil_05",
+      "prerequisites": [
+        "allrounder_evil_05"
+      ],
+      "tree": {
+        "lineage": "allrounder",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 5,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "allrounder_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_good_01",
@@ -1297,7 +4120,36 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_good_02",
@@ -1312,28 +4164,96 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "arcanist_good_01",
+      "prerequisites": [
+        "arcanist_good_01"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_good_03",
       "classId": "arcanist",
       "alignment": "good",
-      "name": "염동 밀치기",
+      "name": "빛의 손길",
       "unlockLevel": 20,
       "source_gate": 100,
       "requiredSpirit": 65,
       "requiredHonor": 20,
-      "kind": "buff",
+      "kind": "heal",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "arcanist_good_02",
+      "prerequisites": [
+        "arcanist_good_02"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_good_04",
       "classId": "arcanist",
       "alignment": "good",
-      "name": "빛의 주먹",
+      "name": "마력 순환",
       "unlockLevel": 30,
       "source_gate": 200,
       "requiredSpirit": 105,
@@ -1342,13 +4262,47 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "arcanist_good_03",
+      "prerequisites": [
+        "arcanist_good_03"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_good_05",
       "classId": "arcanist",
       "alignment": "good",
-      "name": "정신 파동",
+      "name": "정신 파열",
       "unlockLevel": 40,
       "source_gate": 400,
       "requiredSpirit": 150,
@@ -1357,7 +4311,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "arcanist_good_04",
+      "prerequisites": [
+        "arcanist_good_04"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 6,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_good_06",
@@ -1372,7 +4360,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "arcanist_good_05",
+      "prerequisites": [
+        "arcanist_good_05"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_evil_01",
@@ -1383,11 +4405,43 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "attack",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 15,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_evil_02",
@@ -1402,7 +4456,41 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "arcanist_evil_01",
+      "prerequisites": [
+        "arcanist_evil_01"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 20,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_evil_03",
@@ -1417,7 +4505,41 @@
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "arcanist_evil_02",
+      "prerequisites": [
+        "arcanist_evil_02"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "debuff",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_evil_04",
@@ -1432,7 +4554,41 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "arcanist_evil_03",
+      "prerequisites": [
+        "arcanist_evil_03"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_evil_05",
@@ -1447,7 +4603,41 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "arcanist_evil_04",
+      "prerequisites": [
+        "arcanist_evil_04"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 6,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "arcanist_evil_06",
@@ -1462,7 +4652,41 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "arcanist_evil_05",
+      "prerequisites": [
+        "arcanist_evil_05"
+      ],
+      "tree": {
+        "lineage": "arcanist",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "ring",
+        "wand"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 6,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "arcanist_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_good_01",
@@ -1477,13 +4701,42 @@
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "good",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "buff",
+      "castConditions": {
+        "targetType": "self",
+        "range": 0,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": false,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_good_02",
       "classId": "weaponmaster",
       "alignment": "good",
-      "name": "견제 발차기",
+      "name": "야전 정비",
       "unlockLevel": 10,
       "source_gate": 50,
       "requiredSpirit": 15,
@@ -1492,28 +4745,98 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "weaponmaster_good_01",
+      "prerequisites": [
+        "weaponmaster_good_01"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "good",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": 0,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_good_03",
       "classId": "weaponmaster",
       "alignment": "good",
-      "name": "이어치는 칼",
+      "name": "전투 호흡",
       "unlockLevel": 20,
       "source_gate": 100,
       "requiredSpirit": 35,
       "requiredHonor": 20,
-      "kind": "buff",
+      "kind": "heal",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "weaponmaster_good_02",
+      "prerequisites": [
+        "weaponmaster_good_02"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "good",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": 20,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_good_04",
       "classId": "weaponmaster",
       "alignment": "good",
-      "name": "회피 자세",
+      "name": "무기 손질",
       "unlockLevel": 30,
       "source_gate": 200,
       "requiredSpirit": 60,
@@ -1522,7 +4845,42 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "weaponmaster_good_03",
+      "prerequisites": [
+        "weaponmaster_good_03"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "good",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": 40,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "heal",
+      "castConditions": {
+        "targetType": "ally",
+        "range": 7,
+        "spCost": 8,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_good_05",
@@ -1537,7 +4895,42 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "weaponmaster_good_04",
+      "prerequisites": [
+        "weaponmaster_good_04"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "good",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": 60,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 7,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_good_06",
@@ -1552,7 +4945,42 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "weaponmaster_good_05",
+      "prerequisites": [
+        "weaponmaster_good_05"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "good",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": 80,
+      "reputationMax": 1000,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_good"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_evil_01",
@@ -1563,11 +4991,44 @@
       "source_gate": 1,
       "requiredSpirit": 0,
       "requiredHonor": 0,
-      "kind": "buff",
+      "kind": "attack",
       "mpCost": 25,
       "cooldown": 6,
       "coefficient": 0.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 2,
+      "maxRank": 2,
+      "rankCosts": [
+        2,
+        4
+      ],
+      "prerequisiteSkillId": null,
+      "prerequisites": [],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "evil",
+        "tier": 1,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 15,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_evil_02",
@@ -1582,7 +5043,42 @@
       "mpCost": 50,
       "cooldown": 8,
       "coefficient": 1.1,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 3,
+      "maxRank": 2,
+      "rankCosts": [
+        3,
+        5
+      ],
+      "prerequisiteSkillId": "weaponmaster_evil_01",
+      "prerequisites": [
+        "weaponmaster_evil_01"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "evil",
+        "tier": 2,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": 0,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 20,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_evil_03",
@@ -1593,17 +5089,52 @@
       "source_gate": 100,
       "requiredSpirit": 35,
       "requiredHonor": -20,
-      "kind": "debuff",
+      "kind": "attack",
       "mpCost": 90,
       "cooldown": 10,
       "coefficient": 1.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 5,
+      "maxRank": 2,
+      "rankCosts": [
+        5,
+        7
+      ],
+      "prerequisiteSkillId": "weaponmaster_evil_02",
+      "prerequisites": [
+        "weaponmaster_evil_02"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "evil",
+        "tier": 3,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -20,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 25,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_evil_04",
       "classId": "weaponmaster",
       "alignment": "evil",
-      "name": "도망치는 발",
+      "name": "발목 후리기",
       "unlockLevel": 30,
       "source_gate": 200,
       "requiredSpirit": 60,
@@ -1612,7 +5143,42 @@
       "mpCost": 150,
       "cooldown": 12,
       "coefficient": 1.6,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 7,
+      "maxRank": 2,
+      "rankCosts": [
+        7,
+        9
+      ],
+      "prerequisiteSkillId": "weaponmaster_evil_03",
+      "prerequisites": [
+        "weaponmaster_evil_03"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "evil",
+        "tier": 4,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -40,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 30,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_evil_05",
@@ -1627,7 +5193,42 @@
       "mpCost": 240,
       "cooldown": 15,
       "coefficient": 1.9,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 9,
+      "maxRank": 2,
+      "rankCosts": [
+        9,
+        11
+      ],
+      "prerequisiteSkillId": "weaponmaster_evil_04",
+      "prerequisites": [
+        "weaponmaster_evil_04"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "evil",
+        "tier": 5,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -60,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "area",
+        "range": 7,
+        "spCost": 35,
+        "channelSeconds": 0.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_evil"
+      },
+      "design_tag": "설계값"
     },
     {
       "id": "weaponmaster_evil_06",
@@ -1642,7 +5243,42 @@
       "mpCost": 340,
       "cooldown": 20,
       "coefficient": 2.3,
-      "source": "설계값(원작 미공개)"
+      "source": "설계값(원작 미공개)",
+      "pointCost": 12,
+      "maxRank": 2,
+      "rankCosts": [
+        12,
+        14
+      ],
+      "prerequisiteSkillId": "weaponmaster_evil_05",
+      "prerequisites": [
+        "weaponmaster_evil_05"
+      ],
+      "tree": {
+        "lineage": "weaponmaster",
+        "alignment": "evil",
+        "tier": 6,
+        "of": 6
+      },
+      "requiredWeaponType": [
+        "sword",
+        "bow",
+        "gun"
+      ],
+      "reputationMin": -1000,
+      "reputationMax": -80,
+      "reputationComparison": "exclusive",
+      "effectType": "damage",
+      "castConditions": {
+        "targetType": "enemy",
+        "range": 7,
+        "spCost": 40,
+        "channelSeconds": 1.0,
+        "requiresLineOfSight": true,
+        "mpCharge": "top-level mpCost",
+        "cooldownGroup": "weaponmaster_evil"
+      },
+      "design_tag": "설계값"
     }
   ]
 }

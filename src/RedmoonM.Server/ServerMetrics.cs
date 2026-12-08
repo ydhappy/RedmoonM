@@ -32,6 +32,32 @@ public sealed class ServerMetrics
     /// <summary>Sessions resumed with a reconnect token inside the grace window.</summary>
     public long TotalReconnects;
 
+    // ---------------------------------------------------------------- AOI (SV-05)
+    /// <summary>AOI 진입 델타로 보낸 엔티티 수 합계.</summary>
+    public long TotalAoiEntered;
+
+    /// <summary>AOI 이탈 델타로 보낸 엔티티 수 합계.</summary>
+    public long TotalAoiLeft;
+
+    /// <summary>마지막 스냅샷에 실린 엔티티 수와 그 인코딩 바이트(방송량 계측).</summary>
+    public int LastAoiEntities;
+
+    public int LastAoiBytes;
+
+    /// <summary>AOI 적용 후 스냅샷 인코딩 바이트 합계(계측용).</summary>
+    public long TotalAoiBytes;
+
+    public void AoiEntered(int count) => Interlocked.Add(ref TotalAoiEntered, count);
+
+    public void AoiLeft(int count) => Interlocked.Add(ref TotalAoiLeft, count);
+
+    public void AoiSnapshotBytes(int entities, int bytes)
+    {
+        LastAoiEntities = entities;
+        LastAoiBytes = bytes;
+        Interlocked.Add(ref TotalAoiBytes, bytes);
+    }
+
     /// <summary>Frames rejected for protocol errors (malformed body, bad opcode).</summary>
     public long TotalPacketErrors;
 

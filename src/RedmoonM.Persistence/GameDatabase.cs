@@ -24,20 +24,23 @@ public static class GameDatabase
             .Options;
     }
 
-    /// <summary>Creates tables when missing, switches the file to WAL and seeds items/operators.</summary>
-    public static void Initialize(
+    /// <summary>
+    /// Creates tables when missing, applies the additive schema upgrade, switches the file to WAL
+    /// and seeds items/operators. Returns the schema changes that were applied.
+    /// </summary>
+    public static IReadOnlyList<string> Initialize(
         DbContextOptions<GameDbContext> options,
         IEnumerable<OperatorSeed>? operators = null,
-        bool seedItems = true)
+        bool seedItems = true,
+        IEnumerable<Item>? itemCatalog = null)
     {
         using var db = new GameDbContext(options);
-        db.Database.EnsureCreated();
+        var applied = SchemaMigrator.EnsureSchema(db);
         ApplyPragmas(db);
 
-        if (seedItems && !db.Items.Any())
+        if (seedItems)
         {
-            db.Items.AddRange(DefaultItems());
-            db.SaveChanges();
+            SeedItems(db, itemCatalog);
         }
 
         if (operators is not null)
@@ -59,6 +62,55 @@ public static class GameDatabase
 
             db.SaveChanges();
         }
+
+        return applied;
+    }
+
+    /// <summary>
+    /// Adds catalog rows that are missing; existing rows keep their id and any hand edits.
+    /// The host and the manager may seed the same file at the same time, so a unique-constraint
+    /// loss is retried against the fresh table contents instead of failing the process.
+    /// </summary>
+    public static int SeedItems(GameDbContext db, IEnumerable<Item>? catalog = null)
+    {
+        var rows = (catalog ?? DefaultItems()).ToList();
+
+        for (var attempt = 0; attempt < 3; attempt++)
+        {
+            var existing = db.Items.Select(i => i.Code).ToHashSet(StringComparer.Ordinal);
+            var added = 0;
+
+            foreach (var item in rows)
+            {
+                if (string.IsNullOrWhiteSpace(item.Code) || existing.Contains(item.Code))
+                {
+                    continue;
+                }
+
+                item.Id = 0;
+                db.Items.Add(item);
+                existing.Add(item.Code); // a duplicated code inside one catalog must be added once
+                added++;
+            }
+
+            if (added == 0)
+            {
+                return 0;
+            }
+
+            try
+            {
+                db.SaveChanges();
+                return added;
+            }
+            catch (DbUpdateException) when (attempt < 2)
+            {
+                // Another process inserted the same codes first; drop the change set and re-check.
+                db.ChangeTracker.Clear();
+            }
+        }
+
+        return 0;
     }
 
     public static void ApplyPragmas(GameDbContext db)

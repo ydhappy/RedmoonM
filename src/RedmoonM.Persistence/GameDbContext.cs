@@ -12,6 +12,14 @@ public sealed class GameDbContext : DbContext
     public DbSet<Character> Characters => Set<Character>();
     public DbSet<Item> Items => Set<Item>();
     public DbSet<InventoryEntry> Inventory => Set<InventoryEntry>();
+    public DbSet<WarehouseEntry> Warehouse => Set<WarehouseEntry>();
+    public DbSet<CharacterSkill> CharacterSkills => Set<CharacterSkill>();
+    public DbSet<Guild> Guilds => Set<Guild>();
+    public DbSet<GuildMember> GuildMembers => Set<GuildMember>();
+    public DbSet<GuildVaultEntry> GuildVault => Set<GuildVaultEntry>();
+    public DbSet<BlockEntry> Blocks => Set<BlockEntry>();
+    public DbSet<Attendance> Attendance => Set<Attendance>();
+    public DbSet<QuestProgress> QuestProgress => Set<QuestProgress>();
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
     public DbSet<Announcement> Announcements => Set<Announcement>();
     public DbSet<Mail> Mail => Set<Mail>();
@@ -58,6 +66,7 @@ public sealed class GameDbContext : DbContext
             e.ToTable("inventory");
             e.HasKey(x => x.Id);
             e.HasIndex(x => new { x.CharacterId, x.ItemId }).IsUnique();
+            e.Property(x => x.EquipSlot).HasMaxLength(16);
             e.HasOne(x => x.Character)
                 .WithMany(c => c.Inventory)
                 .HasForeignKey(x => x.CharacterId)
@@ -66,6 +75,72 @@ public sealed class GameDbContext : DbContext
                 .WithMany()
                 .HasForeignKey(x => x.ItemId)
                 .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<WarehouseEntry>(e =>
+        {
+            e.ToTable("warehouse");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CharacterId, x.ItemId }).IsUnique();
+            e.HasOne(x => x.Item)
+                .WithMany()
+                .HasForeignKey(x => x.ItemId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        b.Entity<CharacterSkill>(e =>
+        {
+            e.ToTable("character_skills");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CharacterId, x.SkillId }).IsUnique();
+            e.Property(x => x.SkillId).HasMaxLength(48).IsRequired();
+        });
+
+        b.Entity<Guild>(e =>
+        {
+            e.ToTable("guilds");
+            e.HasKey(x => x.Id);
+            e.Property(x => x.Name).HasMaxLength(24).IsRequired();
+            e.HasIndex(x => x.Name).IsUnique();
+            e.Property(x => x.Notice).HasMaxLength(200);
+        });
+
+        b.Entity<GuildMember>(e =>
+        {
+            e.ToTable("guild_members");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => x.CharacterId).IsUnique();
+            e.HasIndex(x => x.GuildId);
+        });
+
+        b.Entity<GuildVaultEntry>(e =>
+        {
+            e.ToTable("guild_vault");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.GuildId, x.ItemId }).IsUnique();
+        });
+
+        b.Entity<BlockEntry>(e =>
+        {
+            e.ToTable("blocks");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CharacterId, x.BlockedName }).IsUnique();
+            e.Property(x => x.BlockedName).HasMaxLength(16).IsRequired();
+        });
+
+        b.Entity<Attendance>(e =>
+        {
+            e.ToTable("attendance");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CharacterId, x.Day }).IsUnique();
+            e.Property(x => x.Day).HasMaxLength(10).IsRequired();
+        });
+
+        b.Entity<QuestProgress>(e =>
+        {
+            e.ToTable("quest_progress");
+            e.HasKey(x => x.Id);
+            e.HasIndex(x => new { x.CharacterId, x.QuestId }).IsUnique();
         });
 
         b.Entity<AuditLog>(e =>
@@ -80,6 +155,10 @@ public sealed class GameDbContext : DbContext
             e.Property(x => x.TargetName).HasMaxLength(64);
             e.Property(x => x.Reason).HasMaxLength(256);
             e.Property(x => x.Detail).HasMaxLength(1024);
+            e.Property(x => x.PrevHash).HasMaxLength(64);
+            e.Property(x => x.Hash).HasMaxLength(64);
+            e.Property(x => x.IpAddress).HasMaxLength(45);
+            e.Property(x => x.Result).HasMaxLength(16);
             e.HasIndex(x => x.CreatedAtUtc);
             e.HasIndex(x => x.OperatorName);
             e.HasIndex(x => x.TargetName);
@@ -115,6 +194,7 @@ public sealed class GameDbContext : DbContext
             e.HasIndex(x => x.Name).IsUnique();
             e.Property(x => x.PasswordHash).HasMaxLength(256).IsRequired();
             e.Property(x => x.Role).HasMaxLength(16).IsRequired();
+            e.Property(x => x.LastLoginIp).HasMaxLength(45);
         });
     }
 }

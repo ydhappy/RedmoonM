@@ -49,7 +49,7 @@ GitHub 웹에서 그 파일을 `.github/workflows/android.yml` 로 업로드해�
 워크플로가 하는 일:
 
 1. `:app:testDebugUnitTest` (골든 벡터 82건 + 재접속 상태 전이 + 업데이트 로직)
-2. `:app:assembleRelease -PdmVersionCode=$GITHUB_RUN_NUMBER -PdmVersionName=1.0.$GITHUB_RUN_NUMBER`
+2. `:app:assembleRelease -PdmVersionCode=$((1000 + GITHUB_RUN_NUMBER)) -PdmVersionName=1.0.$GITHUB_RUN_NUMBER`
 3. keystore 복원 — `RedmoonM-data` 저장소의 `signing/redmoonm.jks.b64`·`signing/password.txt`
 4. `zipalign -p 4` → `apksigner sign` (alias `redmoonm`)
 5. `update.json` 생성 (versionCode·versionName·sha256·서명 지문·APK URL)

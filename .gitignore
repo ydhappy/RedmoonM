@@ -1,2 +1,14 @@
 .DS_Store
 *.log
+bin/
+obj/
+data/
+backups/
+TestResults/
+*.db
+*.db-wal
+*.db-shm
+.vs/
+.vscode/
+*.user
+*.suo

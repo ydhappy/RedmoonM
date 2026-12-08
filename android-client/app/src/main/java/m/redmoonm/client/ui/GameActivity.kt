@@ -22,9 +22,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import m.redmoonm.client.BuildConfig
 import m.redmoonm.client.R
+import m.redmoonm.client.audio.GameAudio
+import m.redmoonm.client.audio.MusicDirector
 import m.redmoonm.client.game.ChatLine
 import m.redmoonm.client.game.Classes
 import m.redmoonm.client.net.GameClient
+import m.redmoonm.client.net.NetworkMonitor
+import m.redmoonm.client.perf.FrameLogger
 import m.redmoonm.client.protocol.CharacterListMsg
 import m.redmoonm.client.protocol.ChatBroadcastMsg
 import m.redmoonm.client.protocol.EnterWorldMsg
@@ -33,6 +37,9 @@ import m.redmoonm.client.protocol.LoginResultMsg
 import m.redmoonm.client.protocol.ProtocolConstants
 import m.redmoonm.client.protocol.ServerError
 import m.redmoonm.client.render.GameSurfaceView
+import m.redmoonm.client.res.ArtResources
+import m.redmoonm.client.protocol.EntitySnapshotMsg
+import m.redmoonm.client.game.chebyshev
 import m.redmoonm.client.update.UpdateChecker
 import m.redmoonm.client.util.Prefs
 import java.text.SimpleDateFormat
@@ -94,6 +101,14 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private var updateChecked = false
     private var reconnectVisible = false
 
+    /** 재시작 후 캐릭터 목록이 오면 마지막 캐릭터로 한 번만 자동 입장한다. */
+    private var autoEnterLastCharacter = false
+
+    private lateinit var audio: GameAudio
+    private lateinit var frames: FrameLogger
+    private lateinit var network: NetworkMonitor
+    private var sceneTick: Runnable? = null
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_game)
@@ -103,8 +118,21 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         wireInsets()
         wireInputs()
 
+        // 계측기·오디오·네트워크 감시를 먼저 만든다. 렌더 스레드는 surface 가 만들어진 직후
+        // frameObserver 를 부를 수 있어서, lateinit 이 초기화되기 전에 콜백이 오면 안 된다.
+        audio = GameAudio(this)
+        frames = FrameLogger(this)
+        network = NetworkMonitor(this, object : NetworkMonitor.Listener {
+            override fun onLinkChanged(from: NetworkMonitor.LinkKind, to: NetworkMonitor.LinkKind) {
+                client.onLinkChanged(from, to)
+            }
+        })
+
         surface.client = client
         surface.actions = this
+        surface.frameObserver = { nanos ->
+            if (::frames.isInitialized) frames.onRenderFrame(nanos)
+        }
         client.setListener(this)
 
         serverLabel.text = prefs.serverUrl
@@ -114,7 +142,46 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         updateLoginButtonState()
         showStartPanel(true)
 
+        restoreAfterProcessDeath(savedInstanceState == null)
+        auditArtInBackground()
         main.postDelayed({ checkForUpdates(silent = true) }, 1_200)
+    }
+
+    /**
+     * 프로세스가 죽었다 다시 켜졌을 때 마지막 캐릭터로 돌아간다(CL-06).
+     *
+     * 재개 토큰이 살아 있으면 소켓을 열어 그 캐릭터로 바로 이어 붙고, 아니면 로그인 화면을 띄운 뒤
+     * 로그인 다음에 오는 캐릭터 목록에서 마지막 캐릭터로 자동 입장한다(한 번만).
+     */
+    private fun restoreAfterProcessDeath(freshStart: Boolean) {
+        if (!freshStart) return
+        if (client.restoreLastSession()) {
+            autoEnterLastCharacter = true
+            showNoticeBanner("마지막 캐릭터(${prefs.lastCharacterName})로 복귀하는 중…")
+            return
+        }
+        if (prefs.lastCharacterId > 0L && prefs.lastCharacterName.isNotEmpty()) {
+            autoEnterLastCharacter = true
+            showNoticeBanner("로그인하면 마지막 캐릭터(${prefs.lastCharacterName})로 돌아갑니다")
+        }
+    }
+
+    /** 아트 검증(CL-09)은 해시 82개를 읽으므로 메인에서 하지 않는다. 결과만 화면에 알린다. */
+    private fun auditArtInBackground() {
+        Thread({
+            val report = try {
+                ArtResources.load(this)
+            } catch (e: Exception) {
+                null
+            }
+            main.post {
+                if (report == null) {
+                    showNoticeBanner("아트 검증 중 오류 · 그림은 실루엣으로 대체됩니다")
+                } else if (!report.ok) {
+                    showNoticeBanner(report.summary())
+                }
+            }
+        }, "art-audit").start()
     }
 
     // ------------------------------------------------------------ 뷰
@@ -232,6 +299,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             showLoginError("아이디는 3자, 비밀번호는 4자 이상이어야 합니다")
             return
         }
+        audio.playSfx("sfx-08-ui-tap")
         if (rememberCheck.isChecked) prefs.lastAccount = account else prefs.lastAccount = ""
         hideKeyboard()
         loginError.visibility = View.GONE
@@ -459,6 +527,26 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         if (createSection.visibility == View.VISIBLE) {
             showCreateSection(false)
         }
+        maybeAutoEnterLastCharacter(list)
+    }
+
+    /** 재시작 복귀: 목록에서 마지막 캐릭터를 찾으면 한 번만 자동 입장한다. */
+    private fun maybeAutoEnterLastCharacter(list: CharacterListMsg) {
+        if (!autoEnterLastCharacter) return
+        autoEnterLastCharacter = false
+        val target = list.characters.firstOrNull { it.id == prefs.lastCharacterId }
+            ?: list.characters.firstOrNull { it.name == prefs.lastCharacterName }
+        if (target == null) {
+            showNoticeBanner("마지막 캐릭터를 찾지 못했습니다 · 캐릭터를 선택해 주세요")
+            return
+        }
+        android.util.Log.i("GameActivity", "COLD 자동 입장 캐릭터=${target.name}(${target.id})")
+        selectedCharacterId = target.id
+        selectedCharacterName = target.name
+        client.setCharacterForResume(target.id, target.name)
+        client.enterWorld(target.id, target.name)
+        showStartPanel(false)
+        showNoticeBanner("마지막 캐릭터(${target.name})로 복귀했습니다")
     }
 
     override fun onWorldEntered(result: EnterWorldMsg) {
@@ -467,6 +555,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         client.setCharacterForResume(result.characterId, result.name)
         showStartPanel(false)
         hideReconnectBanner()
+        startSceneTicker()
     }
 
     override fun onChat(line: ChatLine) {
@@ -516,6 +605,24 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     override fun onReconnected() {
         hideReconnectBanner()
         showNoticeBanner("재접속했습니다")
+    }
+
+    override fun onDuplicateLogin(text: String) {
+        hideReconnectBanner()
+        showStartPanel(true)
+        loginSection.visibility = View.VISIBLE
+        characterSection.visibility = View.GONE
+        autoEnterLastCharacter = false
+        AlertDialog.Builder(this)
+            .setTitle("다른 곳에서 접속")
+            .setMessage(text.ifBlank { "다른 곳에서 접속하여 이 화면의 연결이 종료되었습니다" })
+            .setPositiveButton("확인", null)
+            .show()
+    }
+
+    override fun onLinkChanged(from: NetworkMonitor.LinkKind, to: NetworkMonitor.LinkKind, text: String) {
+        client.state.appendSystem(text)
+        showNoticeBanner(text)
     }
 
     override fun onError(code: Int, text: String, relatedOpcode: Int) {
@@ -598,13 +705,16 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             return
         }
         client.sendAttack(target.id)
+        audio.playSfx("sfx-04-attack")
     }
 
     override fun onOpenChat() {
+        audio.playSfx("sfx-09-ui-open")
         showChatSheet(chatSheet.visibility != View.VISIBLE)
     }
 
     override fun onOpenInventory() {
+        audio.playSfx("sfx-09-ui-open")
         inventorySheet.visibility = View.VISIBLE
         inventoryNotice.text = "불러오는 중…"
         inventoryList.removeAllViews()
@@ -617,6 +727,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     override fun onOpenMenu() {
+        audio.playSfx("sfx-09-ui-open")
         val me = client.state.self
         menuCharacterInfo.text = if (me == null) "캐릭터 정보 없음" else buildString {
             append("${me.name}   Lv.${me.level}\n")
@@ -778,15 +889,38 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
 
+    companion object {
+        /** 서버 상태 기준 전투 판정 반경(설계서 20 §3). */
+        private const val COMBAT_RADIUS_TILES = 8
+        private const val VILLAGE_MAP_ID = 1
+    }
+
     // ------------------------------------------------------------ 생명주기
 
     override fun onStart() {
         super.onStart()
+        audio.start()
+        network.start()
         if (client.phase == GameClient.Phase.IDLE || client.phase == GameClient.Phase.CLOSED) {
             client.connect()
-        } else if (reconnectVisible) {
-            client.reconnectNow()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        frames.start()
+        audio.onResume()
+        // 백그라운드에서 돌아왔을 때의 소켓 정책(생존 확인·세션 재개·재로그인).
+        client.onAppResumed()
+        if (client.phase == GameClient.Phase.IN_WORLD) startSceneTicker()
+    }
+
+    override fun onPause() {
+        super.onPause()
+        client.onAppPaused()
+        frames.stop()
+        audio.onPause()
+        stopSceneTicker()
     }
 
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
@@ -807,7 +941,54 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     override fun onDestroy() {
         super.onDestroy()
+        if (isFinishing) {
+            // 정상 종료(finish)에서는 소켓과 재개 토큰을 정리한다. 프로세스 강제 종료는 이 길로 오지 않는다.
+            client.shutdown()
+        }
+        stopSceneTicker()
+        network.stop()
+        frames.stop()
+        audio.release()
+        ArtResources.sprites?.let { /* 캐시는 앱 수명 동안 유지한다 */ }
         client.setListener(null)
         main.removeCallbacksAndMessages(null)
+    }
+
+    // ------------------------------------------------------------ BGM 장면
+
+    /**
+     * 설계서 20 §3: 전투 진입은 서버 상태(반경 8타일 적대 엔티티)로 판단한다.
+     * 1초마다 상태만 읽어 장면이 바뀔 때만 음악을 바꾼다(MusicDirector 가 중복을 걸러 준다).
+     */
+    private fun startSceneTicker() {
+        if (sceneTick != null) return
+        val tick = object : Runnable {
+            override fun run() {
+                updateScene()
+                main.postDelayed(this, 1_000L)
+            }
+        }
+        sceneTick = tick
+        tick.run()
+    }
+
+    private fun stopSceneTicker() {
+        sceneTick?.let { main.removeCallbacks(it) }
+        sceneTick = null
+    }
+
+    private fun updateScene() {
+        val state = client.state
+        val me = state.self ?: return
+        val monsterNear = state.entities.any {
+            it.kind == EntitySnapshotMsg.KIND_MONSTER && it.hp > 0 &&
+                chebyshev(me.mover.toX, me.mover.toY, it.mover.toX, it.mover.toY) <= COMBAT_RADIUS_TILES
+        }
+        val scene = when {
+            monsterNear -> MusicDirector.Scene.COMBAT
+            me.mapId == VILLAGE_MAP_ID -> MusicDirector.Scene.VILLAGE
+            else -> MusicDirector.Scene.FIELD
+        }
+        audio.setScene(scene)
     }
 }

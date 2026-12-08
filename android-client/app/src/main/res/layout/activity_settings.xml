@@ -99,6 +99,107 @@
             android:background="@color/rm_panel_soft" />
 
         <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="소리"
+            android:textColor="@color/rm_accent"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/volume_master_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:textColor="@color/rm_text"
+            android:textSize="12sp" />
+
+        <SeekBar
+            android:id="@+id/volume_master"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="100" />
+
+        <TextView
+            android:id="@+id/volume_bgm_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/rm_text"
+            android:textSize="12sp" />
+
+        <SeekBar
+            android:id="@+id/volume_bgm"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="100" />
+
+        <TextView
+            android:id="@+id/volume_sfx_label"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="@color/rm_text"
+            android:textSize="12sp" />
+
+        <SeekBar
+            android:id="@+id/volume_sfx"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="100" />
+
+        <CheckBox
+            android:id="@+id/volume_mute"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="음소거"
+            android:textColor="@color/rm_text" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
+            android:background="@color/rm_panel_soft" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="진단"
+            android:textColor="@color/rm_accent"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/diag_art"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/rm_text_dim"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/diag_audio"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/rm_text_dim"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/diag_session"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:textColor="@color/rm_text_dim"
+            android:textSize="12sp" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="16dp"
+            android:background="@color/rm_panel_soft" />
+
+        <TextView
             android:id="@+id/version_text"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

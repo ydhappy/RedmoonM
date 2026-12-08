@@ -1,0 +1,493 @@
+{
+  "note": "8방향. index: down, down_left, left, up_left, up, up_right, right, down_right",
+  "classes": {
+    "knight": [
+      {
+        "file": "dir/knight-0-down.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "45fa457d3a8a949da65fad4b1d838c12472d408990e48ab6ed2d36b4f4234f88",
+        "sha256Pixel": "a610c6ce2ca72266d105566f7b6cfc29df562dfcde7b23b2a96db2207ea87124",
+        "index": 0,
+        "dir": "down",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-1-down_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "29060acb9dce69a6cce40bebcc7019d1967fe3edff086b7119ed8af6e5253e64",
+        "sha256Pixel": "ca863b840b2faa36b362a1aba0cb24f58f9adbab650b2a59b91ee8b6ec4f1b46",
+        "index": 1,
+        "dir": "down_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-2-left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "213b187086af4d230e3cc2a044b8693e7a534f6a38f1c247f4b748125f024ad3",
+        "sha256Pixel": "dcd19074c5c80d0f66f25e84e738f72ea16ae0511e9e13ae1016fa16b1301280",
+        "index": 2,
+        "dir": "left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-3-up_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "54831d0d9f65673ee11561fc133cfbeea1a2348612aa788995ce27aa3da6e656",
+        "sha256Pixel": "f917890b20ecee33c7ae8e6f3b237077ba323c67bbf37432f46e1f9c9f9404e2",
+        "index": 3,
+        "dir": "up_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-4-up.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "aa2650fe42d4ca38bdcd211f5766a6f28d1cf6a2bc11c149d22fb5d2aec40d43",
+        "sha256Pixel": "27d7a88d824957c4bae76e01bc8297d2ab9ad776fb0a1c43e638af84058ae78e",
+        "index": 4,
+        "dir": "up",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-5-up_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "233cfc9ad7415208c0c269e378e4c89c9b06f1e2befd0f190a7e6b869c60eb80",
+        "sha256Pixel": "3871514026fb98bd1a9286ec079374f0361c89cbff636e273993a275dc2aedb2",
+        "index": 5,
+        "dir": "up_right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-6-right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "3ce72887c1485fce73b9978f9921e28af24fc3d11f61c4023309e89bfc939c1e",
+        "sha256Pixel": "af7e099ad3773528a5af1b6188590de05dce46606006c407e86b1f9393cc4438",
+        "index": 6,
+        "dir": "right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/knight-7-down_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "a13794ceb704d922f65733531193d951abf1766f4079dae401913dab0c497e45",
+        "sha256Pixel": "b7d360f9ca9a8682d05369130f1981c815807f84c8c28ab53935c0d93b05d7e6",
+        "index": 7,
+        "dir": "down_right",
+        "canvas": [
+          32,
+          48
+        ]
+      }
+    ],
+    "archer": [
+      {
+        "file": "dir/archer-0-down.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "e647e572d90bcc76f4b5aea72ede5dd674a401a0b164a922fa956657ae7422f0",
+        "sha256Pixel": "58fee1e3ab7c1c29b9e1d8789a599544a3002ad60e2e208aab09e48d912fb764",
+        "index": 0,
+        "dir": "down",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-1-down_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "ae8da2272fccf4d19915152c011c0944bf5bfebd0fe6af8b606f03fbb6f7d2b7",
+        "sha256Pixel": "3feb175ea58d45ce1bcdcf12c0b1b243e68397fee2263acde3211e5e1b5954b4",
+        "index": 1,
+        "dir": "down_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-2-left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "d9b8cea1c9415667b748953973dba3a2f80e7c080fbb85d9673072ecc10a97ba",
+        "sha256Pixel": "7c6a5e4c45328686fe2e84c02eb317d023e2fe6aeeb524ca4c7281b4f88fb789",
+        "index": 2,
+        "dir": "left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-3-up_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "0235163436e7b014d690f765f4613957dadb780638a67aa619800ee74ea612c6",
+        "sha256Pixel": "3e4a4df37d2521c6fba4cdf224a8468ffcc0f93b1308affe0a81a1dea4ad4457",
+        "index": 3,
+        "dir": "up_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-4-up.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "efb22ab4c736f19fed69994c4769ec8147ea090c55b052b3ee2206866355929d",
+        "sha256Pixel": "7118d623039c88b7494b9b5d7ccdb40d25fbe86087fb81c9c9e5084177a7a46d",
+        "index": 4,
+        "dir": "up",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-5-up_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "9d2ba43bdae10ea14e09b42bffabb119b74de16ee45bfb6730980d357b70ac2a",
+        "sha256Pixel": "6897a622df92732e1806d74acbed7f9f2f9af6e04d1c4c2c978c1e7150072694",
+        "index": 5,
+        "dir": "up_right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-6-right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "1eb6247bf992640fcc82c577d2bec777ce648405e2e7c0f2a770e0f87c3f1c26",
+        "sha256Pixel": "ab8fe97e733757fdb2b5f677a5cc414569c11ec1b909ab7d8d7d6df96d99e3d8",
+        "index": 6,
+        "dir": "right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/archer-7-down_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "c097ca143aa2564379cc4483523890eadcf68acd40422aed0b00896953f8f600",
+        "sha256Pixel": "1e02eafcef40020d1fe877d6075ed0eb648fd54419d0a44577f85cf3193eb06e",
+        "index": 7,
+        "dir": "down_right",
+        "canvas": [
+          32,
+          48
+        ]
+      }
+    ],
+    "mage": [
+      {
+        "file": "dir/mage-0-down.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "f2be67ac23268c144e5f662fd29c4770b5591213f240bad9567d4aef0f09f898",
+        "sha256Pixel": "5806b25b3abe8cb73d1902a81a90e89f0a77aa7c3a22e8fb380a7324b7610985",
+        "index": 0,
+        "dir": "down",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-1-down_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "767f98acf12979a5c622cd8a511c6d105bfc6416e89d86023264afdce150bd93",
+        "sha256Pixel": "677a3c4e6cf48ac18c1f8910d1427b228bd8a9e68d2844d594fa9072492ddd2d",
+        "index": 1,
+        "dir": "down_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-2-left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "e0aaaa8c4ad3a025f77065732fb147692f92e76418764b3f548d708aee21ffd9",
+        "sha256Pixel": "016cfa36f5b78a9de2450354fb22f72c8e0e250362d5fac75be1399519ea3dc0",
+        "index": 2,
+        "dir": "left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-3-up_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "653d39c992247cebfb38254ec4ed4da642432de66f9cd187f9935ba8ec9b2928",
+        "sha256Pixel": "fabac264321cb70a61a85759d66b97ffe87f242810c8f5c146f43d068c131a0c",
+        "index": 3,
+        "dir": "up_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-4-up.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "620e7fdebc4888d473108db908933d6dac9c534e384f4766e32b88f06e1219dd",
+        "sha256Pixel": "44d1136f4bde631e5009493a2cd74f17fe23ac427c68597c4c8383f515ad6986",
+        "index": 4,
+        "dir": "up",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-5-up_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "b6a84b06e5d17d427bb9a84ef125574a728bf7cb6d03a218edf4037735bc6f65",
+        "sha256Pixel": "f57ba3e4ada3dfeda41781f99eacd7fc79e4eb77295c6551d8ef87b9920151d4",
+        "index": 5,
+        "dir": "up_right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-6-right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "7fabad91d01b4dd75281e260d1b4c30308ac004e1df1b19359f5da03ed636cfb",
+        "sha256Pixel": "3562b3e1501cdb14e697f3737e043b045c59ddc36841e7b86ab805f39794fdf3",
+        "index": 6,
+        "dir": "right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/mage-7-down_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "a0926a70eeb6ba34f55caa141a9f0fe6aa7f094e02f9c34c7898106344d180bd",
+        "sha256Pixel": "514861d026d14780d89d98d9d948bfc0c830ea9637ad1c975769589fb4c1834e",
+        "index": 7,
+        "dir": "down_right",
+        "canvas": [
+          32,
+          48
+        ]
+      }
+    ],
+    "priest": [
+      {
+        "file": "dir/priest-0-down.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "fc16455f5bb2239f9fc69828b2df9b39a011ff8de259710e1cdcf46198ed5240",
+        "sha256Pixel": "c1e5cdc8401b2c904ee5c91b338202ea3a059990f7b5e10b733b3803ef48bdd9",
+        "index": 0,
+        "dir": "down",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-1-down_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "d266f79b4380a020d8c33acef2cc934103dbe7d3cf0f443bcb168935a5766750",
+        "sha256Pixel": "9ac4ada98770a41133b9009984b7aa03f30feb8c3a6586d2b44c7d7d8918fe83",
+        "index": 1,
+        "dir": "down_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-2-left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "0e701167289cf3f7132319c25212dfd0f5f54d8bbeb6c8ef62f79b0ce03f62ad",
+        "sha256Pixel": "a6f45c2f04d0fa87b06aee6497eb557cc6c29ae9c04bf0638b2761b6d36ce747",
+        "index": 2,
+        "dir": "left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-3-up_left.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "51129b1732e0cceaf50c75ddcc470018bb604bf63b61801f8c30022f790f7bb2",
+        "sha256Pixel": "b64eccd92df04164e81db748c3995d4511184373a6e0969e44f3d1827ea53eea",
+        "index": 3,
+        "dir": "up_left",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-4-up.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "86a6fac7d11973146b246f92dfb2c5cb8352be46cd4d69894c1a73ca4400b58a",
+        "sha256Pixel": "240c03dad19e55aec78411d5bd2c83e52fa36eae266cb2851aa9b9e38fa66e18",
+        "index": 4,
+        "dir": "up",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-5-up_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "556ec083c30d4a33cb6471384194658397e8be4ce886dcf5e4cba4e2ed71eca5",
+        "sha256Pixel": "6ccbb09f1f5a4d8b495a9ef830f88dd1483f1bf66a45cb403a02857b4014e791",
+        "index": 5,
+        "dir": "up_right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-6-right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "2163421a483665324d5e1deb6a402ca050195edc1270d9fd03a2c180ea227d5f",
+        "sha256Pixel": "720d6b20b19e2c53cf2692f1939abd4b33f833e2469c0f26adf440fd27dea2e1",
+        "index": 6,
+        "dir": "right",
+        "canvas": [
+          32,
+          48
+        ]
+      },
+      {
+        "file": "dir/priest-7-down_right.png",
+        "w": 32,
+        "h": 48,
+        "trimmed": true,
+        "pad": 2,
+        "fileSha256": "20e9585cc0439c3bfdd5f0a6c0d74f14c2c1f6ded2f29a0cf18dd31c9a990fa4",
+        "sha256Pixel": "3b8b4f9dd83dfaf6f5495129be36ebbe85a352f5d83c7e28dd9f17187d1e0c5e",
+        "index": 7,
+        "dir": "down_right",
+        "canvas": [
+          32,
+          48
+        ]
+      }
+    ]
+  }
+}

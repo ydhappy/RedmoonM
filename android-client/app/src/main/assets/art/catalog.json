@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "atlas": "atlas.json",
+  "atlasDir": "atlas-dir.json",
+  "note": "아트 카탈로그 버전. 원본 art/atlas.json 은 배열 형식이라 version 필드를 넣을 수 없어 곁파일로 둔다. 앱의 ArtResources.EXPECTED_CATALOG_VERSION 과 다르면 갱신 안내를 띄운다."
+}

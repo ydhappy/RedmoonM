@@ -2,13 +2,18 @@ package m.redmoonm.client.ui
 
 import android.os.Bundle
 import android.widget.Button
+import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.SeekBar
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import m.redmoonm.client.BuildConfig
 import m.redmoonm.client.R
+import m.redmoonm.client.audio.GameAudio
+import m.redmoonm.client.audio.VolumeStore
+import m.redmoonm.client.res.ArtResources
 import m.redmoonm.client.update.UpdateChecker
 import m.redmoonm.client.util.Prefs
 
@@ -45,6 +50,71 @@ class SettingsActivity : AppCompatActivity() {
             Toast.makeText(this, "기본 서버 주소로 되돌렸습니다", Toast.LENGTH_SHORT).show()
         }
         findViewById<Button>(R.id.update_button).setOnClickListener { checkUpdate() }
+
+        wireAudioSettings()
+        refreshDiagnostics()
+    }
+
+    // ------------------------------------------------------------ 소리 · 진단
+
+    private fun wireAudioSettings() {
+        val volumes = VolumeStore(this)
+        val master = findViewById<SeekBar>(R.id.volume_master)
+        val bgm = findViewById<SeekBar>(R.id.volume_bgm)
+        val sfx = findViewById<SeekBar>(R.id.volume_sfx)
+        val mute = findViewById<CheckBox>(R.id.volume_mute)
+
+        master.progress = (volumes.master * 100).toInt()
+        bgm.progress = (volumes.bgm * 100).toInt()
+        sfx.progress = (volumes.sfx * 100).toInt()
+        mute.isChecked = volumes.muted
+        updateVolumeLabels(volumes)
+
+        master.setOnSeekBarChangeListener(simpleSeek { volumes.master = it / 100f; updateVolumeLabels(volumes) })
+        bgm.setOnSeekBarChangeListener(simpleSeek { volumes.bgm = it / 100f; updateVolumeLabels(volumes) })
+        sfx.setOnSeekBarChangeListener(simpleSeek { volumes.sfx = it / 100f; updateVolumeLabels(volumes) })
+        mute.setOnCheckedChangeListener { _, checked ->
+            volumes.muted = checked
+            updateVolumeLabels(volumes)
+        }
+    }
+
+    private fun updateVolumeLabels(volumes: VolumeStore) {
+        findViewById<TextView>(R.id.volume_master_label).text =
+            "전체 ${(volumes.master * 100).toInt()}%" + if (volumes.muted) " · 음소거" else ""
+        findViewById<TextView>(R.id.volume_bgm_label).text = "배경음 ${(volumes.bgm * 100).toInt()}%"
+        findViewById<TextView>(R.id.volume_sfx_label).text = "효과음 ${(volumes.sfx * 100).toInt()}%"
+    }
+
+    private fun simpleSeek(onChange: (Int) -> Unit) = object : SeekBar.OnSeekBarChangeListener {
+        override fun onProgressChanged(seekBar: SeekBar?, progress: Int, fromUser: Boolean) {
+            if (fromUser) onChange(progress)
+        }
+
+        override fun onStartTrackingTouch(seekBar: SeekBar?) = Unit
+
+        override fun onStopTrackingTouch(seekBar: SeekBar?) = Unit
+    }
+
+    private fun refreshDiagnostics() {
+        findViewById<TextView>(R.id.diag_art).text = "아트: ${ArtResources.summary()}"
+        // 카탈로그는 파일 존재만 확인한다(재생 장치를 만들지 않아 화면 이동이 가볍다).
+        val catalog = try {
+            GameAudio.loadCatalog(this)
+        } catch (e: Exception) {
+            null
+        }
+        val audioText = if (catalog == null) "오디오: 읽기 실패" else "오디오: ${catalog.summary()}"
+        findViewById<TextView>(R.id.diag_audio).text = audioText
+        val tokenAge = prefs.resumeTokenAgeMs()
+        val session = buildString {
+            append("세션: 마지막 캐릭터 ${prefs.lastCharacterName.ifEmpty { "없음" }}")
+            if (prefs.lastCharacterId > 0L) append("(${prefs.lastCharacterId})")
+            append(" · 재개 토큰 ")
+            append(if (tokenAge < 0 || prefs.resumeToken.isEmpty()) "없음" else "${tokenAge / 1000}초 전 저장")
+            append("\n서버: ${prefs.serverUrl}")
+        }
+        findViewById<TextView>(R.id.diag_session).text = session
     }
 
     private fun save() {

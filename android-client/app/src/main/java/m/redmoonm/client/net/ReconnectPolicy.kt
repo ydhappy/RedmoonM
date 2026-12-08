@@ -18,6 +18,8 @@ class ReconnectPolicy(
     private val graceMs: Long = 45_000L,
     private val snapshotConfirmMs: Long = 1_000L,
     private val backoffMs: List<Long> = listOf(1_000L, 2_000L, 4_000L, 8_000L, 12_000L),
+    /** 1·2·4·8초 백오프에 ±지터를 붙인다(기본 없음 — 단위 테스트는 결정적). */
+    private val jitter: Jitter = Jitter.NONE,
 ) {
 
     enum class Status {
@@ -113,7 +115,7 @@ class ReconnectPolicy(
                 Action.RequireLogin
             }
         }
-        val delay = backoffMs[attempts.coerceAtMost(backoffMs.size - 1)]
+        val delay = jitter.apply(backoffMs[attempts.coerceAtMost(backoffMs.size - 1)]).coerceAtLeast(0L)
         attempts++
         resumePending = true
         fullLoginPending = false

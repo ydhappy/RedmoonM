@@ -25,7 +25,13 @@ public sealed record MvpClassDef(
     int GrowthMp,
     double GrowthAtk,
     double GrowthDef,
-    IReadOnlyList<int> Skills);
+    IReadOnlyList<int> Skills,
+    int BaseAtk = 0,
+    int BaseMatk = 0,
+    int BaseDef = 0,
+    int BaseMdef = 0,
+    double GrowthMatk = 0,
+    double GrowthMdef = 0);
 
 public sealed record MvpItemDef(
     int Id,
@@ -84,7 +90,19 @@ public sealed record MvpMonsterDef(
     double DropRate,
     IReadOnlyList<int> Drop,
     double Speed,
-    int Aggro);
+    int Aggro,
+    string Grade = "normal",
+    int ExpBase = 0)
+{
+    /// <summary>seed 의 grade 문자열(정본: normal·elite·boss) → 서버 등급.</summary>
+    public MvpMonsterGrade GradeKind => MvpFormulas.GradeOf(Grade);
+
+    /// <summary>등급 보정 전 경험치. 시드에 없으면 exp 를 쓴다.</summary>
+    public int ExperienceBase => ExpBase > 0 ? ExpBase : Exp;
+
+    /// <summary>등급 보정을 적용한 경험치(expBase × 정예 1.8 · 보스 4.0). 정본의 exp 와 같아진다.</summary>
+    public int ExperienceReward => MvpFormulas.ExpReward(ExperienceBase, GradeKind);
+}
 
 public sealed record MvpQuestDef(int Id, int TargetMonster, int Count, int RewardGold, int RewardExp);
 
@@ -299,7 +317,13 @@ public static class MvpSeedLoader
                 GrowthMp: Int(growth, "mp"),
                 GrowthAtk: Dbl(growth, "atk"),
                 GrowthDef: Dbl(growth, "def"),
-                Skills: IntList(e, "skills")));
+                Skills: IntList(e, "skills"),
+                BaseAtk: Int(baseStats, "atk"),
+                BaseMatk: Int(baseStats, "matk"),
+                BaseDef: Int(baseStats, "def"),
+                BaseMdef: Int(baseStats, "mdef"),
+                GrowthMatk: Dbl(growth, "matk"),
+                GrowthMdef: Dbl(growth, "mdef")));
         }
 
         var itemList = new List<MvpItemDef>();
@@ -336,7 +360,9 @@ public static class MvpSeedLoader
                 DropRate: Dbl(e, "dropRate"),
                 Drop: IntList(e, "drop"),
                 Speed: Dbl(e, "speed", 1.0),
-                Aggro: Int(e, "aggro", 4)));
+                Aggro: Int(e, "aggro", 4),
+                Grade: Str(e, "grade"),
+                ExpBase: Int(e, "expBase")));
         }
 
         var npcList = new List<MvpNpcDef>();
@@ -574,7 +600,7 @@ public static class MvpSeedLoader
             Hp: m.Hp,
             Attack: m.Atk,
             Defense: m.Def,
-            Exp: m.Exp,
+            Exp: m.ExperienceReward,
             MapKeys: new[] { mvp.Map.Code },
             DropItemCode: m.Drop.Count > 0 && itemCode.TryGetValue(m.Drop[0], out var drop) ? drop : string.Empty,
             DropChance: m.DropRate,
@@ -586,14 +612,15 @@ public static class MvpSeedLoader
             new(
                 Id: mvp.Map.Id,
                 Key: mvp.Map.Code,
-                Name: mvp.Map.Name,
+                Name: mvp.World?.Name ?? mvp.Map.Name,
                 MinLevel: 1,
                 MaxLevel: 60,
                 Connections: Array.Empty<string>(),
                 SafeZone: true,
                 Currency: "gold",
-                Width: mvp.Map.Width,
-                Height: mvp.Map.Height,
+                // 월드 격자(256×192)가 있으면 그것이 실제 이동 격자다(map-plaza 는 마을 상세 배치).
+                Width: mvp.World?.Width ?? mvp.Map.Width,
+                Height: mvp.World?.Height ?? mvp.Map.Height,
                 MonsterKeys: mvp.Monsters.Select(m => m.Code).ToList()),
         };
 
@@ -663,7 +690,7 @@ public static class MvpSeedLoader
             MaxHp: m.Hp,
             Attack: m.Atk,
             Defense: m.Def,
-            ExpReward: m.Exp,
+            ExpReward: m.ExperienceReward,
             GoldReward: m.Gold,
             DropItemCode: m.Drop.Count > 0 && itemCode.TryGetValue(m.Drop[0], out var drop) ? drop : string.Empty,
             DropChance: m.DropRate,
@@ -671,6 +698,8 @@ public static class MvpSeedLoader
             RespawnSeconds: 12,
             AggroRadius: m.Aggro,
             AttackIntervalSeconds: 2.5,
+            // 등급은 경험치·골드 배수에만 쓴다. 보스 AI(범위 공격)까지 켜는 것은 이번 범위 밖이라
+            // IsBoss 는 지금처럼 false 로 둔다(별도 판단 필요).
             IsBoss: false,
             Key: m.Code,
             SpawnMapKeys: new[] { mvp.Map.Code },

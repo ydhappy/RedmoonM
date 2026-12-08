@@ -335,7 +335,13 @@ public class AoiTests
                 try
                 {
                     fixture.Core.SendSnapshotNow(session);
-                    var count = session.AoiKnown.Count;
+                    // AoiKnown 은 세션 락 안에서만 읽는다(밖에서 Clear~UnionWith 사이를 보면 0 이 보일 수 있다).
+                    int count;
+                    lock (session.AoiGate)
+                    {
+                        count = session.AoiKnown.Count;
+                    }
+
                     if (count < 1 || count > 1 + fixture.Options.MaxSnapshotEntities)
                     {
                         errors.Add($"AoiKnown 크기 이상: {count}");
@@ -351,9 +357,64 @@ public class AoiTests
         await Task.WhenAll(tasks);
 
         Assert.Empty(errors);
-        Assert.InRange(session.AoiKnown.Count, 1, 1 + fixture.Options.MaxSnapshotEntities);
         var snapshot = LastSnapshot(transport);
-        Assert.Equal(snapshot.Entities.Count, session.AoiKnown.Count);
+        lock (session.AoiGate)
+        {
+            Assert.InRange(session.AoiKnown.Count, 1, 1 + fixture.Options.MaxSnapshotEntities);
+            Assert.Equal(snapshot.Entities.Count, session.AoiKnown.Count);
+        }
         Console.WriteLine($"[AOI-A2] 800 snapshots, errors=0, known={session.AoiKnown.Count}");
+    }
+
+    /// <summary>
+    /// 실맵(256×192 대륙) 기준 AOI 절감률 실측. 16×9 플라자에서는 반경 12가 거의 전 영역이라
+    /// 10% 였지만, 대륙에서는 스냅샷이 국소로 줄어든다(합성 인구 1,000마리 + 실제 시드 인구 두 경우).
+    /// </summary>
+    [Fact]
+    public async Task Aoi_RealContinent256x192_ReportsSnapshotSavings()
+    {
+        using var fixture = new MvpGameFixture();
+        var world = fixture.Catalog.World!;
+        Assert.Equal(256, world.Width);
+        Assert.Equal(192, world.Height);
+
+        var session = await Flow.LoginAsync(fixture.Core, new FakeTransport(), "aoi16");
+        var list = await fixture.Core.CreateCharacterAsync(session, new CreateCharacterRequest("대륙관심", 0));
+        var character = list.Characters.Single(c => c.Name == "대륙관심");
+        var enter = await fixture.Core.EnterWorldAsync(session, new EnterWorldRequest(character.Id, 0));
+        Assert.True(enter.Success, enter.Message);
+
+        // 상한(32)은 두 경우 모두에 걸리므로, 절감률을 재려면 상한을 풀고 비교한다.
+        fixture.Options.MaxSnapshotEntities = 1000;
+        fixture.Options.AoiRefillThreshold = 0;
+
+        // (a) 실제 시드 인구(시작 마을 10마리 + NPC 3) — 플레이어가 마을에 있을 때
+        var seededAoi = fixture.Core.BuildSnapshotWithRadius(session, ServerMetrics.NowMs(), fixture.Options.AoiRadius);
+        var seededFull = fixture.Core.BuildSnapshotWithRadius(session, ServerMetrics.NowMs(), 400);
+        Console.WriteLine($"[AOI-REAL] seed population: aoi entities={seededAoi.Entities.Count} bytes={seededAoi.Encode().Length} " +
+                          $"full entities={seededFull.Entities.Count} bytes={seededFull.Encode().Length}");
+
+        // (b) 대륙 전역에 고르게 1,000마리(8×5 간격) — AOI 가 국소로 줄어드는 정도를 잰다.
+        var template = fixture.Core.World.Template(5001)!;
+        var spawned = 0;
+        for (var y = 4; y < world.Height && spawned < 1000; y += 8)
+        {
+            for (var x = 4; x < world.Width && spawned < 1000; x += 5)
+            {
+                fixture.Core.World.SpawnMonster(template, x, y);
+                spawned++;
+            }
+        }
+
+        var aoi = fixture.Core.BuildSnapshotWithRadius(session, ServerMetrics.NowMs(), fixture.Options.AoiRadius);
+        var full = fixture.Core.BuildSnapshotWithRadius(session, ServerMetrics.NowMs(), 400);
+        var aoiBytes = aoi.Encode().Length;
+        var fullBytes = full.Encode().Length;
+        var saving = 100.0 * (1 - (double)aoiBytes / fullBytes);
+        Console.WriteLine($"[AOI-REAL] synthetic population {spawned}: aoi entities={aoi.Entities.Count} bytes={aoiBytes} " +
+                          $"full entities={full.Entities.Count} bytes={fullBytes} saving={saving:0.0}%");
+
+        Assert.True(aoi.Entities.Count < full.Entities.Count / 10, "AOI 는 전 영역의 1/10 미만이어야 합니다");
+        Assert.True(aoiBytes * 5 < fullBytes, $"AOI {aoiBytes}B 가 전체 {fullBytes}B 의 20% 미만이어야 합니다");
     }
 }

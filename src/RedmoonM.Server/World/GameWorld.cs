@@ -1,5 +1,6 @@
 using RedmoonM.Server.Combat;
 using RedmoonM.Server.Mvp;
+using RedmoonM.Server.Seeding;
 
 namespace RedmoonM.Server.World;
 
@@ -16,6 +17,7 @@ public sealed class GameWorld
     private readonly Dictionary<int, MapDefinition> _maps;
     private readonly IRandom _random;
     private readonly MvpSpawnPlan? _spawnPlan;
+    private readonly MvpWorld? _mvpWorld;
     private readonly Dictionary<int, double> _stepCredit = new();
     private int _nextEntityId = 100;
     private int _tick;
@@ -25,7 +27,7 @@ public sealed class GameWorld
     {
     }
 
-    public GameWorld(IEnumerable<MapDefinition> maps, IEnumerable<MonsterTemplate> templates, IRandom? random = null, MvpSpawnPlan? spawnPlan = null)
+    public GameWorld(IEnumerable<MapDefinition> maps, IEnumerable<MonsterTemplate> templates, IRandom? random = null, MvpSpawnPlan? spawnPlan = null, MvpWorld? mvpWorld = null)
     {
         var list = maps.ToList();
         if (list.Count == 0)
@@ -38,11 +40,15 @@ public sealed class GameWorld
         _templates = templates.ToList();
         _random = random ?? SharedRandom.Instance;
         _spawnPlan = spawnPlan;
+        _mvpWorld = mvpWorld;
         SpawnInitialMonsters();
     }
 
     /// <summary>MVP 프로필이면 seed-mvp 좌표·수치로 스폰했다는 뜻이다.</summary>
     public bool UsesMvpRules => _spawnPlan is not null;
+
+    /// <summary>world.json 격자(걷기·지역·포털). 레거시 프로필에서는 null.</summary>
+    public MvpWorld? Terrain => _mvpWorld;
 
     /// <summary>Primary map (first one); kept for single-map callers.</summary>
     public MapDefinition Map { get; }
@@ -167,10 +173,23 @@ public sealed class GameWorld
             return false;
         }
 
+        // C1: world.json walkable 기준 이동 판정 — 바다·강·산·절벽·성벽을 가로지르는 요청은 거절한다.
+        if (_mvpWorld is not null && !_mvpWorld.HasWalkablePath(entity.X, entity.Y, cx, cy))
+        {
+            rejection = "impassable terrain";
+            return false;
+        }
+
         entity.X = cx;
         entity.Y = cy;
         return true;
     }
+
+    /// <summary>이 타일에 출발 포털이 있으면 그 포털(world.json portals 8개).</summary>
+    public MvpWorldPortal? PortalAt(int x, int y) => _mvpWorld?.PortalFrom(x, y);
+
+    /// <summary>월드 격자 기준 지역 id(레거시면 빈 문자열).</summary>
+    public string RegionIdAt(int x, int y) => _mvpWorld?.RegionAt(x, y)?.Id ?? string.Empty;
 
     /// <summary>Places a player at a tile (respawn, GM teleport).</summary>
     public void Teleport(Entity entity, int x, int y)
@@ -352,8 +371,13 @@ public sealed class GameWorld
 
             if (_random.NextDouble() < 0.02)
             {
-                entity.X = ClampX(entity.X + _random.Next(-1, 2), entity.MapId);
-                entity.Y = ClampY(entity.Y + _random.Next(-1, 2), entity.MapId);
+                var nx = ClampX(entity.X + _random.Next(-1, 2), entity.MapId);
+                var ny = ClampY(entity.Y + _random.Next(-1, 2), entity.MapId);
+                if (_mvpWorld is null || _mvpWorld.IsWalkable(nx, ny))
+                {
+                    entity.X = nx;
+                    entity.Y = ny;
+                }
             }
         }
     }
@@ -516,8 +540,15 @@ public sealed class GameWorld
 
         var dx = Math.Sign(target.X - monster.X);
         var dy = Math.Sign(target.Y - monster.Y);
-        monster.X = ClampX(monster.X + dx, monster.MapId);
-        monster.Y = ClampY(monster.Y + dy, monster.MapId);
+        var nx = ClampX(monster.X + dx, monster.MapId);
+        var ny = ClampY(monster.Y + dy, monster.MapId);
+        if (_mvpWorld is not null && !_mvpWorld.IsWalkable(nx, ny))
+        {
+            return;
+        }
+
+        monster.X = nx;
+        monster.Y = ny;
     }
 
     /// <summary>
@@ -567,9 +598,25 @@ public sealed class GameWorld
     private void SpawnInitialMonsters()
     {
         // MVP: map-plaza.json 의 좌표 그대로 몬스터·NPC 를 배치한다.
+        // world.json 격자가 있으면 플라자 상세 배치를 시작 마을 지역(dawn_plaza) 가운데에 얹고,
+        // 걷을 수 없는 칸은 같은 지역 안의 가장 가까운 걷는 칸으로 스냅한다(docs/23 §5).
         if (_spawnPlan is not null)
         {
             var map = MapFor(_spawnPlan.MapId);
+            var (offsetX, offsetY) = _mvpWorld is not null && _spawnPlan.LocalWidth > 0
+                ? _mvpWorld.RegionOffset(_spawnPlan.RegionId, _spawnPlan.LocalWidth, _spawnPlan.LocalHeight)
+                : (0, 0);
+
+            (int X, int Y) Place(int x, int y)
+            {
+                if (_mvpWorld is null)
+                {
+                    return (Math.Clamp(x, 0, map.Width - 1), Math.Clamp(y, 0, map.Height - 1));
+                }
+
+                return _mvpWorld.SnapToWalkable(x + offsetX, y + offsetY, _spawnPlan.RegionId);
+            }
+
             foreach (var spawn in _spawnPlan.Monsters)
             {
                 var template = _templates.FirstOrDefault(t => t.TemplateId == spawn.MonsterId);
@@ -581,16 +628,16 @@ public sealed class GameWorld
                 for (var i = 0; i < spawn.Count; i++)
                 {
                     // 같은 좌표에 여러 마리가 서지 않도록 한 칸씩만 벌려 놓는다.
-                    var x = Math.Clamp(spawn.X + (i % 2), 0, map.Width - 1);
-                    var y = Math.Clamp(spawn.Y + (i / 2), 0, map.Height - 1);
+                    var (x, y) = Place(spawn.X + (i % 2), spawn.Y + (i / 2));
                     CreateMonster(template, map, x, y);
                 }
             }
 
             foreach (var spawn in _spawnPlan.Npcs)
             {
+                var (x, y) = Place(spawn.X, spawn.Y);
                 var name = MvpProfile.Catalog?.Npc(spawn.NpcId)?.Name ?? $"NPC{spawn.NpcId}";
-                SpawnNpc(name, spawn.NpcId, spawn.X, spawn.Y, map.Id);
+                SpawnNpc(name, spawn.NpcId, x, y, map.Id);
             }
 
             return;

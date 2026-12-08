@@ -172,4 +172,123 @@ public class MvpCanonicalTests
         Assert.InRange(plazaSpawn.X, plaza.X, plaza.X + plaza.W - 1);
         Assert.InRange(plazaSpawn.Y, plaza.Y, plaza.Y + plaza.H - 1);
     }
+
+    /// <summary>
+    /// C2: 몬스터 grade·expBase 가 실제 경험치로 소비된다 — 파일의 exp == expBase × 등급 배수이고,
+    /// 로더·월드 템플릿(실제 처치 보상 경로)이 같은 값을 쓴다. 시드가 바뀌면 여기서 먼저 깨진다.
+    /// </summary>
+    [Fact]
+    public void MonsterGradeAndExpBase_DriveTheExperienceReward()
+    {
+        using var doc = Seed("monsters.json");
+        var templates = MvpSeedLoader.ToMonsterTemplates(Bundle).ToDictionary(t => t.TemplateId);
+
+        foreach (var row in doc.RootElement.GetProperty("monsters").EnumerateArray())
+        {
+            var id = row.GetProperty("id").GetInt32();
+            var grade = row.GetProperty("grade").GetString()!;
+            var expBase = row.GetProperty("expBase").GetInt32();
+            var exp = row.GetProperty("exp").GetInt32();
+
+            var loaded = Bundle.Monsters.Single(m => m.Id == id);
+            Assert.Equal(grade, loaded.Grade);
+            Assert.Equal(expBase, loaded.ExpBase);
+            Assert.Equal(exp, loaded.ExperienceReward);
+            Assert.Equal(exp, MvpFormulas.ExpReward(expBase, MvpFormulas.GradeOf(grade)));
+            Assert.Equal(exp, templates[id].ExpReward);
+        }
+
+        // 등급 배수 자체도 고정한다(정예 1.8 · 보스 4.0).
+        Assert.Equal(1.0, MvpFormulas.GradeMultiplier(MvpMonsterGrade.Normal), 6);
+        Assert.Equal(1.8, MvpFormulas.GradeMultiplier(MvpMonsterGrade.Elite), 6);
+        Assert.Equal(4.0, MvpFormulas.GradeMultiplier(MvpMonsterGrade.Boss), 6);
+        Assert.Equal(56, MvpFormulas.ExpReward(31, MvpMonsterGrade.Elite));
+        Assert.Equal(316, MvpFormulas.ExpReward(79, MvpMonsterGrade.Boss));
+    }
+
+    /// <summary>
+    /// C3: classes.base(atk·matk·def·mdef)·growth(matk) 가 파생식에 반영된다.
+    /// 값은 파일에서 읽으므로 시드가 바뀌면 이 테스트가 먼저 깨진다.
+    /// </summary>
+    [Fact]
+    public void ClassBaseStatsAndGrowth_DriveTheDerivedStats()
+    {
+        using var doc = Seed("classes.json");
+
+        foreach (var row in doc.RootElement.GetProperty("classes").EnumerateArray())
+        {
+            var id = row.GetProperty("id").GetInt32();
+            var cls = Bundle.Classes.Single(c => c.Id == id);
+            var baseStats = row.GetProperty("base");
+            var growth = row.GetProperty("growth");
+
+            var baseAtk = baseStats.GetProperty("atk").GetInt32();
+            var baseMatk = baseStats.GetProperty("matk").GetInt32();
+            var baseDef = baseStats.GetProperty("def").GetInt32();
+            var baseMdef = baseStats.GetProperty("mdef").GetInt32();
+            var growthAtk = growth.GetProperty("atk").GetDouble();
+            var growthMatk = growth.GetProperty("matk").GetDouble();
+            var growthDef = growth.GetProperty("def").GetDouble();
+
+            // 로더가 파일 값을 그대로 읽었는가
+            Assert.Equal(baseAtk, cls.BaseAtk);
+            Assert.Equal(baseMatk, cls.BaseMatk);
+            Assert.Equal(baseDef, cls.BaseDef);
+            Assert.Equal(baseMdef, cls.BaseMdef);
+            Assert.Equal(growthMatk, cls.GrowthMatk, 6);
+
+            // L1 은 base 그대로(장비 없음)
+            var l1 = MvpCatalog.Derive(cls, 1);
+            Assert.Equal(baseAtk, l1.Attack);
+            Assert.Equal(baseMatk, l1.MagicAttack);
+            Assert.Equal(baseDef, l1.Defense);
+            Assert.Equal(baseMdef, l1.MagicDefense);
+
+            // L10 은 base + growth × 9 (반올림)
+            var l10 = MvpCatalog.Derive(cls, 10);
+            Assert.Equal(Round(baseAtk + growthAtk * 9), l10.Attack);
+            Assert.Equal(Round(baseMatk + growthMatk * 9), l10.MagicAttack);
+            Assert.Equal(Round(baseDef + growthDef * 9), l10.Defense);
+        }
+    }
+
+    /// <summary>
+    /// C1: world.json 의 지역·포털·스폰이 런타임 월드(MvpWorld)로 그대로 옮겨졌는가.
+    /// </summary>
+    [Fact]
+    public void World_PortalsRegionsAndSpawns_AreCarriedIntoTheRuntimeWorld()
+    {
+        var def = Bundle.World!;
+        var world = new RedmoonM.Server.World.MvpWorld(def);
+
+        Assert.Equal(def.Width, world.Width);
+        Assert.Equal(def.Height, world.Height);
+        Assert.Equal(def.Regions.Count, world.Regions.Count);
+
+        foreach (var portal in def.Portals)
+        {
+            var carried = world.PortalFrom(portal.FromX, portal.FromY);
+            Assert.NotNull(carried);
+            Assert.Equal(portal.Id, carried!.Id);
+            Assert.Equal(portal.ToMap, carried.ToMap);
+            Assert.Equal(portal.ToX, carried.ToX);
+            Assert.Equal(portal.ToY, carried.ToY);
+        }
+
+        foreach (var spawn in def.Spawns)
+        {
+            var point = world.SpawnFor(spawn.Region);
+            Assert.NotNull(point);
+            Assert.Equal(spawn.X, point!.Value.X);
+            Assert.Equal(spawn.Y, point.Value.Y);
+            Assert.True(world.IsWalkable(spawn.X, spawn.Y));
+        }
+
+        // 플라자 상세 배치를 시작 마을 지역 가운데에 얹는 규칙의 오프셋(16×9 ↔ 40×30).
+        var (offsetX, offsetY) = world.RegionOffset("dawn_plaza", 16, 9);
+        Assert.Equal(120, offsetX);
+        Assert.Equal(134, offsetY);
+    }
+
+    private static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 }

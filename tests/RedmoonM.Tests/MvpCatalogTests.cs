@@ -277,21 +277,23 @@ public class MvpCatalogTests
         var level1 = MvpCatalog.Derive(knight, 1);
         Assert.Equal(180, level1.MaxHp);
         Assert.Equal(60, level1.MaxMp);
-        Assert.Equal(16, level1.Attack);       // str 16
-        Assert.Equal(8, level1.MagicAttack);   // int 6 × 1.3 = 7.8 → 8
-        Assert.Equal(8, level1.Defense);       // vit 16 × 0.5 = 8
-        Assert.Equal(71, level1.Accuracy);     // 50 + agi 10 × 2 + level 1
-        Assert.Equal(50, level1.Evasion);      // 30 + agi 10 × 2
+        Assert.Equal(22, level1.Attack);        // classes.base.atk 22
+        Assert.Equal(6, level1.MagicAttack);    // classes.base.matk 6
+        Assert.Equal(18, level1.Defense);       // classes.base.def 18
+        Assert.Equal(10, level1.MagicDefense);  // classes.base.mdef 10
+        Assert.Equal(71, level1.Accuracy);      // 50 + agi 10 × 2 + level 1
+        Assert.Equal(50, level1.Evasion);       // 30 + agi 10 × 2
 
         var level10 = MvpCatalog.Derive(knight, 10);
         Assert.Equal(180 + 34 * 9, level10.MaxHp);
         Assert.Equal(60 + 6 * 9, level10.MaxMp);
-        Assert.Equal(44, level10.Attack);      // 16 + 3.1 × 9 = 43.9 → 44
-        Assert.Equal(30, level10.Defense);     // 8 + 2.4 × 9 = 29.6 → 30
+        Assert.Equal(50, level10.Attack);       // 22 + growth.atk 3.1 × 9 = 49.9 → 50
+        Assert.Equal(40, level10.Defense);      // 18 + growth.def 2.4 × 9 = 39.6 → 40
+        Assert.Equal(28, level10.MagicAttack);  // 6 + growth.matk 2.48 × 9 = 28.32 → 28
 
         var withSword = MvpCatalog.Derive(knight, 1, gearAttack: 14, gearDefense: 9);
-        Assert.Equal(30, withSword.Attack);
-        Assert.Equal(17, withSword.Defense);
+        Assert.Equal(36, withSword.Attack);
+        Assert.Equal(27, withSword.Defense);
     }
 
     [Fact]
@@ -322,9 +324,11 @@ public class MvpCatalogTests
         var classes = catalog.ToClassDefinitions();
         Assert.Equal(4, classes.Count);
 
+        // 2026-12-09: 이동 격자는 world.json(256×192)이고 map-plaza 는 마을 상세 배치다.
         var map = catalog.ToMaps().Single();
-        Assert.Equal(16, map.Width);
-        Assert.Equal(9, map.Height);
+        Assert.Equal(256, map.Width);
+        Assert.Equal(192, map.Height);
+        Assert.Equal("아르덴 대륙", map.Name);
     }
 
     [Fact]

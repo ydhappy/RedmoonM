@@ -41,7 +41,11 @@ internal sealed partial class SimClient
         Log($"  pos={snapshot.X},{snapshot.Y} entities={snapshot.Entities.Count} hp={snapshot.Hp}/{snapshot.MaxHp} lv={snapshot.Level}");
         var monsters = snapshot.Entities.Where(e => e.Kind == EntitySnapshot.KindMonster).ToList();
         var npcs = snapshot.Entities.Where(e => e.Kind == 2).ToList();
-        Check(monsters.Count > 0, $"monsters spawn (map-plaza) = {monsters.Count}");
+        // 2026-12-09: 이동 격자가 world.json(256×192) 대륙이 되어 좌표가 고정값이 아니다.
+        // 상점 상인(7001)·촌장(7002)은 스냅샷의 NPC 이름으로 찾아 옆 칸으로 간다.
+        var shopNpc = npcs.FirstOrDefault(n => n.Name == "상점 상인") ?? npcs.FirstOrDefault();
+        var elderNpc = npcs.FirstOrDefault(n => n.Name == "촌장") ?? npcs.LastOrDefault();
+        Check(monsters.Count > 0, $"monsters spawn (start village) = {monsters.Count}");
         Check(npcs.Count > 0, $"npcs in snapshot = {npcs.Count}");
 
         // 1) 스킬 — 가장 가까운 몬스터에게 강타(10001), 붙어 있지 않으면 회전 베기(10003)로 주변을 친다.
@@ -78,9 +82,16 @@ internal sealed partial class SimClient
             Log($"  inventory items={inv.Items.Count} gold={inv.Gold}");
         }
 
-        // 3) 상점 상인(7001, 2,4)에게 이동 → interact → shopList
+        // 3) 상점 상인(7001)에게 이동 → interact → shopList
         Step("move to merchant + interact 7001");
-        Check(await MoveToAsync(3, 4, ct), "moved to (3,4) next to the merchant");
+        if (shopNpc is null)
+        {
+            Check(false, "shop npc visible in the snapshot");
+            Success = false;
+            return;
+        }
+
+        Check(await MoveToAsync(shopNpc.X, shopNpc.Y + 1, ct), $"moved next to the merchant ({shopNpc.X},{shopNpc.Y + 1})");
         await SendAsync(Opcode.MvpInteract, new MvpInteractRequest(7001).Encode(), ct);
         var dialogFrame = await WaitForAsync(Opcode.MvpNpcDialog, ct, TimeSpan.FromSeconds(5));
         Check(dialogFrame is not null, "npcDialog received");
@@ -141,9 +152,16 @@ internal sealed partial class SimClient
             failures++;
         }
 
-        // 5) 촌장(7002, 13,5)에게 이동 → interact → questAccept
+        // 5) 촌장(7002)에게 이동 → interact → questAccept
         Step("move to elder + interact 7002");
-        Check(await MoveToAsync(12, 5, ct), "moved to (12,5) next to the elder");
+        if (elderNpc is null)
+        {
+            Check(false, "quest npc visible in the snapshot");
+            Success = false;
+            return;
+        }
+
+        Check(await MoveToAsync(elderNpc.X, elderNpc.Y + 1, ct), $"moved next to the elder ({elderNpc.X},{elderNpc.Y + 1})");
         await SendAsync(Opcode.MvpInteract, new MvpInteractRequest(7002).Encode(), ct);
         var elderFrame = await WaitForAsync(Opcode.MvpNpcDialog, ct, TimeSpan.FromSeconds(5));
         Check(elderFrame is not null, "elder npcDialog received");

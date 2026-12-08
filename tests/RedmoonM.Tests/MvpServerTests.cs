@@ -133,38 +133,54 @@ public class MvpServerTests
         Assert.Equal(10, player.Dex);
         Assert.Equal(16, player.Pow);
         Assert.Equal(6, player.Spr);
-        Assert.Equal(16, player.AttackPhysical);   // str 16 (시작 키트는 가방에 있고 아직 장착 전)
-        Assert.Equal(8, player.Defense);           // vit 16 × 0.5
+        // 2026-12-09: classes.json base.atk 22 · base.def 18 을 그대로 쓴다(시작 키트는 가방에 있고 미장착).
+        Assert.Equal(22, player.AttackPhysical);
+        Assert.Equal(18, player.Defense);
         Assert.Equal(0.025, player.CriticalChance, 6);
         Assert.Equal(1.2, player.AttacksPerSecond, 6);
     }
 
     [Fact]
-    public void WorldSpawnsFollowMapPlazaCoordinates()
+    public void WorldSpawnsLandInsideTheStartVillageOnWalkableTiles()
     {
         using var fixture = new MvpGameFixture();
+        var world = fixture.Catalog.World;
+        Assert.NotNull(world);
+
         var monsters = fixture.Core.World.Entities.Where(e => e.Kind == EntityKind.Monster).ToList();
         var npcs = fixture.Core.World.Entities.Where(e => e.Kind == EntityKind.Npc).ToList();
 
         Assert.Equal(10, monsters.Count);
         Assert.Equal(5, monsters.Select(m => m.TemplateId).Distinct().Count());
-        Assert.Contains(monsters, m => m.TemplateId == 5003 && m.X == 8 && m.Y == 4);
-        Assert.Contains(monsters, m => m.TemplateId == 5005 && m.X == 13 && m.Y == 7);
-
         Assert.Equal(3, npcs.Count);
-        Assert.Contains(npcs, n => n is { NpcId: 7001, X: 2, Y: 4 });
-        Assert.Contains(npcs, n => n is { NpcId: 7002, X: 13, Y: 5 });
-        Assert.Contains(npcs, n => n is { NpcId: 7003, X: 5, Y: 6 });
         Assert.Contains(npcs, n => n.Name == "상점 상인");
+
+        // 플라자 상세 배치(16×9)를 시작 마을 지역(dawn_plaza 40×30) 가운데에 얹었으므로,
+        // 모든 스폰이 그 지역 안 + world.json 걷는 타일 위에 있어야 한다.
+        foreach (var entity in monsters.Concat(npcs))
+        {
+            var region = world!.RegionAt(entity.X, entity.Y);
+            Assert.NotNull(region);
+            Assert.Equal("dawn_plaza", region!.Id);
+            Assert.True(world.IsWalkable(entity.X, entity.Y),
+                $"{entity.Name} ({entity.X},{entity.Y}) tile={world.TileAt(entity.X, entity.Y)} 가 걷는 칸이 아닙니다");
+        }
     }
 
     [Fact]
-    public async Task PlayerSpawnsAtTheMapPlazaStartTile()
+    public async Task PlayerSpawnsAtTheWorldVillageSpawn()
     {
         using var fixture = new MvpGameFixture();
+
+        // world.json spawns 의 시작 마을 좌표(dawn_plaza 128,140)를 그대로 쓴다.
+        var (expectedX, expectedY) = fixture.Catalog.World!.SpawnFor("dawn_plaza")!.Value;
+        Assert.Equal(128, expectedX);
+        Assert.Equal(140, expectedY);
+
         var session = await JoinAsync(fixture, new FakeTransport(), "mvppos", "시작점");
-        Assert.Equal(7, session.Entity!.X);
-        Assert.Equal(5, session.Entity.Y);
+        Assert.Equal(expectedX, session.Entity!.X);
+        Assert.Equal(expectedY, session.Entity.Y);
+        Assert.True(fixture.Catalog.World.IsWalkable(session.Entity.X, session.Entity.Y));
     }
 
     // ---------------------------------------------------------------- 아이템 착용 제한
@@ -196,7 +212,7 @@ public class MvpServerTests
         var sword = await EntryOfAsync(fixture, session.Player.CharacterId, "iron_sword");
         var equipped = await fixture.Core.EquipAsync(session, new EquipRequest(sword, "weapon"));
         Assert.True(equipped!.Success);
-        Assert.Equal(30, session.Player.AttackPhysical);
+        Assert.Equal(36, session.Player.AttackPhysical);   // base 22 + 무쇠 장검 14
     }
 
     [Fact]
@@ -229,8 +245,9 @@ public class MvpServerTests
         using var fixture = new MvpGameFixture();
         var transport = new FakeTransport();
         var session = await JoinAsync(fixture, transport, "mvpshop1", "상점손");
-        session.Entity!.X = 3;
-        session.Entity.Y = 4;
+        var shopNpc = fixture.Core.World.Entities.First(e => e.Kind == EntityKind.Npc && e.NpcId == 7001);
+        session.Entity!.X = shopNpc.X;
+        session.Entity.Y = shopNpc.Y + 1;
 
         var dialog = await fixture.Core.MvpInteractAsync(session, new MvpInteractRequest(7001));
 
@@ -456,8 +473,8 @@ public class MvpServerTests
         var damage = before - monster.Hp;
 
         Assert.True(result!.Success);
-        // matk = round(18 × 1.3) = 23, power 405, mdef 1 → 23 × 4.05 × (1 − 1/141) ≈ 92.5 → 92
-        Assert.Equal(92, damage);
+        // 2026-12-09: matk = classes.json base.matk 26, power 405, mdef 1 → 26 × 4.05 × (1 − 1/141) ≈ 104.6 → 105
+        Assert.Equal(105, damage);
     }
 
     // ---------------------------------------------------------------- 퀘스트
@@ -547,8 +564,9 @@ public class MvpServerTests
         var transport = new FakeTransport();
         var session = await JoinAsync(fixture, transport, "mvpnpc", "마을손");
 
-        session.Entity!.X = 12;
-        session.Entity.Y = 5;
+        var elderNpc = fixture.Core.World.Entities.First(e => e.Kind == EntityKind.Npc && e.NpcId == 7002);
+        session.Entity!.X = elderNpc.X;
+        session.Entity.Y = elderNpc.Y + 1;
         var elder = await fixture.Core.MvpInteractAsync(session, new MvpInteractRequest(7002));
         Assert.NotNull(elder);
         Assert.Equal(MvpNpcKinds.Quest, elder!.Kind);
@@ -556,8 +574,9 @@ public class MvpServerTests
         Assert.Contains("퀘스트 수락", elder.Options);
         Assert.NotNull(transport.Last(Opcode.MvpQuestUpdate));
 
-        session.Entity.X = 5;
-        session.Entity.Y = 6;
+        var villagerNpc = fixture.Core.World.Entities.First(e => e.Kind == EntityKind.Npc && e.NpcId == 7003);
+        session.Entity.X = villagerNpc.X;
+        session.Entity.Y = villagerNpc.Y + 1;
         var villager = await fixture.Core.MvpInteractAsync(session, new MvpInteractRequest(7003));
         Assert.NotNull(villager);
         Assert.Equal(MvpNpcKinds.Talk, villager!.Kind);

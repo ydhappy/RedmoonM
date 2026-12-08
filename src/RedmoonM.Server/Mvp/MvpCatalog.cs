@@ -10,6 +10,7 @@ public readonly record struct MvpDerivedStats(
     int Attack,
     int MagicAttack,
     int Defense,
+    int MagicDefense,
     int Accuracy,
     int Evasion);
 
@@ -19,7 +20,10 @@ public sealed record MvpSpawnPlan(
     IReadOnlyList<MvpMonsterSpawn> Monsters,
     IReadOnlyList<MvpNpcSpawn> Npcs,
     int PlayerX,
-    int PlayerY)
+    int PlayerY,
+    string RegionId = "",
+    int LocalWidth = 0,
+    int LocalHeight = 0)
 {
     public static MvpSpawnPlan? Empty { get; } = null;
 }
@@ -51,8 +55,10 @@ public sealed class MvpCatalog
         _skillById = bundle.Skills.ToDictionary(s => s.Id);
         _questById = bundle.Npcs.Where(n => n.Quest is not null).ToDictionary(n => n.Quest!.Id, n => n.Quest!);
 
-        SpawnPlan = new MvpSpawnPlan(bundle.Map.Id, bundle.Map.MonsterSpawns, bundle.Map.NpcSpawns, bundle.Map.PlayerX, bundle.Map.PlayerY);
+        SpawnPlan = new MvpSpawnPlan(bundle.Map.Id, bundle.Map.MonsterSpawns, bundle.Map.NpcSpawns, bundle.Map.PlayerX, bundle.Map.PlayerY,
+            bundle.Map.Code, bundle.Map.Width, bundle.Map.Height);
         MonsterTemplates = MvpSeedLoader.ToMonsterTemplates(bundle);
+        World = bundle.World is null ? null : new RedmoonM.Server.World.MvpWorld(bundle.World);
     }
 
     public MvpSeedBundle Bundle { get; }
@@ -70,6 +76,16 @@ public sealed class MvpCatalog
     public MvpMapDef Map => Bundle.Map;
 
     public MvpSpawnPlan SpawnPlan { get; }
+
+    /// <summary>world.json(256×192 대륙) 런타임 — 이동 판정·지역·포털·마을 스폰(docs/23).</summary>
+    public RedmoonM.Server.World.MvpWorld? World { get; }
+
+    /// <summary>
+    /// 플레이어 시작 좌표: world.json 의 시작 마을 스폰(dawn_plaza 128,140).
+    /// 월드 격자가 없는 번들(map-plaza 만 있는 반복 테스트)은 map-plaza 시작 타일을 쓴다.
+    /// </summary>
+    public (int X, int Y) PlayerSpawn =>
+        World?.SpawnFor(Map.Code) ?? (Map.PlayerX, Map.PlayerY);
 
     public IReadOnlyList<MonsterTemplate> MonsterTemplates { get; }
 
@@ -131,15 +147,20 @@ public sealed class MvpCatalog
     public static int SellPrice(MvpItemDef item, double buyRatio = 0.35) =>
         item.Price <= 0 ? 0 : Math.Max(1, (int)Math.Round(item.Price * buyRatio, MidpointRounding.AwayFromZero));
 
-    /// <summary>스탯 파생. seed 에 없는 기본 atk/def 는 str·vit 에서 낸다(서버 설계, docs/17 §5).</summary>
-    public static MvpDerivedStats Derive(MvpClassDef cls, int level, int gearAttack = 0, int gearMagic = 0, int gearDefense = 0)
+    /// <summary>
+    /// 스탯 파생. 2026-12-09: 정본 <c>classes.json</c> 의 <c>base.atk·matk·def·mdef</c> 와
+    /// <c>growth.matk</c>·<c>growth.mdef</c> 를 그대로 소비한다(이전에는 str·int·vit 기반 임시식).
+    /// 정확도·회피는 정본에 값이 없어 서버 설계(50 + agi×2 + L, 30 + agi×2)를 유지한다.
+    /// </summary>
+    public static MvpDerivedStats Derive(MvpClassDef cls, int level, int gearAttack = 0, int gearMagic = 0, int gearDefense = 0, int gearMagicDefense = 0)
     {
         var steps = Math.Max(0, level - 1);
         var maxHp = cls.Hp + cls.GrowthHp * steps;
         var maxMp = cls.Mp + cls.GrowthMp * steps;
-        var attack = (int)Math.Round(cls.Str + cls.GrowthAtk * steps, MidpointRounding.AwayFromZero) + gearAttack;
-        var magic = (int)Math.Round(cls.Int * 1.3 + cls.GrowthAtk * steps, MidpointRounding.AwayFromZero) + gearMagic;
-        var defense = (int)Math.Round(cls.Vit * 0.5 + cls.GrowthDef * steps, MidpointRounding.AwayFromZero) + gearDefense;
+        var attack = Round(cls.BaseAtk + cls.GrowthAtk * steps) + gearAttack;
+        var magic = Round(cls.BaseMatk + cls.GrowthMatk * steps) + gearMagic;
+        var defense = Round(cls.BaseDef + cls.GrowthDef * steps) + gearDefense;
+        var magicDefense = Round(cls.BaseMdef + cls.GrowthMdef * steps) + gearMagicDefense;
 
         return new MvpDerivedStats(
             MaxHp: Math.Max(1, maxHp),
@@ -147,9 +168,12 @@ public sealed class MvpCatalog
             Attack: Math.Max(1, attack),
             MagicAttack: Math.Max(1, magic),
             Defense: Math.Max(0, defense),
+            MagicDefense: Math.Max(0, magicDefense),
             Accuracy: 50 + cls.Agi * 2 + level,
             Evasion: 30 + cls.Agi * 2);
     }
+
+    private static int Round(double value) => (int)Math.Round(value, MidpointRounding.AwayFromZero);
 
     // ---------------------------------------------------------------- 기존 런타임 모델로 변환
 
@@ -199,9 +223,9 @@ public sealed class MvpCatalog
         {
             new(
                 Id: Map.Id,
-                Name: Map.Name,
-                Width: Map.Width,
-                Height: Map.Height,
+                Name: World?.Def.Name ?? Map.Name,
+                Width: World?.Width ?? Map.Width,
+                Height: World?.Height ?? Map.Height,
                 Key: Map.Code,
                 MinLevel: 1,
                 MaxLevel: 60,

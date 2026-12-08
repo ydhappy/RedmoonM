@@ -157,8 +157,22 @@ MVP 프로필(몬스터가 스폰 지대에 몰려 있음)에서도 10/10 이 �
 
 ---
 
+## 6-1. 2026-12-09 보완 (정적 검수 지적 반영)
+
+| 영역 | 고친 것 | 확인 |
+| --- | --- | --- |
+| AOI A1 | 중복 `EnterWorld` 가 `AoiKnown` 을 비워 전체 `EntityEnter` 를 다시 보내지 않는다 | `Aoi_DuplicateEnterWorld_KeepsKnownSetAndDoesNotResendEnterDelta` |
+| AOI A2 | 세션 락(`GameSession.AoiGate`)으로 스냅샷 생성·관심영역 갱신·전송을 직렬화 | `Aoi_ConcurrentSnapshots_DoNotCorruptSessionState` |
+| AOI A3 | 상한 32 / 재충전 하한 28 히스테리시스(`World:AoiRefillThreshold`) | `Aoi_SnapshotCap_UsesHysteresisAtTheBoundary` |
+| AOI A4 | 델타 본문 > 전체 스냅샷 본문이면 델타 생략(폴백), `redmoon_aoi_delta_skipped_total` | `Aoi_LargeLeaveDelta_FallsBackToTheFullSnapshot` |
+| 원장 B1~B5 | 잔액·소지품·원장 한 트랜잭션 커밋, 저장 실패 노출, 키 충돌 replay, `Direction`·`GoldDelta` 집계, 처치 보상 원자 증가 | `MvpEconomyLedgerTests` 12건 + `Concurrency_MeasurementTable` |
+
+실맵(256×192) AOI 절감 재측정: 대륙 전역 1,000마리에서 스냅샷 931 B vs 36,139 B(**−97.4%**),
+시작 마을에 모여 있을 때는 0%(14 vs 14). 수치·표·한계는 `docs/25-서버-보완-증거-20261209.md` 에 있다.
+
 ## 7. 남은 한계 (정직 표기)
-- AOI 반경 12는 16×9 맵에서 거의 전 영역이다. 맵이 커지면 절감이 커지지만, **이번 실측(10%)은 그 맵 기준**이다.
+- AOI 반경 12는 16×9 맵에서 거의 전 영역이다. 맵이 커지면 절감이 커진다 — 256×192 대륙 재측정은 `docs/25` §1.2
+  (대륙 전역 인구 97.4%, 마을 인구 0%).
 - 재접속 시험은 legacy 프로필 기준선이다. MVP 프로필에서 몬스터 사망 간섭이 남아 있다(DEF-SV007).
 - `kill -9` 복원 시험은 마지막 영속화(5초 주기) 이후 상태를 검증한다. 그 사이 이동은 설계상 유실될 수 있다.
 - 멱등성 키 보관은 24시간이며, 그 뒤 같은 키는 새 요청으로 처리된다.

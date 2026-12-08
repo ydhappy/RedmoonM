@@ -13,6 +13,7 @@ using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.Combat;
 using RedmoonM.Server.Economy;
 using RedmoonM.Server.Gm;
+using RedmoonM.Server.Seeding;
 using RedmoonM.Server.Social;
 using RedmoonM.Server.Stats;
 using RedmoonM.Server.World;
@@ -87,7 +88,7 @@ public sealed partial class GameCore
         _templates = templates?.ToList()
                      ?? (MvpProfile.Catalog?.MonsterTemplates ?? Seeding.SeedWorld.Templates).ToList();
         _tickets = tickets ?? new LoginTicketStore();
-        World = new GameWorld(Seeding.SeedWorld.Maps, _templates, _random, MvpProfile.Catalog?.SpawnPlan);
+        World = new GameWorld(Seeding.SeedWorld.Maps, _templates, _random, MvpProfile.Catalog?.SpawnPlan, MvpProfile.Catalog?.World);
         Metrics = new ServerMetrics();
     }
 
@@ -455,7 +456,7 @@ public sealed partial class GameCore
             StatPoints = 0,
         };
 
-        // MVP 프로필: 직업별 base 스탯·HP/MP 와 스폰 좌표(seed-mvp)를 쓴다.
+        // MVP 프로필: 직업별 base 스탯·HP/MP 와 스폰 좌표(world.json 마을 스폰)를 쓴다.
         var mvpClass = MvpProfile.Catalog?.Class(request.Class);
         if (mvpClass is not null)
         {
@@ -468,8 +469,9 @@ public sealed partial class GameCore
             character.Spr = mvpClass.Int;
             character.Dex = mvpClass.Agi;
             character.Pow = mvpClass.Vit;
-            character.X = MvpProfile.Catalog!.Map.PlayerX;
-            character.Y = MvpProfile.Catalog.Map.PlayerY;
+            var (spawnX, spawnY) = MvpProfile.Catalog!.PlayerSpawn;
+            character.X = spawnX;
+            character.Y = spawnY;
         }
 
         db.Characters.Add(character);
@@ -726,6 +728,7 @@ public sealed partial class GameCore
 
     public MoveRequest? ValidateMove(GameSession session, MoveRequest request)
     {
+        MvpWorldPortal? crossed = null;
         if (!session.InWorld || session.Entity is null)
         {
             SendError(session, ErrorCode.NotInWorld, Opcode.Move);
@@ -751,12 +754,41 @@ public sealed partial class GameCore
             {
                 return null;
             }
+
+            // C1: 출발 포털 타일에 도착하면 목적지 지역 좌표로 전환한다(world.json portals 8개).
+            crossed = World.PortalAt(session.Entity.X, session.Entity.Y);
+            if (crossed is not null)
+            {
+                World.Teleport(session.Entity, crossed.ToX, crossed.ToY);
+            }
         }
 
         session.LastSeen = DateTimeOffset.UtcNow;
         session.Player!.X = session.Entity.X;
         session.Player.Y = session.Entity.Y;
+
+        if (crossed is not null)
+        {
+            NotifyZoneChange(session, crossed);
+        }
+
         return request;
+    }
+
+    /// <summary>포털로 지역이 바뀐 것을 클라이언트에 알린다(MapChangeResult + 즉시 스냅샷).</summary>
+    private void NotifyZoneChange(GameSession session, MvpWorldPortal portal)
+    {
+        var entity = session.Entity!;
+        var region = World.Terrain?.Region(portal.ToMap);
+        var name = region?.Name ?? portal.ToMap;
+        var message = $"{name} 에 도착했습니다";
+
+        session.PendingEvents.Add($"[이동] {message}");
+        Send(session, Opcode.MapChangeResult, new MapChangeResult(true, ErrorCode.None, message,
+            entity.MapId, name, entity.X, entity.Y).Encode());
+        SendSnapshot(session, ServerMetrics.NowMs());
+        _logger?.LogInformation("zone change account={Account} portal={Portal} region={Region} pos={X},{Y}",
+            session.AccountName, portal.Id, portal.ToMap, entity.X, entity.Y);
     }
 
     /// <summary>Moves the player to a connected seed map and answers with the new position.</summary>

@@ -48,20 +48,21 @@ MvpProfile.Activate(dir | bundle)            … 전역 카탈로그 교체 + Mv
 | NPC | 3종: 상점(7001)·퀘스트(7002)·잡담(7003). 상점 `buy_ratio` 0.35 | `GameCore.Mvp` |
 | 퀘스트 | 9001: 들늑대 5마리, 보상 180 골드·260 EXP. 목표 달성 즉시 보상(questComplete 메시지 없음) | `MvpAdvanceQuestsAsync` |
 
-### 스탯 파생(문서에 없어 서버가 정한 값)
-정본 `classes.json` 에는 이제 `base.atk·matk·def·mdef` 와 `growth.matk` 가 들어 있다(참조값).
-서버 파생은 아래처럼 **str/int/vit 기반**을 유지한다(정본의 base 수치를 아직 읽지 않는다 — §7 남은 한계).
+### 스탯 파생 (2026-12-09 정본 소비로 변경)
+정본 `classes.json` 의 `base.atk·matk·def·mdef` 와 `growth.matk` 를 **그대로 소비**한다(이전에는 str/int/vit 기반 임시식).
 
 ```
 maxHp = base.hp + growth.hp × (L-1)
 maxMp = base.mp + growth.mp × (L-1)
-atk   = round(str + growth.atk × (L-1)) + 장비 atk
-matk  = round(int × 1.3 + growth.atk × (L-1)) + 장비 matk
-def   = round(vit × 0.5 + growth.def × (L-1)) + 장비 def
-정확도 = 50 + agi×2 + L,  회피 = 30 + agi×2
+atk   = round(base.atk + growth.atk × (L-1)) + 장비 atk
+matk  = round(base.matk + growth.matk × (L-1)) + 장비 matk
+def   = round(base.def + growth.def × (L-1)) + 장비 def
+mdef  = round(base.mdef + growth.mdef × (L-1)) + 장비 mdef
+정확도 = 50 + agi×2 + L,  회피 = 30 + agi×2   (정본에 값이 없어 서버 설계 유지)
 ```
 
-기사 L1: HP 180·MP 60·atk 16·matk 8·def 8(무기 미착용), 무쇠 장검(+14) 착용 시 atk 30.
+기사 L1: HP 180·MP 60·**atk 22·matk 6·def 18·mdef 10**(무기 미착용), 무쇠 장검(+14) 착용 시 atk 36.
+바뀐 값·증거는 `docs/25-서버-보완-증거-20261209.md` §3.3.
 
 ### 수치 규격 구현 (`MvpFormulas`)
 | 공식 | 구현 | 비고 |
@@ -71,7 +72,8 @@ def   = round(vit × 0.5 + growth.def × (L-1)) + 장비 def
 | 마법 `max(1, matk×power/100×(1−mdef/(mdef+140))×rand(0.9,1.1))` | `MagicDamage` | 몬스터 mdef 는 seed `mdef` |
 | 공격 속도 `baseAtkSpeed×1.2` | `AttackSpeed` / `AttackIntervalMs` | 기사 833ms 간격으로 기본 공격 제한 |
 | 치명타 `min(0.35, agi/400)` ×1.5 | `CriticalChance`, `CriticalMultiplier` | |
-| 골드 `gold×rand(0.8,1.2)`, 정예 ×1.8, 보스 ×4.0 | `GoldReward` | 정본 `grade` 필드는 로더가 아직 읽지 않아 전부 일반 등급으로 계산 |
+| 골드 `gold×rand(0.8,1.2)`, 정예 ×1.8, 보스 ×4.0 | `GoldReward` | 2026-12-09: 정본 `grade` 를 읽어 등급 배수를 실제로 적용 |
+| 경험치 `expBase × 등급 배수`(일반 1.0·정예 1.8·보스 4.0) | `ExpReward` | 정본 `exp` 가 이미 이 값이다(17·56·316) |
 | 드롭 `dropRate` | `RollDrop` | 후보 중 하나를 균등 선택 |
 
 **문서와 다른 점(정직 표기)**: `docs/13` §7.1 의 예시(L10 2,120·L30 12,300·L60 37,800, 합계 약 1.05M)는
@@ -157,7 +159,8 @@ def   = round(vit × 0.5 + growth.def × (L-1)) + 장비 def
 ## 7. 남은 한계
 - 스킬 습득 단계가 없다. MVP 는 직업 스킬 3개를 기본 습득 상태로 본다(seed 에 습득 레벨이 없다).
 - 회복 스킬은 `power` 를 회복량으로 쓴다(문서에 별도 공식 없음).
-- 정본 몬스터에는 `grade`(normal/elite/boss)·`expBase` 가 있지만 로더가 읽지 않아 전부 일반 등급으로 계산한다(골드 배수 미적용).
-- 정본 `classes.json` 의 `base.atk·matk·def·mdef`·`growth.matk` 도 아직 서버 파생식에 쓰지 않는다(`Derive` 는 str/int/vit 기반).
-- 월드 격자(`world.json`)는 로더·테스트로 읽지만 아직 게임 월드(존 이동)에 연결되지 않았다.
+- (2026-12-09 해소) `grade`·`expBase`·`classes.base`·`growth.matk` 소비, `world.json` 존 이동 연결 — `docs/25` 참조.
+- 정본 몬스터 `grade=boss`(돌 골렘)는 경험치·골드 배수에만 쓰고 보스 AI(범위 공격)는 켜지 않았다(`IsBoss=false`).
+- 이동 격자는 `world.json`(256×192)이고 `map-plaza`(16×9)는 마을 상세 배치다. 두 격자를 잇는 마을 배치 오프셋은
+  서버가 정한 규칙(지역 사각형 가운데 정렬)이다 — 정본에 지역별 로컬 좌표 규격은 아직 없다.
 - 기본 공격 속도 제한은 MVP 프로필에서만 적용된다(레거시 규칙 유지).

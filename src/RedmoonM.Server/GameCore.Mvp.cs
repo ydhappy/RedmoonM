@@ -761,8 +761,11 @@ public sealed partial class GameCore
             World.KillMonster(monster, ServerMetrics.NowMs());
         }
 
-        var exp = definition?.Exp ?? template?.ExpReward ?? 0;
-        var gold = MvpFormulas.GoldReward(definition?.Gold ?? template?.GoldReward ?? 0, MvpFormulas.GoldRoll(_random.NextDouble()));
+        // C2: 경험치는 expBase × 등급 배수(정상 1.0 · 정예 1.8 · 보스 4.0). 골드도 같은 등급 배수를 쓴다.
+        var grade = definition?.GradeKind ?? MvpMonsterGrade.Normal;
+        var exp = definition is not null ? definition.ExperienceReward : template?.ExpReward ?? 0;
+        var gold = MvpFormulas.GoldReward(definition?.Gold ?? template?.GoldReward ?? 0,
+            MvpFormulas.GoldRoll(_random.NextDouble()), grade);
 
         string? dropCode = null;
         var candidates = definition?.Drop.Count > 0

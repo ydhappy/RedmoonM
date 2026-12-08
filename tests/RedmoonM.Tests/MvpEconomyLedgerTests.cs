@@ -341,4 +341,106 @@ public class MvpEconomyLedgerTests
         session.Player!.Gold = gold;
         session.LastPersistedGold = gold;
     }
+
+    /// <summary>
+    /// 동시성 실측표(스크립트 scripts/economy-concurrency.sh 가 이 테스트를 돌린다).
+    /// (1) 같은 requestId 4동시, (2) 다른 requestId 4동시 — 한 프로세스.
+    /// (3) 같은 requestId 4동시 — 같은 DB 를 보는 서버 두 인스턴스(2+2).
+    /// (4) 두 세션 동시 처치 — 보상 합계. 각 줄에 결과를 출력하고 불변식을 고정한다.
+    /// </summary>
+    [Fact]
+    public async Task Concurrency_MeasurementTable()
+    {
+        // (1) 같은 키 4동시
+        using (var fixture = new MvpGameFixture())
+        {
+            var session = await JoinAsync(fixture, "conc1", "동시하나");
+            await SetGoldAsync(fixture, session, 1000);
+            var results = await Task.WhenAll(Enumerable.Range(0, 4)
+                .Select(_ => fixture.Core.MvpShopBuyAsync(session, new MvpShopBuyRequest(2001, 1, "conc-same"))));
+
+            await using var db = fixture.Db.New();
+            var rows = db.EconomyIdempotency.Count(e => e.CharacterId == session.Player!.CharacterId && e.RequestKey == "conc-same");
+            var gold = db.Characters.Single(c => c.Id == session.Player!.CharacterId).Gold;
+            Console.WriteLine($"[CONC] same-requestId x4 (1 process): success={results.Count(r => r!.Success)}/4 gold={gold} (delta {gold - 1000}) ledger={rows} expected=-10/1");
+            Assert.All(results, r => Assert.True(r!.Success));
+            Assert.Equal(990, gold);
+            Assert.Equal(990, session.Player!.Gold);
+            Assert.Equal(1, rows);
+        }
+
+        // (2) 다른 키 4동시
+        using (var fixture = new MvpGameFixture())
+        {
+            var session = await JoinAsync(fixture, "conc2", "동시둘");
+            await SetGoldAsync(fixture, session, 1000);
+            var results = await Task.WhenAll(Enumerable.Range(0, 4)
+                .Select(i => fixture.Core.MvpShopBuyAsync(session, new MvpShopBuyRequest(2001, 1, $"conc-diff-{i}"))));
+
+            await using var db = fixture.Db.New();
+            var rows = db.EconomyIdempotency.Count(e => e.CharacterId == session.Player!.CharacterId);
+            var gold = db.Characters.Single(c => c.Id == session.Player!.CharacterId).Gold;
+            Console.WriteLine($"[CONC] different-requestId x4 (1 process): success={results.Count(r => r!.Success)}/4 gold={gold} (delta {gold - 1000}) ledger={rows} expected=-40/4");
+            Assert.All(results, r => Assert.True(r!.Success));
+            Assert.Equal(960, gold);
+            Assert.Equal(4, rows);
+        }
+
+        // (3) 같은 키 4동시 — 서버 두 인스턴스가 같은 DB
+        using (var fixture = new MvpGameFixture())
+        {
+            var sessionA = await JoinAsync(fixture, "conc3", "동시셋");
+            var characterId = sessionA.Player!.CharacterId;
+            await SetGoldAsync(fixture, sessionA, 1000);
+
+            var coreB = new GameCore(fixture.Db.Options, fixture.Options);
+            var sessionB = await Flow.LoginAsync(coreB, new FakeTransport(), "conc3");
+            var enter = await coreB.EnterWorldAsync(sessionB, new EnterWorldRequest(characterId, 0));
+            Assert.True(enter.Success, enter.Message);
+            sessionB.Player!.Gold = 1000;
+            sessionB.LastPersistedGold = 1000;
+
+            var tasks = new List<Task<MvpTradeResult?>>
+            {
+                fixture.Core.MvpShopBuyAsync(sessionA, new MvpShopBuyRequest(2001, 1, "conc-cross")),
+                fixture.Core.MvpShopBuyAsync(sessionA, new MvpShopBuyRequest(2001, 1, "conc-cross")),
+                coreB.MvpShopBuyAsync(sessionB, new MvpShopBuyRequest(2001, 1, "conc-cross")),
+                coreB.MvpShopBuyAsync(sessionB, new MvpShopBuyRequest(2001, 1, "conc-cross")),
+            };
+            var results = await Task.WhenAll(tasks);
+
+            await using var db = fixture.Db.New();
+            var rows = db.EconomyIdempotency.Count(e => e.CharacterId == characterId && e.RequestKey == "conc-cross");
+            var gold = db.Characters.Single(c => c.Id == characterId).Gold;
+            Console.WriteLine($"[CONC] same-requestId x4 (2 processes x2): success={results.Count(r => r!.Success)}/4 gold={gold} (delta {gold - 1000}) ledger={rows} expected=-10/1");
+            Assert.All(results, r => Assert.True(r!.Success));
+            Assert.Equal(990, gold);
+            Assert.Equal(1, rows);
+        }
+
+        // (4) 두 세션 동시 처치
+        using (var fixture = new MvpGameFixture())
+        {
+            var sessionA = await JoinAsync(fixture, "conc4", "동시넷");
+            await SetGoldAsync(fixture, sessionA, 100);
+
+            var coreB = new GameCore(fixture.Db.Options, fixture.Options);
+            var sessionB = await Flow.LoginAsync(coreB, new FakeTransport(), "conc4");
+            var enter = await coreB.EnterWorldAsync(sessionB, new EnterWorldRequest(sessionA.Player!.CharacterId, 0));
+            Assert.True(enter.Success, enter.Message);
+
+            var monsterA = fixture.Core.World.Entities.Where(e => e.Kind == EntityKind.Monster).OrderBy(e => e.Id).First();
+            var monsterB = coreB.World.Entities.Where(e => e.Kind == EntityKind.Monster).OrderBy(e => e.Id).Skip(1).First();
+            await Task.WhenAll(
+                fixture.Core.RewardMonsterKillAsync(sessionA, monsterA, default),
+                coreB.RewardMonsterKillAsync(sessionB, monsterB, default));
+
+            await using var db = fixture.Db.New();
+            var gold = db.Characters.Single(c => c.Id == sessionA.Player.CharacterId).Gold;
+            var receipts = db.EconomyIdempotency.Count(e => e.Kind == EconomyLedger.KindKillReward);
+            Console.WriteLine($"[CONC] two kills (2 processes): gold={gold} (delta {gold - 100}) receipts={receipts} expected=+4/2");
+            Assert.Equal(104, gold);
+            Assert.Equal(2, receipts);
+        }
+    }
 }

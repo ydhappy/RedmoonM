@@ -13,6 +13,11 @@ internal sealed class SimOptions
     public string Host { get; private set; } = "127.0.0.1";
     public int Port { get; private set; } = 5555;
     public int WsPort { get; private set; } = 5556;
+    public int LoginPort { get; private set; } = 5554;
+    public string Scenario { get; private set; } = string.Empty;
+    public List<string> GmCommands { get; init; } = new();
+    public int Reconnects { get; private set; } = 10;
+    public bool UseLoginServer { get; private set; }
     public int Clients { get; private set; } = 1;
     public int Seconds { get; private set; } = 10;
     public bool WebSocket { get; private set; }
@@ -34,6 +39,17 @@ internal sealed class SimOptions
                 case "--host": options.Host = Next(); break;
                 case "--port": options.Port = int.Parse(Next()); break;
                 case "--ws-port": options.WsPort = int.Parse(Next()); break;
+                case "--login-port": options.LoginPort = int.Parse(Next()); break;
+                case "--login-server": options.UseLoginServer = true; break;
+                case "--gm": options.GmCommands.Add(Next()); break;
+                case "--reconnects": options.Reconnects = Math.Max(1, int.Parse(Next())); break;
+                case "--scenario":
+                    options.Scenario = Next();
+                    if (options.Scenario == "full")
+                    {
+                        options.UseLoginServer = true;
+                    }
+                    break;
                 case "--clients": options.Clients = Math.Max(1, int.Parse(Next())); break;
                 case "--seconds": options.Seconds = Math.Max(1, int.Parse(Next())); break;
                 case "--channel": options.Channel = int.Parse(Next()); break;
@@ -56,6 +72,25 @@ internal sealed class SimOptions
         return options;
     }
 
+    public SimOptions WithClients(int clients) => new()
+    {
+        Host = Host,
+        Port = Port,
+        WsPort = WsPort,
+        LoginPort = LoginPort,
+        Clients = clients,
+        Seconds = Seconds,
+        WebSocket = WebSocket,
+        Channel = Channel,
+        Password = Password,
+        AccountPrefix = AccountPrefix,
+        Quiet = Quiet,
+        Scenario = Scenario,
+        UseLoginServer = UseLoginServer,
+        GmCommands = new List<string>(GmCommands),
+        Reconnects = Reconnects,
+    };
+
     private static void PrintUsage()
     {
         Console.WriteLine("""
@@ -64,6 +99,12 @@ internal sealed class SimOptions
               --host <주소>       기본 127.0.0.1
               --port <포트>       게임 TCP 포트 (기본 5555)
               --ws-port <포트>    WebSocket 포트 (기본 5556, /ws)
+              --login-port <포트> 로그인 서버 포트 (기본 5554)
+              --login-server      로그인 서버에서 티켓을 받아 접속 (비밀번호 로그인 대신)
+              --scenario full     로그인→캐릭터→파티→길드→거래→전투→우편 시나리오 실행 (클라이언트 2명 이상)
+              --gm "<명령>"       월드 진입 후 GM 명령 실행 (예: --gm "//who" --gm "//give simch01 wp_sword_01 1 검증")
+              --scenario reconnect 끊기/재접속을 --reconnects 회 반복 (기본 10)해 스냅샷 수신 확인
+              --reconnects <수>   reconnect 시나리오 반복 횟수
               --clients <수>      동시 접속 수 (기본 1)
               --seconds <초>      유지 시간 (기본 10)
               --ws                WebSocket(/ws) 경로로 접속
@@ -145,6 +186,17 @@ internal sealed class TcpSimConnection : ISimConnection
         }
     }
 
+    /// <summary>Raw read used by the reconnect scenario, which manages its own framing.</summary>
+    public async Task<int> ReadAsync(byte[] buffer, CancellationToken ct)
+    {
+        if (_stream is null)
+        {
+            return 0;
+        }
+
+        return await _stream.ReadAsync(buffer, ct);
+    }
+
     public ValueTask DisposeAsync()
     {
         _stream?.Dispose();
@@ -196,6 +248,18 @@ internal sealed class WebSocketSimConnection : ISimConnection
         }
     }
 
+    /// <summary>Raw read used by the reconnect scenario, which manages its own framing.</summary>
+    public async Task<int> ReadAsync(byte[] buffer, CancellationToken ct)
+    {
+        if (_socket.State != WebSocketState.Open)
+        {
+            return 0;
+        }
+
+        var result = await _socket.ReceiveAsync(buffer, ct);
+        return result.MessageType == WebSocketMessageType.Close ? 0 : result.Count;
+    }
+
     public async ValueTask DisposeAsync()
     {
         if (_socket.State == WebSocketState.Open)
@@ -215,7 +279,7 @@ internal sealed class WebSocketSimConnection : ISimConnection
 }
 
 /// <summary>One simulated player: connect, login, create character, enter world, move/attack/chat.</summary>
-internal sealed class SimClient
+internal sealed partial class SimClient
 {
     private readonly SimOptions _options;
     private readonly int _index;
@@ -262,6 +326,12 @@ internal sealed class SimClient
 
     public async Task RunAsync(DateTimeOffset deadline, CancellationToken ct)
     {
+        if (_options.Scenario == "reconnect")
+        {
+            await RunReconnectScenarioAsync(ct);
+            return;
+        }
+
         _connection = _options.WebSocket
             ? new WebSocketSimConnection(_options.Host, _options.WsPort)
             : new TcpSimConnection(_options.Host, _options.Port);
@@ -294,7 +364,23 @@ internal sealed class SimClient
             }
         }, ct);
 
-        var login = await LoginAsync(ct);
+        LoginResult? login;
+        if (_options.UseLoginServer)
+        {
+            var ticket = await ObtainTicketAsync(ct);
+            if (ticket is null)
+            {
+                Log("LOGIN fail: login server did not issue a ticket");
+                return;
+            }
+
+            login = await TicketLoginAsync(ticket, ct);
+        }
+        else
+        {
+            login = await LoginAsync(ct);
+        }
+
         if (login is null || !login.Success)
         {
             Log($"LOGIN fail: {login?.Message ?? "no response"} ({login?.Code})");
@@ -347,6 +433,29 @@ internal sealed class SimClient
 
         _level = enter.Level;
         Log($"ENTER_WORLD channel={enter.Channel} entity={enter.EntityId} map={enter.MapId} pos={enter.X},{enter.Y} hp={enter.Hp}/{enter.MaxHp} lv={enter.Level}");
+
+        if (_options.GmCommands.Count > 0)
+        {
+            await RunGmCommandsAsync(ct);
+            await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
+
+        if (_options.Scenario == "full")
+        {
+            var partnerName = $"{_options.AccountPrefix}ch02";
+            if (_index == 1)
+            {
+                await RunScenarioAsync(deadline, ct, partnerName);
+            }
+            else
+            {
+                await RunPartnerAsync(deadline, ct);
+            }
+
+            await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
 
         var tick = 0;
         while (DateTimeOffset.UtcNow < deadline && !ct.IsCancellationRequested)
@@ -424,7 +533,7 @@ internal sealed class SimClient
         }
     }
 
-    private Task DrainAsync(CancellationToken ct)
+    private async Task DrainAsync(CancellationToken ct)
     {
         while (_inbox.Reader.TryRead(out var frame))
         {
@@ -479,9 +588,40 @@ internal sealed class SimClient
                     break;
                 }
 
+                case Opcode.CombatEvent:
+                {
+                    var hit = CombatEvent.Parse(frame.Body);
+                    Log($"COMBAT attacker={hit.AttackerEntityId} target={hit.TargetEntityId} dmg={hit.Damage} crit={hit.Critical} killed={hit.Killed} hp={hit.TargetHpLeft}");
+                    break;
+                }
+
+                case Opcode.DeathNotice:
+                {
+                    var death = DeathNotice.Parse(frame.Body);
+                    Log($"DEATH by {death.KillerName}: {death.Message} penalty={death.PenaltyExp}");
+                    await SendAsync(Opcode.Respawn, Array.Empty<byte>(), ct);
+                    break;
+                }
+
+                case Opcode.EffectsUpdate:
+                {
+                    var effects = EffectsUpdate.Parse(frame.Body);
+                    Log($"EFFECTS count={effects.Effects.Count}");
+                    break;
+                }
+
+                case Opcode.ChatDelivered:
+                {
+                    var chat = ChatDelivered.Parse(frame.Body);
+                    Log($"CHAT({chat.Scope}) {chat.From}->{chat.To}: {chat.Text}");
+                    break;
+                }
+
                 case Opcode.EnterWorldResult:
                 case Opcode.CharacterList:
                 case Opcode.LoginResult:
+                case Opcode.StatUpdate:
+                case Opcode.InventoryUpdate:
                     break;
 
                 default:
@@ -490,7 +630,7 @@ internal sealed class SimClient
             }
         }
 
-        return Task.CompletedTask;
+        await Task.CompletedTask;
     }
 
     private async Task<FrameMessage?> WaitForAsync(Opcode opcode, CancellationToken ct, TimeSpan? timeout = null)
@@ -525,6 +665,13 @@ internal sealed class SimClient
     private async Task<LoginResult?> LoginAsync(CancellationToken ct)
     {
         await SendAsync(Opcode.Login, new LoginRequest(_account, _options.Password, string.Empty).Encode(), ct);
+        var frame = await WaitForAsync(Opcode.LoginResult, ct);
+        return frame is null ? null : LoginResult.Parse(frame.Value.Body);
+    }
+
+    private async Task<LoginResult?> TicketLoginAsync(string ticket, CancellationToken ct)
+    {
+        await SendAsync(Opcode.TicketLogin, new TicketLoginRequest(ticket, string.Empty).Encode(), ct);
         var frame = await WaitForAsync(Opcode.LoginResult, ct);
         return frame is null ? null : LoginResult.Parse(frame.Value.Body);
     }
@@ -587,6 +734,10 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         var options = SimOptions.Parse(args);
+        if (options.Scenario == "full" && options.Clients < 2)
+        {
+            options = options.WithClients(2);
+        }
         Console.WriteLine($"RedmoonM.ClientSim → {(options.WebSocket ? "ws" : "tcp")} {options.Host}:{(options.WebSocket ? options.WsPort : options.Port)} " +
                           $"clients={options.Clients} seconds={options.Seconds}");
 

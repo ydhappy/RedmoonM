@@ -78,6 +78,8 @@ class GameAudio(
         } else {
             Log.i(TAG, catalog.summary())
         }
+        // SFX 82파일을 백그라운드로 미리 올린다(첫 타격 소리 누락 방지).
+        sounds.preloadSfx()
         try {
             app.registerReceiver(noisyReceiver, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY))
         } catch (e: Exception) {

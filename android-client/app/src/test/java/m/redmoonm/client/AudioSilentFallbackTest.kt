@@ -16,10 +16,10 @@ import org.robolectric.shadows.ShadowLog
 import java.nio.file.Files
 
 /**
- * 오디오 무음 폴백 시험(안드로이드 런타임).
+ * 오디오 카탈로그 실행 시험(안드로이드 런타임).
  *
- * 실행 조건: assets/audio/audio.json 이 있고 오디오 파일은 아직 없다(예링 납품 전).
- * 이 상태에서 앱이 ① 카탈로그를 읽고 ② 파일 없음을 한 줄로 경고하고 ③ 재생 요청을 조용히 무시하는지 본다.
+ * 2026-12-09 예링 님 오디오 납품 후: audio.json 5곡 + SFX 27종이 **파일과 함께** 들어 있다.
+ * ① 카탈로그가 전부 읽히고 ② 파일 누락 경고가 없고 ③ 없는 id·생명주기 호출이 조용히 무시되는지 본다.
  * (audio.json 자체가 없는 빌드는 [AudioMissingCatalogBuildTest] 가 맡는다.)
  */
 @RunWith(RobolectricTestRunner::class)
@@ -35,17 +35,18 @@ class AudioSilentFallbackTest {
 
         assertTrue("audio.json 을 읽지 못했습니다: ${audio.catalog.error}", audio.catalog.loaded)
         assertEquals(5, audio.catalog.bgm.size)
-        assertEquals(10, audio.catalog.sfx.size)
-        assertTrue("파일이 없는 상태가 기대값", audio.catalog.missing.isNotEmpty())
+        assertEquals(27, audio.catalog.sfx.size)
+        assertTrue("파일 누락 0 이어야 한다: ${audio.catalog.missing.map { it.id }}", audio.catalog.missing.isEmpty())
 
         val warnings = ShadowLog.getLogs().filter { it.tag == "GameAudio" && it.type == android.util.Log.WARN }
-        assertEquals("경고는 한 줄이어야 한다: ${warnings.map { it.msg }}", 1, warnings.size)
-        println("AUDIO-LOG 정상카탈로그: ${warnings.first().msg}")
-        assertTrue(warnings.first().msg.startsWith("Audio files missing"))
+        assertEquals("경고 0줄이어야 한다: ${warnings.map { it.msg }}", 0, warnings.size)
+        val info = ShadowLog.getLogs().filter { it.tag == "GameAudio" && it.msg.startsWith("오디오 ") }
+        assertTrue("카탈로그 준비 로그: ${info.map { it.msg }}", info.isNotEmpty())
+        println("AUDIO-LOG 정상카탈로그: ${info.first().msg}")
 
-        // 파일이 없으므로 재생은 no-op — 예외가 나면 안 된다.
-        audio.playSfx("sfx-04-attack")
-        audio.playSfx("sfx-07-levelup", 0.8f, 1.2f)
+        // 없는 id 는 조용히 무시된다(크래시 금지).
+        audio.playSfx("sfx-02-swing")
+        audio.playSfx("sfx-06-levelup", 0.8f, 1.2f)
         audio.playSfx("없는-id")
         audio.setScene(MusicDirector.Scene.TITLE)
         audio.setScene(MusicDirector.Scene.VILLAGE)

@@ -95,8 +95,9 @@ class AudioCatalogTest {
         val catalog = AudioCatalogLoader.load(AssetSource.directory(assets))
         assertTrue(catalog.loaded)
         assertEquals(5, catalog.bgm.size)
-        assertEquals(10, catalog.sfx.size)
-        // 아직 예링 님 납품 전이므로 파일이 없어 missing 이다 — 이 상태가 정상이다.
-        assertTrue(catalog.missing.isNotEmpty())
+        assertEquals(27, catalog.sfx.size)
+        // 2026-12-09 예링 님 오디오 납품 완료 — 파일이 전부 있어 missing 은 0 이다.
+        assertEquals(0, catalog.missing.size)
+        assertEquals(82, catalog.sfx.sumOf { it.playableFiles().size })
     }
 }

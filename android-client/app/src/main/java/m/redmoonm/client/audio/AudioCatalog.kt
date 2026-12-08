@@ -17,7 +17,11 @@ data class AudioEntry(
     val loop: Boolean,
     val durationMs: Int,
     val missing: Boolean,
-)
+    /** 같은 소리의 변형 파일들(경로). 비어 있으면 [file] 하나만 쓴다. */
+    val variants: List<String> = emptyList(),
+) {
+    fun playableFiles(): List<String> = if (variants.isEmpty()) listOf(file) else variants.filter { !it.isBlank() }
+}
 
 class AudioCatalog(
     val entries: Map<String, AudioEntry>,
@@ -84,13 +88,25 @@ object AudioCatalogLoader {
             val file = item.optString("file", "")
             if (id.isEmpty() || file.isEmpty()) continue
             val path = AudioCatalog.BASE + file
+            val variants = ArrayList<String>()
+            var anyMissing = !source.exists(path)
+            item.optJSONArray("variants")?.let { arr ->
+                for (k in 0 until arr.length()) {
+                    val v = arr.optString(k, "")
+                    if (v.isEmpty()) continue
+                    val vp = AudioCatalog.BASE + v
+                    variants.add(vp)
+                    if (!source.exists(vp)) anyMissing = true
+                }
+            }
             out[id] = AudioEntry(
                 id = id,
                 file = path,
                 channel = channel,
                 loop = item.optBoolean("loop", channel == AudioCatalog.CHANNEL_BGM),
                 durationMs = item.optInt("durationMs", 0),
-                missing = !source.exists(path),
+                missing = anyMissing,
+                variants = variants,
             )
         }
     }

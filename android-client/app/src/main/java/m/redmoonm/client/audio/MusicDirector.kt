@@ -12,11 +12,12 @@ import android.util.Log
 class MusicDirector(private val sounds: SoundManager) {
 
     enum class Scene(val bgmId: String, val crossfadeMs: Int) {
-        TITLE("bgm-01-title", 0),
+        TITLE("bgm-01-title", 800),
         VILLAGE("bgm-02-village", 1_500),
         FIELD("bgm-03-field", 1_500),
-        COMBAT("bgm-04-combat", 2_000),
-        BOSS("bgm-05-boss", 2_000),
+        DUNGEON("bgm-04-dungeon", 2_000),
+        COMBAT("bgm-05-boss", 1_500),
+        BOSS("bgm-05-boss", 1_500),
     }
 
     @Volatile

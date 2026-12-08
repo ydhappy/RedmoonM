@@ -1,23 +1,476 @@
 {
-  "version": 1,
-  "note": "예링 님 납품 전 목록(설계서 18·20). 파일이 아직 없는 id 는 재생 요청이 no-op 이 된다. 파일을 assets/audio/ 아래에 넣으면 코드 수정 없이 소리가 난다.",
+  "version": 2,
+  "source": "예링(@yeling1) 납품 팩 — sfx-v1(SFX-01~06) · audio-pack2(SFX-07~18) · sfx-combat(SFX-19~27) · bgm 5곡. 생성: work/redmoon/scripts/make_audio_json.py (원본 audio.json 메타 그대로).",
+  "license": "CC0-1.0 (팩 licenses.md)",
+  "engine": {
+    "format": "ogg/vorbis",
+    "sampleRate": 44100,
+    "bgmChannels": 2,
+    "sfxChannels": 1,
+    "crossfade": {
+      "toCombatSec": 1.5,
+      "backToFieldSec": 2.0,
+      "enterDungeonSec": 2.0
+    },
+    "policy": {
+      "audioFocus": "duck BGM on call/notification, keep SFX",
+      "background": "stop BGM on app background, resume on return",
+      "headphoneUnplug": "pause immediately"
+    }
+  },
   "bgm": [
-    { "id": "bgm-01-title", "file": "bgm/bgm-01-title.ogg", "loop": true, "durationMs": 90000 },
-    { "id": "bgm-02-village", "file": "bgm/bgm-02-village.ogg", "loop": true, "durationMs": 120000 },
-    { "id": "bgm-03-field", "file": "bgm/bgm-03-field.ogg", "loop": true, "durationMs": 120000 },
-    { "id": "bgm-04-combat", "file": "bgm/bgm-04-combat.ogg", "loop": true, "durationMs": 60000 },
-    { "id": "bgm-05-boss", "file": "bgm/bgm-05-boss.ogg", "loop": true, "durationMs": 90000 }
+    {
+      "id": "bgm-01-title",
+      "file": "bgm/bgm-01-title-dawn-gate.ogg",
+      "loop": true,
+      "durationMs": 64000,
+      "role": "title / login",
+      "crossfadeOutSec": 2.0
+    },
+    {
+      "id": "bgm-02-village",
+      "file": "bgm/bgm-02-village-plaza.ogg",
+      "loop": true,
+      "durationMs": 64000,
+      "role": "village-plaza",
+      "crossfadeOutSec": 2.0
+    },
+    {
+      "id": "bgm-03-field",
+      "file": "bgm/bgm-03-field-windroad.ogg",
+      "loop": true,
+      "durationMs": 64000,
+      "role": "field / hunting ground",
+      "crossfadeOutSec": 2.0
+    },
+    {
+      "id": "bgm-04-dungeon",
+      "file": "bgm/bgm-04-dreamy-astral-dungeon.ogg",
+      "loop": true,
+      "durationMs": 64000,
+      "role": "dungeon-ambient",
+      "crossfadeOutSec": 1.5
+    },
+    {
+      "id": "bgm-05-boss",
+      "file": "bgm/bgm-05-boss-crimson-moon.ogg",
+      "loop": true,
+      "durationMs": 64000,
+      "role": "boss / combat",
+      "crossfadeOutSec": 2.0
+    }
   ],
   "sfx": [
-    { "id": "sfx-01-step-dirt", "file": "sfx/sfx-01-step-dirt-01.ogg", "loop": false, "durationMs": 180 },
-    { "id": "sfx-02-step-stone", "file": "sfx/sfx-02-step-stone-01.ogg", "loop": false, "durationMs": 180 },
-    { "id": "sfx-03-step-grass", "file": "sfx/sfx-03-step-grass-01.ogg", "loop": false, "durationMs": 180 },
-    { "id": "sfx-04-attack", "file": "sfx/sfx-04-attack.ogg", "loop": false, "durationMs": 260 },
-    { "id": "sfx-05-cast", "file": "sfx/sfx-05-cast.ogg", "loop": false, "durationMs": 420 },
-    { "id": "sfx-06-hit", "file": "sfx/sfx-06-hit.ogg", "loop": false, "durationMs": 200 },
-    { "id": "sfx-07-levelup", "file": "sfx/sfx-07-levelup.ogg", "loop": false, "durationMs": 1200 },
-    { "id": "sfx-08-ui-tap", "file": "sfx/sfx-08-ui-tap.ogg", "loop": false, "durationMs": 90 },
-    { "id": "sfx-09-ui-open", "file": "sfx/sfx-09-ui-open.ogg", "loop": false, "durationMs": 160 },
-    { "id": "sfx-10-death", "file": "sfx/sfx-10-death.ogg", "loop": false, "durationMs": 900 }
+    {
+      "id": "sfx-01-step",
+      "file": "sfx/sfx-01-step-dirt-01.ogg",
+      "variants": [
+        "sfx/sfx-01-step-dirt-01.ogg",
+        "sfx/sfx-01-step-dirt-02.ogg",
+        "sfx/sfx-01-step-dirt-03.ogg",
+        "sfx/sfx-01-step-grass-01.ogg",
+        "sfx/sfx-01-step-grass-02.ogg",
+        "sfx/sfx-01-step-grass-03.ogg",
+        "sfx/sfx-01-step-stone-01.ogg",
+        "sfx/sfx-01-step-stone-02.ogg",
+        "sfx/sfx-01-step-stone-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 160,
+      "category": "footstep",
+      "nameKo": "발소리 (풀·흙·돌)"
+    },
+    {
+      "id": "sfx-02-swing",
+      "file": "sfx/sfx-02-swing-01.ogg",
+      "variants": [
+        "sfx/sfx-02-swing-01.ogg",
+        "sfx/sfx-02-swing-02.ogg",
+        "sfx/sfx-02-swing-03.ogg",
+        "sfx/sfx-02-swing-04.ogg"
+      ],
+      "loop": false,
+      "durationMs": 309,
+      "category": "swing",
+      "nameKo": "공격 휘두름"
+    },
+    {
+      "id": "sfx-03-hit",
+      "file": "sfx/sfx-03-hit-01.ogg",
+      "variants": [
+        "sfx/sfx-03-hit-01.ogg",
+        "sfx/sfx-03-hit-02.ogg",
+        "sfx/sfx-03-hit-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 227,
+      "category": "hit",
+      "nameKo": "타격"
+    },
+    {
+      "id": "sfx-04-cast",
+      "file": "sfx/sfx-04-cast-01.ogg",
+      "variants": [
+        "sfx/sfx-04-cast-01.ogg",
+        "sfx/sfx-04-cast-02.ogg",
+        "sfx/sfx-04-cast-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 680,
+      "category": "skill",
+      "nameKo": "스킬 시전"
+    },
+    {
+      "id": "sfx-05-ui-tap",
+      "file": "sfx/sfx-05-ui-tap-01.ogg",
+      "variants": [
+        "sfx/sfx-05-ui-tap-01.ogg",
+        "sfx/sfx-05-ui-tap-02.ogg",
+        "sfx/sfx-05-ui-tap-03.ogg",
+        "sfx/sfx-05-ui-tap-04.ogg"
+      ],
+      "loop": false,
+      "durationMs": 100,
+      "category": "ui",
+      "nameKo": "UI 탭"
+    },
+    {
+      "id": "sfx-06-levelup",
+      "file": "sfx/sfx-06-levelup-01.ogg",
+      "variants": [
+        "sfx/sfx-06-levelup-01.ogg"
+      ],
+      "loop": false,
+      "durationMs": 1300,
+      "category": "levelup",
+      "nameKo": "레벨업"
+    },
+    {
+      "id": "sfx-07-hurt",
+      "file": "sfx/sfx-07-hurt-01.ogg",
+      "variants": [
+        "sfx/sfx-07-hurt-01.ogg",
+        "sfx/sfx-07-hurt-02.ogg",
+        "sfx/sfx-07-hurt-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 248,
+      "category": "hurt",
+      "nameKo": "피격"
+    },
+    {
+      "id": "sfx-08-death",
+      "file": "sfx/sfx-08-death-01.ogg",
+      "variants": [
+        "sfx/sfx-08-death-01.ogg",
+        "sfx/sfx-08-death-02.ogg",
+        "sfx/sfx-08-death-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 980,
+      "category": "death",
+      "nameKo": "사망/쓰러짐"
+    },
+    {
+      "id": "sfx-09-potion",
+      "file": "sfx/sfx-09-potion-01.ogg",
+      "variants": [
+        "sfx/sfx-09-potion-01.ogg",
+        "sfx/sfx-09-potion-02.ogg",
+        "sfx/sfx-09-potion-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 567,
+      "category": "potion",
+      "nameKo": "포션 사용/회복"
+    },
+    {
+      "id": "sfx-10-item",
+      "file": "sfx/sfx-10-item-01.ogg",
+      "variants": [
+        "sfx/sfx-10-item-01.ogg",
+        "sfx/sfx-10-item-02.ogg",
+        "sfx/sfx-10-item-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 392,
+      "category": "item",
+      "nameKo": "아이템 획득/드랍"
+    },
+    {
+      "id": "sfx-11-gold",
+      "file": "sfx/sfx-11-gold-01.ogg",
+      "variants": [
+        "sfx/sfx-11-gold-01.ogg",
+        "sfx/sfx-11-gold-02.ogg",
+        "sfx/sfx-11-gold-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 340,
+      "category": "gold",
+      "nameKo": "골드 획득"
+    },
+    {
+      "id": "sfx-12-equip",
+      "file": "sfx/sfx-12-equip-01.ogg",
+      "variants": [
+        "sfx/sfx-12-equip-01.ogg",
+        "sfx/sfx-12-equip-02.ogg",
+        "sfx/sfx-12-equip-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 371,
+      "category": "equip",
+      "nameKo": "장비 장착"
+    },
+    {
+      "id": "sfx-13-enhance-ok",
+      "file": "sfx/sfx-13-enhance-ok-01.ogg",
+      "variants": [
+        "sfx/sfx-13-enhance-ok-01.ogg",
+        "sfx/sfx-13-enhance-ok-02.ogg",
+        "sfx/sfx-13-enhance-ok-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 1010,
+      "category": "enhance",
+      "nameKo": "강화 성공"
+    },
+    {
+      "id": "sfx-14-enhance-fail",
+      "file": "sfx/sfx-14-enhance-fail-01.ogg",
+      "variants": [
+        "sfx/sfx-14-enhance-fail-01.ogg",
+        "sfx/sfx-14-enhance-fail-02.ogg",
+        "sfx/sfx-14-enhance-fail-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 639,
+      "category": "enhance",
+      "nameKo": "강화 실패"
+    },
+    {
+      "id": "sfx-15-quest",
+      "file": "sfx/sfx-15-quest-01.ogg",
+      "variants": [
+        "sfx/sfx-15-quest-01.ogg",
+        "sfx/sfx-15-quest-02.ogg",
+        "sfx/sfx-15-quest-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 887,
+      "category": "quest",
+      "nameKo": "퀘스트 수락/완료"
+    },
+    {
+      "id": "sfx-16-npc-talk",
+      "file": "sfx/sfx-16-npc-talk-01.ogg",
+      "variants": [
+        "sfx/sfx-16-npc-talk-01.ogg",
+        "sfx/sfx-16-npc-talk-02.ogg",
+        "sfx/sfx-16-npc-talk-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 309,
+      "category": "npc",
+      "nameKo": "NPC 대화 열기"
+    },
+    {
+      "id": "sfx-17-portal",
+      "file": "sfx/sfx-17-portal-01.ogg",
+      "variants": [
+        "sfx/sfx-17-portal-01.ogg",
+        "sfx/sfx-17-portal-02.ogg",
+        "sfx/sfx-17-portal-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 928,
+      "category": "portal",
+      "nameKo": "포털 이동"
+    },
+    {
+      "id": "sfx-18-alert",
+      "file": "sfx/sfx-18-alert-01.ogg",
+      "variants": [
+        "sfx/sfx-18-alert-01.ogg",
+        "sfx/sfx-18-alert-02.ogg",
+        "sfx/sfx-18-alert-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 227,
+      "category": "ui",
+      "nameKo": "알림/에러 비프"
+    },
+    {
+      "id": "sfx-19-arrow",
+      "file": "sfx/sfx-19-arrow-01.ogg",
+      "variants": [
+        "sfx/sfx-19-arrow-01.ogg",
+        "sfx/sfx-19-arrow-02.ogg",
+        "sfx/sfx-19-arrow-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 206,
+      "category": "arrow",
+      "nameKo": "투사체/화살 발사",
+      "skills": [
+        {
+          "fx": "arrow",
+          "name": "조준 사격",
+          "skillId": 10011
+        },
+        {
+          "fx": "arrows",
+          "name": "화살 세례",
+          "skillId": 10012
+        }
+      ]
+    },
+    {
+      "id": "sfx-20-bolt",
+      "file": "sfx/sfx-20-bolt-01.ogg",
+      "variants": [
+        "sfx/sfx-20-bolt-01.ogg",
+        "sfx/sfx-20-bolt-02.ogg",
+        "sfx/sfx-20-bolt-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 433,
+      "category": "bolt",
+      "nameKo": "마법 탄환/에너지 볼트",
+      "skills": [
+        {
+          "fx": "holy_bolt",
+          "name": "심판의 빛",
+          "skillId": 10033
+        }
+      ]
+    },
+    {
+      "id": "sfx-21-explosion",
+      "file": "sfx/sfx-21-explosion-01.ogg",
+      "variants": [
+        "sfx/sfx-21-explosion-01.ogg",
+        "sfx/sfx-21-explosion-02.ogg",
+        "sfx/sfx-21-explosion-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 701,
+      "category": "explosion",
+      "nameKo": "화염/범위 폭발",
+      "skills": [
+        {
+          "fx": "fire",
+          "name": "화염구",
+          "skillId": 10021
+        }
+      ]
+    },
+    {
+      "id": "sfx-22-ice",
+      "file": "sfx/sfx-22-ice-01.ogg",
+      "variants": [
+        "sfx/sfx-22-ice-01.ogg",
+        "sfx/sfx-22-ice-02.ogg"
+      ],
+      "loop": false,
+      "durationMs": 520,
+      "category": "ice",
+      "nameKo": "냉기/빙결",
+      "skills": [
+        {
+          "fx": "ice",
+          "name": "얼음 파편",
+          "skillId": 10022
+        }
+      ]
+    },
+    {
+      "id": "sfx-23-thunder",
+      "file": "sfx/sfx-23-thunder-01.ogg",
+      "variants": [
+        "sfx/sfx-23-thunder-01.ogg",
+        "sfx/sfx-23-thunder-02.ogg"
+      ],
+      "loop": false,
+      "durationMs": 639,
+      "category": "thunder",
+      "nameKo": "번개/전기",
+      "skills": [
+        {
+          "fx": "thunder",
+          "name": "번개 창",
+          "skillId": 10023
+        }
+      ]
+    },
+    {
+      "id": "sfx-24-heal",
+      "file": "sfx/sfx-24-heal-01.ogg",
+      "variants": [
+        "sfx/sfx-24-heal-01.ogg",
+        "sfx/sfx-24-heal-02.ogg"
+      ],
+      "loop": false,
+      "durationMs": 820,
+      "category": "heal",
+      "nameKo": "치유/회복",
+      "skills": [
+        {
+          "fx": "light",
+          "name": "치유",
+          "skillId": 10031
+        }
+      ]
+    },
+    {
+      "id": "sfx-25-aura",
+      "file": "sfx/sfx-25-aura-01.ogg",
+      "variants": [
+        "sfx/sfx-25-aura-01.ogg",
+        "sfx/sfx-25-aura-02.ogg"
+      ],
+      "loop": false,
+      "durationMs": 845,
+      "category": "aura",
+      "nameKo": "버프/보호막 시전",
+      "skills": [
+        {
+          "fx": "aura",
+          "name": "성스러운 오라",
+          "skillId": 10032
+        },
+        {
+          "fx": "wind",
+          "name": "질주",
+          "skillId": 10013
+        }
+      ]
+    },
+    {
+      "id": "sfx-26-monster-hurt",
+      "file": "sfx/sfx-26-monster-hurt-01.ogg",
+      "variants": [
+        "sfx/sfx-26-monster-hurt-01.ogg",
+        "sfx/sfx-26-monster-hurt-02.ogg",
+        "sfx/sfx-26-monster-hurt-03.ogg"
+      ],
+      "loop": false,
+      "durationMs": 206,
+      "category": "monster",
+      "nameKo": "몬스터 피격"
+    },
+    {
+      "id": "sfx-27-monster-death",
+      "file": "sfx/sfx-27-monster-death-01.ogg",
+      "variants": [
+        "sfx/sfx-27-monster-death-01.ogg",
+        "sfx/sfx-27-monster-death-02.ogg"
+      ],
+      "loop": false,
+      "durationMs": 580,
+      "category": "monster",
+      "nameKo": "몬스터 사망"
+    }
   ]
 }

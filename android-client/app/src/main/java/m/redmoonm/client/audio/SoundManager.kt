@@ -28,7 +28,12 @@ class SoundManager(
     private var soundPool: SoundPool? = null
     private val loadedSfx = HashMap<String, Int>()
     private val lastPlayAt = HashMap<String, Long>()
-    private var streamCounter = 0
+    private val lastVariant = HashMap<String, String>()
+    /** 로드가 끝나기 전에 요청된 재생(첫 소리 누락 방지). */
+    private val pendingGain = HashMap<Int, Float>()
+    private val random = java.util.Random()
+    @Volatile
+    private var preloadStarted = false
 
     private val players = arrayOfNulls<MediaPlayer>(2)
     private var activePlayer = 0
@@ -57,10 +62,51 @@ class SoundManager(
         val previous = lastPlayAt[id] ?: 0L
         if (now - previous < DEDUP_MS) return
         val pool = ensurePool() ?: return
-        val soundId = loadedSfx[id] ?: loadSfx(entry) ?: return
+        val path = pickVariant(entry)
+        val soundId = loadedSfx[path] ?: loadSfx(entry, path) ?: return
         lastPlayAt[id] = now
         val stream = pool.play(soundId, gain, gain, 1, 0, pitch.coerceIn(0.5f, 2f))
-        if (stream == 0) lastSkipReason = "playRefused:$id"
+        if (stream == 0) {
+            // 아직 로드 중이면 완료 리스너가 이어서 재생한다.
+            pendingGain[soundId] = gain
+            lastSkipReason = "loading:$id"
+        } else {
+            lastSkipReason = null
+        }
+    }
+
+    /** 같은 소리의 변형을 무작위로 고르되 직전 변형은 피한다(팩 engine 규칙). */
+    private fun pickVariant(entry: AudioEntry): String {
+        val files = entry.playableFiles()
+        if (files.size <= 1) return files.firstOrNull() ?: entry.file
+        val last = lastVariant[entry.id]
+        var pick = files[random.nextInt(files.size)]
+        var guard = 0
+        while (pick == last && guard++ < 4) pick = files[random.nextInt(files.size)]
+        lastVariant[entry.id] = pick
+        return pick
+    }
+
+    /** 모든 SFX 변형을 백그라운드에서 미리 올린다(전투 첫 타격 끊김 방지). */
+    fun preloadSfx() {
+        if (preloadStarted) return
+        preloadStarted = true
+        val pool = ensurePool() ?: return
+        val entries = catalog.sfx
+        Thread({
+            var ok = 0
+            for (entry in entries) {
+                for (path in entry.playableFiles()) {
+                    if (loadedSfx.containsKey(path)) continue
+                    val id = loadInto(pool, path)
+                    if (id != null) {
+                        loadedSfx[path] = id
+                        ok++
+                    }
+                }
+            }
+            Log.i(TAG, "SFX 프리로드 $ok/${entries.sumOf { it.playableFiles().size }}")
+        }, "sfx-preload").start()
     }
 
     private fun ensurePool(): SoundPool? {
@@ -71,8 +117,13 @@ class SoundManager(
                 .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                 .build()
             val pool = SoundPool.Builder().setMaxStreams(MAX_STREAMS).setAudioAttributes(attrs).build()
-            pool.setOnLoadCompleteListener { _, _, status ->
-                if (status != 0) Log.w(TAG, "SFX 로드 실패 status=$status")
+            pool.setOnLoadCompleteListener { p, sampleId, status ->
+                if (status != 0) {
+                    Log.w(TAG, "SFX 로드 실패 status=$status")
+                    return@setOnLoadCompleteListener
+                }
+                val g = pendingGain.remove(sampleId) ?: return@setOnLoadCompleteListener
+                p.play(sampleId, g, g, 1, 0, 1f)
             }
             soundPool = pool
             pool
@@ -82,20 +133,26 @@ class SoundManager(
         }
     }
 
-    private fun loadSfx(entry: AudioEntry): Int? {
+    private fun loadSfx(entry: AudioEntry, path: String): Int? {
         val pool = soundPool ?: return null
         return try {
-            val soundId = openDescriptor(entry.file)?.use { fd ->
-                pool.load(fd, 1)
-            } ?: pool.load(stagedFile(entry.file)?.absolutePath ?: return null, 1)
-            if (soundId <= 0) return null
-            loadedSfx[entry.id] = soundId
+            val soundId = loadInto(pool, path) ?: return null
+            loadedSfx[path] = soundId
             soundId
         } catch (e: Exception) {
             Log.w(TAG, "SFX 준비 실패 ${entry.id}: ${e.javaClass.simpleName} ${e.message}")
             lastSkipReason = "loadFailed:${entry.id}"
             null
         }
+    }
+
+    private fun loadInto(pool: SoundPool, path: String): Int? = try {
+        val id = openDescriptor(path)?.use { fd -> pool.load(fd, 1) }
+            ?: pool.load(stagedFile(path)?.absolutePath ?: return null, 1)
+        if (id <= 0) null else id
+    } catch (e: Exception) {
+        Log.w(TAG, "SFX 파일 열기 실패 $path: ${e.javaClass.simpleName} ${e.message}")
+        null
     }
 
     // ------------------------------------------------------------ BGM
@@ -325,6 +382,7 @@ class SoundManager(
         main.removeCallbacksAndMessages(null)
         for (i in players.indices) releasePlayer(i)
         loadedSfx.clear()
+        pendingGain.clear()
         try {
             soundPool?.release()
         } catch (_: Exception) {

@@ -1,0 +1,132 @@
+{
+  "version": "mvp-1",
+  "items": [
+    {
+      "id": 1001,
+      "code": "iron_sword",
+      "name": "무쇠 장검",
+      "kind": "weapon",
+      "slot": "weapon",
+      "grade": 2,
+      "price": 1200,
+      "stats": {
+        "atk": 14
+      },
+      "classes": [
+        0
+      ]
+    },
+    {
+      "id": 1002,
+      "code": "round_shield",
+      "name": "원형 방패",
+      "kind": "armor",
+      "slot": "shield",
+      "grade": 2,
+      "price": 900,
+      "stats": {
+        "def": 9
+      },
+      "classes": [
+        0
+      ]
+    },
+    {
+      "id": 1003,
+      "code": "leather_armor",
+      "name": "가죽 상의",
+      "kind": "armor",
+      "slot": "body",
+      "grade": 1,
+      "price": 600,
+      "stats": {
+        "def": 6
+      },
+      "classes": [
+        0,
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "id": 1004,
+      "code": "short_bow",
+      "name": "단궁",
+      "kind": "weapon",
+      "slot": "weapon",
+      "grade": 2,
+      "price": 1100,
+      "stats": {
+        "atk": 12,
+        "agi": 2
+      },
+      "classes": [
+        1
+      ]
+    },
+    {
+      "id": 1005,
+      "code": "oak_staff",
+      "name": "참나무 지팡이",
+      "kind": "weapon",
+      "slot": "weapon",
+      "grade": 2,
+      "price": 1300,
+      "stats": {
+        "matk": 15
+      },
+      "classes": [
+        2,
+        3
+      ]
+    },
+    {
+      "id": 2001,
+      "code": "potion_hp_s",
+      "name": "회복 물약(소)",
+      "kind": "consume",
+      "stack": 50,
+      "price": 30,
+      "effect": {
+        "hp": 120
+      }
+    },
+    {
+      "id": 2002,
+      "code": "potion_mp_s",
+      "name": "마나 물약(소)",
+      "kind": "consume",
+      "stack": 50,
+      "price": 40,
+      "effect": {
+        "mp": 90
+      }
+    },
+    {
+      "id": 3001,
+      "code": "gold_pouch",
+      "name": "금화 주머니",
+      "kind": "etc",
+      "stack": 20,
+      "price": 60
+    },
+    {
+      "id": 3002,
+      "code": "ruby",
+      "name": "홍옥",
+      "kind": "material",
+      "stack": 99,
+      "price": 800
+    },
+    {
+      "id": 3003,
+      "code": "old_chest",
+      "name": "낡은 보물상자",
+      "kind": "etc",
+      "stack": 1,
+      "price": 0
+    }
+  ],
+  "note": "금화 주머니 판매가 60(구 500). 15분 내 장비 풀구매 방지."
+}

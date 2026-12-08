@@ -16,8 +16,8 @@ public static class Progression
         {
             player.Exp -= ExpForLevel(player.Level);
             player.Level++;
-            player.MaxHp += 12;
-            player.MaxMp += 6;
+            player.MaxHp += Math.Max(1, player.GrowthHp);
+            player.MaxMp += Math.Max(0, player.GrowthMp);
             player.Hp = player.MaxHp;
             levels++;
         }

@@ -6,6 +6,7 @@ using RedmoonM.Protocol;
 using RedmoonM.Protocol.Messages;
 using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.Stats;
+using RedmoonM.Server.Mvp;
 
 namespace RedmoonM.Server;
 
@@ -175,6 +176,36 @@ public sealed partial class GameCore
         player.Defense = derived.Defense;
         player.Accuracy = derived.Accuracy;
         player.Evasion = derived.Evasion;
+
+        // MVP 프로필: docs/13 §7 의 atk/matk/def 를 직업 base·growth 로 계산한다.
+        var mvpClass = MvpProfile.Catalog?.Class(player.Class);
+        if (mvpClass is not null)
+        {
+            var mvpGear = equipped.Select(e => MvpProfile.Catalog!.ItemByCode(e.item.Code))
+                .Where(item => item is not null)
+                .Select(item => (Attack: item!.Attack, Magic: item.MagicAttack, Defense: item.Defense, Agility: item.Agility))
+                .ToList();
+
+            var agilityBonus = mvpGear.Sum(g => g.Agility);
+            var mvp = MvpCatalog.Derive(mvpClass, player.Level,
+                gearAttack: mvpGear.Sum(g => g.Attack),
+                gearMagic: mvpGear.Sum(g => g.Magic),
+                gearDefense: mvpGear.Sum(g => g.Defense));
+
+            player.AttackPhysical = mvp.Attack;
+            player.AttackMagic = mvp.MagicAttack;
+            player.Defense = mvp.Defense;
+            player.Accuracy = mvp.Accuracy;
+            player.Evasion = mvp.Evasion;
+            player.MaxHp = mvp.MaxHp;
+            player.MaxMp = mvp.MaxMp;
+            player.GrowthHp = mvpClass.GrowthHp;
+            player.GrowthMp = mvpClass.GrowthMp;
+            player.Hp = Math.Clamp(player.Hp, 1, player.MaxHp);
+            player.Mp = Math.Clamp(player.Mp, 0, player.MaxMp);
+            player.CriticalChance = MvpFormulas.CriticalChance(player.Dex + agilityBonus);
+            player.AttacksPerSecond = MvpFormulas.AttackSpeed(mvpClass.AtkSpeed);
+        }
 
         if (session.Entity is not null)
         {

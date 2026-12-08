@@ -38,7 +38,21 @@ public sealed class PlayerState
     public int Accuracy { get; set; }
     public int Evasion { get; set; }
 
-    public bool IsMagicUser => Stats.StatFormulas.UsesMagic(Class);
+    /// <summary>레벨업당 최대 HP/MP 증가량(기존 설계 12/6, MVP 는 직업 growth.hp/mp).</summary>
+    public int GrowthHp { get; set; } = 12;
+
+    public int GrowthMp { get; set; } = 6;
+
+    /// <summary>MVP: 치명타 확률 min(0.35, agi/400).</summary>
+    public double CriticalChance { get; set; } = 0.15;
+
+    /// <summary>MVP: attacksPerSec = baseAtkSpeed × 1.2.</summary>
+    public double AttacksPerSecond { get; set; } = 1.2;
+
+    public bool IsMagicUser =>
+        Mvp.MvpProfile.Catalog?.Class(Class) is { } mvpClass
+            ? mvpClass.Role is "magic" or "support"
+            : Stats.StatFormulas.UsesMagic(Class);
 }
 
 /// <summary>One authenticated client connection and its world state.</summary>
@@ -113,6 +127,12 @@ public sealed class GameSession
     public string LastChatText { get; set; } = string.Empty;
 
     public long LastChatAtMs { get; set; }
+
+    /// <summary>MVP: 마지막 기본 공격 시각(ms). 공격 속도 제한에 쓴다.</summary>
+    public long LastAttackAtMs { get; set; }
+
+    /// <summary>AOI: 이 세션이 마지막 스냅샷에서 알고 있던 엔티티 id 집합(진입/이탈 델타 계산용).</summary>
+    public HashSet<int> AoiKnown { get; } = new();
 
     /// <summary>Set while the session is resumed but the character is not in the world yet.</summary>
     public bool NeedsReenterWorld { get; set; }

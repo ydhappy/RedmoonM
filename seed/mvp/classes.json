@@ -1,0 +1,113 @@
+{
+  "version": "mvp-1",
+  "classes": [
+    {
+      "id": 0,
+      "code": "knight",
+      "name": "기사",
+      "weapon": "sword",
+      "role": "tank",
+      "base": {
+        "str": 16,
+        "agi": 10,
+        "int": 6,
+        "vit": 16,
+        "hp": 180,
+        "mp": 60,
+        "atkSpeed": 1.0
+      },
+      "growth": {
+        "hp": 34,
+        "mp": 6,
+        "atk": 3.1,
+        "def": 2.4
+      },
+      "skills": [
+        10001,
+        10002,
+        10003
+      ]
+    },
+    {
+      "id": 1,
+      "code": "archer",
+      "name": "궁수",
+      "weapon": "bow",
+      "role": "ranged",
+      "base": {
+        "str": 11,
+        "agi": 17,
+        "int": 8,
+        "vit": 12,
+        "hp": 140,
+        "mp": 90,
+        "atkSpeed": 1.15
+      },
+      "growth": {
+        "hp": 24,
+        "mp": 9,
+        "atk": 3.4,
+        "def": 1.5
+      },
+      "skills": [
+        10011,
+        10012,
+        10013
+      ]
+    },
+    {
+      "id": 2,
+      "code": "mage",
+      "name": "마법사",
+      "weapon": "staff",
+      "role": "magic",
+      "base": {
+        "str": 6,
+        "agi": 9,
+        "int": 18,
+        "vit": 15,
+        "hp": 110,
+        "mp": 140,
+        "atkSpeed": 0.9
+      },
+      "growth": {
+        "hp": 20,
+        "mp": 16,
+        "atk": 4.2,
+        "def": 1.2
+      },
+      "skills": [
+        10021,
+        10022,
+        10023
+      ]
+    },
+    {
+      "id": 3,
+      "code": "priest",
+      "name": "사제",
+      "weapon": "mace",
+      "role": "support",
+      "base": {
+        "str": 9,
+        "agi": 10,
+        "int": 16,
+        "vit": 15,
+        "hp": 130,
+        "mp": 130,
+        "atkSpeed": 0.95
+      },
+      "growth": {
+        "hp": 25,
+        "mp": 14,
+        "atk": 2.6,
+        "def": 1.6
+      },
+      "skills": [
+        10031,
+        10032,
+        10033
+      ]
+    }
+  ]
+}

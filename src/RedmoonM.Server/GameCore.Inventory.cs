@@ -5,6 +5,7 @@ using RedmoonM.Protocol;
 using RedmoonM.Protocol.Messages;
 using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.Combat;
+using RedmoonM.Server.Mvp;
 
 namespace RedmoonM.Server;
 
@@ -138,6 +139,51 @@ public sealed partial class GameCore
     private static bool IsSlotUsed(GameDbContext db, long characterId, string slot) =>
         db.Inventory.Any(i => i.CharacterId == characterId && i.EquipSlot == slot);
 
+    /// <summary>
+    /// MVP 소모품: effect.hp/effect.mp 만큼 회복하고 1개 소모한다. 이미 가득 차 있으면 쓰지 않는다.
+    /// </summary>
+    private async Task<InventoryUpdate?> UseMvpConsumableAsync(GameSession session, GameDbContext db,
+        InventoryEntry entry, Item item, Seeding.MvpItemDef definition, int count, CancellationToken ct)
+    {
+        var healHp = definition.Effect.TryGetValue("hp", out var hp) ? hp : 0;
+        var healMp = definition.Effect.TryGetValue("mp", out var mp) ? mp : 0;
+        var player = session.Player!;
+
+        var beforeHp = session.Entity?.Hp ?? player.Hp;
+        var beforeMp = player.Mp;
+        var afterHp = healHp > 0 ? Math.Min(player.MaxHp, beforeHp + healHp) : beforeHp;
+        var afterMp = healMp > 0 ? Math.Min(player.MaxMp, beforeMp + healMp) : beforeMp;
+
+        if (afterHp == beforeHp && afterMp == beforeMp)
+        {
+            return InventoryError(session, ErrorCode.BadRequest, "이미 가득 차 있습니다");
+        }
+
+        if (session.Entity is not null)
+        {
+            session.Entity.Hp = afterHp;
+            session.Entity.Mp = afterMp;
+        }
+
+        player.Hp = afterHp;
+        player.Mp = afterMp;
+        await ConsumeAsync(db, entry, count, ct);
+        await db.SaveChangesAsync(ct);
+
+        var notice = $"{item.Name} x{count} 사용";
+        if (afterHp != beforeHp)
+        {
+            notice += $" · HP +{afterHp - beforeHp}";
+        }
+
+        if (afterMp != beforeMp)
+        {
+            notice += $" · MP +{afterMp - beforeMp}";
+        }
+
+        return await SendInventoryUpdate(session, db, notice, ct);
+    }
+
     private EquipResult EquipResultOrError(GameSession session, ErrorCode code, string message, string slot)
     {
         SendError(session, code, Opcode.EquipItem, message);
@@ -170,11 +216,17 @@ public sealed partial class GameCore
             return InventoryError(session, ErrorCode.BadRequest, "장착 중인 장비는 사용할 수 없습니다");
         }
 
+        // MVP 프로필: 소모품은 seed-mvp 의 effect(hp/mp)를 그대로 적용한다.
+        var mvpItem = MvpProfile.Catalog?.ItemByCode(item.Code);
+        if (mvpItem is not null && mvpItem.Kind == "consume" && mvpItem.Effect.Count > 0)
+        {
+            return await UseMvpConsumableAsync(session, db, entry, item, mvpItem, count, ct);
+        }
+
         switch (item.Code)
         {
             case "field_ration":
-            {
-                var heal = 30 * count;
+            {                var heal = 30 * count;
                 var maxHp = session.Player.MaxHp;
                 var before = session.Entity?.Hp ?? session.Player.Hp;
                 var after = Math.Min(maxHp, before + heal);

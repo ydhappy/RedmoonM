@@ -1,0 +1,113 @@
+{
+  "_source": "원작 화폐 2종(지구 골드 / 시그너스권 타우)과 지역별 회복제 구입 화폐 전환은 커뮤니티·공식 가이드로 확인된 구조다.",
+  "_note": "통화 id·지역 범위·획득/소모 경로는 확인된 구조를 옮겼고, 환전 불가·수수료·상점 상한은 우리 서버 설계값이다. maps[].currency 는 이 파일의 id만 가리킨다(결투장은 null).",
+  "currencies": [
+    {
+      "id": "gold",
+      "name": "골드",
+      "symbol": "G",
+      "regionScope": "1~49레벨 지역(train, residential, downtown, junkyard, desert, snowfield)",
+      "tradeable": true,
+      "note": "지구 구간 화폐. 상점·수리·물약 구입."
+    },
+    {
+      "id": "tau",
+      "name": "타우",
+      "symbol": "T",
+      "regionScope": "50~60레벨 지역(orbital, freetown, skykeep)",
+      "tradeable": true,
+      "note": "궤도 이후 구간 화폐. 회복제·강화 재료 구입 화폐가 tau로 바뀐다."
+    }
+  ],
+  "exchange": {
+    "allowed": false,
+    "rule": "gold ↔ tau 환전 없음(원작 지역 화폐 분리 유지). 지역을 넘어가면 이전 화폐는 상점에서 쓰지 못한다.",
+    "design_note": "환전을 열면 지역 경제가 붕괴하므로 v1은 불가로 고정한다."
+  },
+  "acquisition": [
+    {
+      "path": "몬스터 처치 드랍",
+      "currency": "gold",
+      "detail": "drops.json 의 gold 행(설계값)"
+    },
+    {
+      "path": "몬스터 처치 드랍",
+      "currency": "tau",
+      "detail": "50레벨 이상 몬스터의 tau 행(설계값)"
+    },
+    {
+      "path": "아이템 판매",
+      "currency": "gold",
+      "detail": "상점 판매가 = price * 0.25 (설계값)"
+    },
+    {
+      "path": "퀘스트 보상",
+      "currency": null,
+      "detail": "퀘스트 데이터 미작성 — 후속"
+    }
+  ],
+  "consumption": [
+    {
+      "path": "상점 구입",
+      "currency": "gold",
+      "detail": "일반·고급 장비, 물약"
+    },
+    {
+      "path": "수리",
+      "currency": "gold",
+      "detail": "내구도 수리비 = 방어구 defense * 0.1 (설계값)"
+    },
+    {
+      "path": "강화 재료",
+      "currency": "gold",
+      "detail": "월장석·황장석 구입(전반부)"
+    },
+    {
+      "path": "강화 재료",
+      "currency": "tau",
+      "detail": "황장석·세이프가드 구입(후반부)"
+    }
+  ],
+  "mapScope": [
+    {
+      "mapId": "train",
+      "currency": "gold"
+    },
+    {
+      "mapId": "residential",
+      "currency": "gold"
+    },
+    {
+      "mapId": "downtown",
+      "currency": "gold"
+    },
+    {
+      "mapId": "junkyard",
+      "currency": "gold"
+    },
+    {
+      "mapId": "desert",
+      "currency": "gold"
+    },
+    {
+      "mapId": "snowfield",
+      "currency": "gold"
+    },
+    {
+      "mapId": "orbital",
+      "currency": "tau"
+    },
+    {
+      "mapId": "freetown",
+      "currency": "tau"
+    },
+    {
+      "mapId": "skykeep",
+      "currency": "tau"
+    },
+    {
+      "mapId": "arena",
+      "currency": null
+    }
+  ]
+}

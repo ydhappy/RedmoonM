@@ -1,0 +1,556 @@
+{
+  "_source": "드랍 구조(등급별 확률·골드 수량)는 원작 공개 자료가 없어 우리 서버 설계값으로 만든 표다. 몬스터·아이템 id는 monsters.json·items.json을 참조한다.",
+  "_note": "모든 확률·수량은 '설계값(원작 미공개)'이다. rate 단위는 퍼센트(0~100)이고 처치 1회당 각 행을 독립 판정한다. monsters.json의 drops[]는 빠른 목록이고, 이 파일이 권위 있는 드랍표다.",
+  "design": {
+    "rate_unit": "percent",
+    "roll": "몬스터 1마리 처치당 1회, 행별 독립 판정",
+    "gold_rule": "gold: round5(level^2 * 0.8 + 10) ~ ×1.6",
+    "tau_rule": "tau: 50레벨 이상만, round5((level-45)*1.2+3) ~ ×1.5",
+    "grade_rate": {
+      "일반": 6.0,
+      "고급": 3.0,
+      "희귀": 1.2,
+      "전설": 0.4,
+      "성장": 0.2,
+      "boss_multiplier": 6.0
+    }
+  },
+  "tables": [
+    {
+      "monsterId": "thug",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 15,
+          "max": 25,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "hooligan",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 25,
+          "max": 40,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_gloves_01",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 6.0,
+          "note": "일반 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "spy",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 60,
+          "max": 95,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_shield_01",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 6.0,
+          "note": "일반 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "robber",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 215,
+          "max": 345,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ac_neck_01",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 6.0,
+          "note": "일반 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "bully",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 395,
+          "max": 630,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_belt_01",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 6.0,
+          "note": "일반 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "cyborg",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 595,
+          "max": 950,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_chest_02",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 3.0,
+          "note": "고급 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "jester",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 780,
+          "max": 1250,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_pants_02",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 3.0,
+          "note": "고급 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_wand_02",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 3.0,
+          "note": "고급 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "dragon_infantry",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 935,
+          "max": 1495,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_gloves_02",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 3.0,
+          "note": "고급 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_shield_02",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 3.0,
+          "note": "고급 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "mutant",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 1165,
+          "max": 1865,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_sword_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_spear_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "spy_king",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 1355,
+          "max": 2170,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_sword_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 7.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_spear_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 7.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_bow_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 7.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_gun_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 7.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ac_neck_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 7.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_ring_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 7.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "yeti",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 1630,
+          "max": 2610,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_chest_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_helm_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_gloves_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "destroyer",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 1855,
+          "max": 2970,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_chest_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_pants_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_shield_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "scout_drone",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 2175,
+          "max": 3480,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": null,
+          "currency": "tau",
+          "min": 10,
+          "max": 15,
+          "rate": 100,
+          "note": "타우 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_boots_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "scout_robot",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 2520,
+          "max": 4030,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": null,
+          "currency": "tau",
+          "min": 15,
+          "max": 25,
+          "rate": 100,
+          "note": "타우 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_boots_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_belt_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "temple_priest",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 2610,
+          "max": 4175,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": null,
+          "currency": "tau",
+          "min": 15,
+          "max": 25,
+          "rate": 100,
+          "note": "타우 드랍(설계값)"
+        },
+        {
+          "itemId": "ac_ankle_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_wand_03",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 1.2,
+          "note": "희귀 등급 드랍(설계값)"
+        }
+      ]
+    },
+    {
+      "monsterId": "palace_guardian",
+      "drops": [
+        {
+          "itemId": null,
+          "currency": "gold",
+          "min": 2890,
+          "max": 4625,
+          "rate": 100,
+          "note": "골드 드랍(설계값)"
+        },
+        {
+          "itemId": null,
+          "currency": "tau",
+          "min": 20,
+          "max": 30,
+          "rate": 100,
+          "note": "타우 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_sword_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_gun_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_hgun_02",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_spear_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_bow_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_wand_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "wp_ring_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_chest_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        },
+        {
+          "itemId": "ar_shield_04",
+          "currency": null,
+          "min": 1,
+          "max": 1,
+          "rate": 2.4,
+          "note": "전설 등급 드랍(설계값)"
+        }
+      ]
+    }
+  ]
+}

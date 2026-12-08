@@ -1,0 +1,1471 @@
+{
+  "name": "redmoonm-hud-art-kit",
+  "version": "1.0.0",
+  "built": "2026-12-09",
+  "baseResolution": [
+    1920,
+    1080
+  ],
+  "unit": "px @1920×1080 1:1 · 내부 형상은 2px 격자(1 아트픽셀 = 2 화면픽셀)",
+  "source": {
+    "palette": ".../2026-12-08-2135/received/0-tokens.json",
+    "pixelGrid": ".../2026-12-08-2135/received/0-21-픽셀-통일-규격.md",
+    "layoutContract": ".../2026-12-09-0401/received/3-layout_contract.py → docs/15-레이아웃-계약.md",
+    "benchmark": "work/redmoonm-benchmark/benchmark-report.md §2-4 · §3-⑧"
+  },
+  "palette": {
+    "ink": "#1B1A17",
+    "inkSoft": "#3A362F",
+    "paper": "#F2E9D8",
+    "panel": "#18161A",
+    "panelEdge": "#C9A227",
+    "goldLight": "#EBCB5A",
+    "hp": "#D8443C",
+    "mp": "#3B7FD4",
+    "exp": "#7BC24A",
+    "danger": "#E0523F",
+    "muted": "#9A9186",
+    "white": "#FFFFFF"
+  },
+  "alpha": {
+    "panelBack": 0.72,
+    "panelTop": 0.92,
+    "panelBottom": 0.66,
+    "minimapBack": 0.4,
+    "disabled": 0.45,
+    "shadow": 0.35,
+    "cooldownMask": 0.7
+  },
+  "gridRule": {
+    "canvas": "모든 PNG 짝수 캔버스",
+    "features": "선·장식 좌표는 2의 배수만 사용(반아트픽셀 금지)",
+    "oddContract": "계약의 홀수 터치값 125는 아트를 124로 1px 내림 — 히트 영역은 레이아웃 박스가 담당",
+    "scaling": "9-slice 코너·테두리는 스케일 금지, 가운데만 늘린다. 확대는 정수배 NEAREST만",
+    "palette": "12색 외 색 0개 — 중간색은 알파 램프와 대시 패턴으로만 만든다"
+  },
+  "drawing": {
+    "border": "2px ink → 4px panelEdge → 2px 하이라이트(상 goldLight/하 inkSoft/좌우 accent) → 2px 내곽 ink(α200) = 10px",
+    "gradient": "행 단위 알파 램프 0.92→0.66 + 상단 대시 광택(50/25/12.5%) + 하단 대시 그림자",
+    "corner": "인셋 12 · ㄱ자 18px(2px) + 엘보 4×4",
+    "barFill": "위 2행 paper 50% 대시 → 원색 4행 → 아래 inkSoft 25%/50% 대시"
+  },
+  "contractAlignment": {
+    "source": "memory/.../2026-12-09-0401/received/3-layout_contract.py (docs/15-레이아웃-계약.md)",
+    "checks": [
+      {
+        "box": "chat 504×240 @(16,640)",
+        "asset": "panels/panel-main-chat.png",
+        "result": "1:1 일치"
+      },
+      {
+        "box": "minimap 300×300 @(1604,32)",
+        "asset": "panels/panel-minimap-stat.png",
+        "result": "1:1 일치"
+      },
+      {
+        "box": "exp 1620×22 @(150,912)",
+        "asset": "widgets/bars/frame-exp.png",
+        "result": "1:1 일치"
+      },
+      {
+        "box": "profile 436×150 @(16,32)",
+        "asset": "panels/panel-minimap-stat.png (늘림)",
+        "result": "코너 32 고정 9-slice · HP/MP 380×22 는 내부 416 안에 들어감"
+      },
+      {
+        "box": "dropdown 304×375",
+        "asset": "panels/panel-tooltip-inventory.png (늘림)",
+        "result": "9-slice 늘림"
+      },
+      {
+        "box": "dropdown 셀 152×125 · 터치 125",
+        "asset": "buttons/*.png 152×124",
+        "result": "짝수 격자 유지 위해 세로 1px 내림 — 히트 영역은 레이아웃 박스 125"
+      },
+      {
+        "box": "quickslot 8칸 피치 133 · 히트 125",
+        "asset": "widgets/slots/*.png 124×124",
+        "result": "1px 내림 · 히트 125"
+      },
+      {
+        "box": "skill/auto/menu 125×125",
+        "asset": "buttons/*.png",
+        "result": "124로 그리기 · 히트 125"
+      }
+    ],
+    "conflicts": 0,
+    "note": "홀수 계약값(125)만 1px 내렸고, 요소 사각형·겹침 규칙에는 영향 없음"
+  },
+  "artQaNote": "1-art_qa.py 의 '알파가 테두리에 닿음' 규칙은 스프라이트·타일용. HUD 프레임은 의도적으로 edge-to-edge 이며 외곽 알파 255 를 유지한다(번짐 없음). HUD 는 work/redmoon/art/{chars,monsters,...} 아래에 넣지 말고 assets/ui/ 로 분리할 것.",
+  "panels": [
+    {
+      "id": "panel-main-chat",
+      "path": "panels/panel-main-chat.png",
+      "w": 504,
+      "h": 240,
+      "title": 48,
+      "contract": "chat 504×240 @(16,640) — 3-layout_contract.py ELEMENTS['chat']",
+      "use": "메인 HUD 대화창/로그 · 3단 금테 + 제목 바 + 하단 그라디언트",
+      "border": 10,
+      "nineSlice": {
+        "left": 32,
+        "top": 48,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 24,
+        "top": 56,
+        "right": 24,
+        "bottom": 24
+      },
+      "minCenter": [
+        440,
+        160
+      ],
+      "gradient": {
+        "top": 0.76,
+        "mid": 0.76,
+        "bottom": 0.9,
+        "bandTop": 0,
+        "bandBot": 20
+      }
+    },
+    {
+      "id": "panel-tooltip-inventory",
+      "path": "panels/panel-tooltip-inventory.png",
+      "w": 320,
+      "h": 200,
+      "contract": "드롭다운 304×375 / 퀘스트 300×196 / 인벤토리(가변)",
+      "use": "툴팁·인벤토리·드롭다운 공용 9-slice",
+      "border": 10,
+      "nineSlice": {
+        "left": 32,
+        "top": 32,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "minCenter": [
+        256,
+        136
+      ],
+      "gradient": {
+        "top": 0.66,
+        "mid": 0.74,
+        "bottom": 0.9,
+        "bandTop": 20,
+        "bandBot": 20
+      }
+    },
+    {
+      "id": "panel-alert-combat",
+      "path": "panels/panel-alert-combat.png",
+      "w": 512,
+      "h": 96,
+      "contract": "전투 알림 배너(가변 폭)",
+      "use": "경고/전투 알림 · danger 3단 + 하단 danger 비네트",
+      "border": 10,
+      "nineSlice": {
+        "left": 32,
+        "top": 32,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 28,
+        "top": 18,
+        "right": 28,
+        "bottom": 18
+      },
+      "minCenter": [
+        448,
+        32
+      ],
+      "gradient": {
+        "top": 0.7,
+        "mid": 0.8,
+        "bottom": 0.94,
+        "bandTop": 16,
+        "bandBot": 16
+      }
+    },
+    {
+      "id": "panel-minimap-stat",
+      "path": "panels/panel-minimap-stat.png",
+      "w": 300,
+      "h": 300,
+      "contract": "minimap 300×300 @(1604,32) / profile 436×150(늘려 사용)",
+      "use": "반투명 미니맵·스탯 바 프레임(내부 α≈0.40, 테두리는 불투명)",
+      "border": 10,
+      "nineSlice": {
+        "left": 32,
+        "top": 32,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "minCenter": [
+        236,
+        236
+      ],
+      "gradient": {
+        "top": 0.6,
+        "mid": 0.66,
+        "bottom": 0.78,
+        "bandTop": 18,
+        "bandBot": 18
+      }
+    }
+  ],
+  "buttons": [
+    {
+      "kind": "primary",
+      "label": "기본(Primary)",
+      "accent": "panelEdge",
+      "note": "골드 테두리 + 다크 패널(네이비 톤)",
+      "states": {
+        "normal": {
+          "path": "buttons/btn_primary_normal.png",
+          "sha256": "28653195e5f70bbcb811929843b9152e0b0a1387b57e1338bdb9086fa1525992",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": null
+        },
+        "pressed": {
+          "path": "buttons/btn_primary_pressed.png",
+          "sha256": "66bcc2028ac818ad9722867ccefb8add5f96742dd3c2ed54f90fa90ebefe2c1e",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": null
+        },
+        "disabled": {
+          "path": "buttons/btn_primary_disabled.png",
+          "sha256": "958723c3aebbb4572c484c2696b4dab7d77bc5131ce745f9fa47ba05e6fe2038",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": "비활성은 3종 공통(중립 회색) — 파일 해시 동일이 의도된 결과"
+        },
+        "highlight": {
+          "path": "buttons/btn_primary_highlight.png",
+          "sha256": "18dd59ff47a95ea5365d9ed54aababd9bcb330c93b4d709490a8978488263c04",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "ink",
+          "note": null
+        }
+      }
+    },
+    {
+      "kind": "secondary",
+      "label": "보조(Secondary)",
+      "accent": "muted",
+      "note": "스틸(muted) 테두리",
+      "states": {
+        "normal": {
+          "path": "buttons/btn_secondary_normal.png",
+          "sha256": "61b1d90458c3ec7c4bde193f7e6a2420857b7bc1ff167d2e10c4a8519877f993",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": null
+        },
+        "pressed": {
+          "path": "buttons/btn_secondary_pressed.png",
+          "sha256": "6c1599ca4074b47b886adbcaf6b24272582236b6138fe7fd62b08f6a8f219ec1",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": null
+        },
+        "disabled": {
+          "path": "buttons/btn_secondary_disabled.png",
+          "sha256": "958723c3aebbb4572c484c2696b4dab7d77bc5131ce745f9fa47ba05e6fe2038",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": "비활성은 3종 공통(중립 회색) — 파일 해시 동일이 의도된 결과"
+        },
+        "highlight": {
+          "path": "buttons/btn_secondary_highlight.png",
+          "sha256": "34222a31ff0f4ad08e5c938f6d5aa016189b713bca7e406110280dd2cddc0537",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "ink",
+          "note": null
+        }
+      }
+    },
+    {
+      "kind": "danger",
+      "label": "위험/취소(Danger)",
+      "accent": "danger",
+      "note": "레드(danger) 테두리",
+      "states": {
+        "normal": {
+          "path": "buttons/btn_danger_normal.png",
+          "sha256": "60e5517099ca0c79ddcb7c4b03fea44170dc71fdd33254395528091f5ac0ae21",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": null
+        },
+        "pressed": {
+          "path": "buttons/btn_danger_pressed.png",
+          "sha256": "d02473b19a02732c41b133bd0cc10054ac780761f0cca1b4762fe05deac12c16",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": null
+        },
+        "disabled": {
+          "path": "buttons/btn_danger_disabled.png",
+          "sha256": "958723c3aebbb4572c484c2696b4dab7d77bc5131ce745f9fa47ba05e6fe2038",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "paper",
+          "note": "비활성은 3종 공통(중립 회색) — 파일 해시 동일이 의도된 결과"
+        },
+        "highlight": {
+          "path": "buttons/btn_danger_highlight.png",
+          "sha256": "9fbeaff7461efddd2ab0c33a25527e8fe37d4432f9b491545b3f9af2cbd2065b",
+          "w": 152,
+          "h": 124,
+          "nineSlice": {
+            "left": 24,
+            "top": 24,
+            "right": 24,
+            "bottom": 24
+          },
+          "contentPadding": {
+            "left": 12,
+            "top": 12,
+            "right": 12,
+            "bottom": 12
+          },
+          "textColor": "ink",
+          "note": null
+        }
+      }
+    }
+  ],
+  "bars": [
+    {
+      "id": "hp",
+      "w": 380,
+      "h": 22,
+      "frame": "widgets/bars/frame-hp.png",
+      "fill": "widgets/bars/fill-hp.png",
+      "fillBase": "hp",
+      "fillRect": {
+        "x": 6,
+        "y": 6,
+        "w": 368,
+        "h": 10
+      },
+      "repeatX": true,
+      "nineSlice": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "minCenter": [
+        368,
+        10
+      ],
+      "contract": "profile 내부 404×22",
+      "frameSha": "0124b151bf749792c13f11b7217f9069519ec1ec0585153161d4d6e122ddfcf6",
+      "fillSha": "563ca00d347beecc209fc1b9777d156b80d7cb3f4029f47894a789826f6b1998"
+    },
+    {
+      "id": "mp",
+      "w": 380,
+      "h": 22,
+      "frame": "widgets/bars/frame-mp.png",
+      "fill": "widgets/bars/fill-mp.png",
+      "fillBase": "mp",
+      "fillRect": {
+        "x": 6,
+        "y": 6,
+        "w": 368,
+        "h": 10
+      },
+      "repeatX": true,
+      "nineSlice": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "minCenter": [
+        368,
+        10
+      ],
+      "contract": "profile 내부 404×22",
+      "frameSha": "d2f744f2c15d6c176358ee7e7bfe7a3332a33006b2c3d020db2f2343cbd47ba4",
+      "fillSha": "f5ae5cfa3907f905dcfc79fbfe60726efab25a9c31d26196964dbac790814fe0"
+    },
+    {
+      "id": "exp",
+      "w": 1620,
+      "h": 22,
+      "frame": "widgets/bars/frame-exp.png",
+      "fill": "widgets/bars/fill-exp.png",
+      "fillBase": "exp",
+      "fillRect": {
+        "x": 6,
+        "y": 6,
+        "w": 1608,
+        "h": 10
+      },
+      "repeatX": true,
+      "nineSlice": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "minCenter": [
+        1608,
+        10
+      ],
+      "contract": "exp 1620×22 @(150,912)",
+      "frameSha": "20a1a6c8fee563d9edcbb1c816cb63ad65d4c5d46a6799bc4616a9115207becb",
+      "fillSha": "a49dece76652382db59d6e1b0f18f4cae7da197f8c6c528f3cb08ffd2b5c405b"
+    }
+  ],
+  "slots": [
+    {
+      "variant": "empty",
+      "label": "빈 슬롯",
+      "path": "widgets/slots/slot-empty.png",
+      "w": 124,
+      "h": 124,
+      "sha256": "c2f5b6ec6dfea28086e56d5ed966aac3edc58f936cf3d876c63f083a0fdd4eda"
+    },
+    {
+      "variant": "equipped",
+      "label": "장착",
+      "path": "widgets/slots/slot-equipped.png",
+      "w": 124,
+      "h": 124,
+      "sha256": "e55934d52f44584bee901e7fffd6314e2c0b93e30d8a9addae90675103769327"
+    },
+    {
+      "variant": "cooldown-mask",
+      "label": "쿨타임 오버레이(아이콘 위에 덮음)",
+      "path": "widgets/slots/slot-cooldown-mask.png",
+      "w": 124,
+      "h": 124,
+      "sha256": "555b7472113a152f4640fe3138dcaf3178b8b3a64482e8e78c11905cb4b3e8a6"
+    },
+    {
+      "variant": "selected",
+      "label": "선택 테두리(장착 위에 덮음)",
+      "path": "widgets/slots/slot-selected.png",
+      "w": 124,
+      "h": 124,
+      "sha256": "03cc9abc528b6daca978332d45f68a026f32c5681a1c11948c964474bb150a88"
+    }
+  ],
+  "icons": [
+    {
+      "id": "quest",
+      "label": "퀘스트 배지",
+      "master": "widgets/icons/icon-quest.png",
+      "exports": [
+        "widgets/icons/icon-quest.png",
+        "widgets/icons/icon-quest-48.png",
+        "widgets/icons/icon-quest-120.png"
+      ],
+      "sha256": "48699fd6d2035928ce9ef5b01aa0250ded22953f768e63daa8e2ca92d601c421",
+      "grid": 24,
+      "stroke": 2,
+      "display": 120
+    },
+    {
+      "id": "close",
+      "label": "닫기",
+      "master": "widgets/icons/icon-close.png",
+      "exports": [
+        "widgets/icons/icon-close.png",
+        "widgets/icons/icon-close-48.png",
+        "widgets/icons/icon-close-120.png"
+      ],
+      "sha256": "954565918f53771b9c4ff899f1788ba8ae45bea8c845bedf2ba59746171b2997",
+      "grid": 24,
+      "stroke": 2,
+      "display": 120
+    },
+    {
+      "id": "chevron-down",
+      "label": "드롭다운(닫힘)",
+      "master": "widgets/icons/icon-chevron-down.png",
+      "exports": [
+        "widgets/icons/icon-chevron-down.png",
+        "widgets/icons/icon-chevron-down-48.png",
+        "widgets/icons/icon-chevron-down-120.png"
+      ],
+      "sha256": "17f0b9a60029e7758abd1a8f6cdc11c4e983e7070e1b874866b265f8c6888af8",
+      "grid": 24,
+      "stroke": 2,
+      "display": 120
+    },
+    {
+      "id": "chevron-up",
+      "label": "드롭다운(열림)",
+      "master": "widgets/icons/icon-chevron-up.png",
+      "exports": [
+        "widgets/icons/icon-chevron-up.png",
+        "widgets/icons/icon-chevron-up-48.png",
+        "widgets/icons/icon-chevron-up-120.png"
+      ],
+      "sha256": "625738b5c3b19b2eeba0ce21f964c168719208f28b649fa6562d1b534aa0ffab",
+      "grid": 24,
+      "stroke": 2,
+      "display": 120
+    }
+  ],
+  "assets": [
+    {
+      "path": "panels/panel-main-chat.png",
+      "role": "panel",
+      "id": "panel-main-chat",
+      "w": 504,
+      "h": 240,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 32,
+        "top": 48,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 24,
+        "top": 56,
+        "right": 24,
+        "bottom": 24
+      },
+      "minCenter": [
+        440,
+        160
+      ],
+      "contract": "chat 504×240 @(16,640) — 3-layout_contract.py ELEMENTS['chat']",
+      "use": "메인 HUD 대화창/로그 · 3단 금테 + 제목 바 + 하단 그라디언트",
+      "sha256": "f5b00310e83ff36ab8ba7bf084210ff5945074109269a82a4378bccaab1b3a4c"
+    },
+    {
+      "path": "panels/panel-tooltip-inventory.png",
+      "role": "panel",
+      "id": "panel-tooltip-inventory",
+      "w": 320,
+      "h": 200,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 32,
+        "top": 32,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "minCenter": [
+        256,
+        136
+      ],
+      "contract": "드롭다운 304×375 / 퀘스트 300×196 / 인벤토리(가변)",
+      "use": "툴팁·인벤토리·드롭다운 공용 9-slice",
+      "sha256": "e8becc7a2dcbe37ca8ca450e8e9720958a4de2eb46e8a81b47f8b317aa7fe588"
+    },
+    {
+      "path": "panels/panel-alert-combat.png",
+      "role": "panel",
+      "id": "panel-alert-combat",
+      "w": 512,
+      "h": 96,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 32,
+        "top": 32,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 28,
+        "top": 18,
+        "right": 28,
+        "bottom": 18
+      },
+      "minCenter": [
+        448,
+        32
+      ],
+      "contract": "전투 알림 배너(가변 폭)",
+      "use": "경고/전투 알림 · danger 3단 + 하단 danger 비네트",
+      "sha256": "7e75f568602942720ca35c37c3a4daf031e4d9aa6482dda9557a7060cd5379b2"
+    },
+    {
+      "path": "panels/panel-minimap-stat.png",
+      "role": "panel",
+      "id": "panel-minimap-stat",
+      "w": 300,
+      "h": 300,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 32,
+        "top": 32,
+        "right": 32,
+        "bottom": 32
+      },
+      "contentPadding": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "minCenter": [
+        236,
+        236
+      ],
+      "contract": "minimap 300×300 @(1604,32) / profile 436×150(늘려 사용)",
+      "use": "반투명 미니맵·스탯 바 프레임(내부 α≈0.40, 테두리는 불투명)",
+      "sha256": "66b22bbb66f19b9e13e8dd9fc6b9c42c2b4e664a0be435fda81720b2ef194a99"
+    },
+    {
+      "path": "buttons/btn_primary_normal.png",
+      "role": "button",
+      "id": "primary_normal",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "기본(Primary) · normal",
+      "sha256": "28653195e5f70bbcb811929843b9152e0b0a1387b57e1338bdb9086fa1525992"
+    },
+    {
+      "path": "buttons/btn_primary_pressed.png",
+      "role": "button",
+      "id": "primary_pressed",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "기본(Primary) · pressed",
+      "sha256": "66bcc2028ac818ad9722867ccefb8add5f96742dd3c2ed54f90fa90ebefe2c1e"
+    },
+    {
+      "path": "buttons/btn_primary_disabled.png",
+      "role": "button",
+      "id": "primary_disabled",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "기본(Primary) · disabled",
+      "sha256": "958723c3aebbb4572c484c2696b4dab7d77bc5131ce745f9fa47ba05e6fe2038"
+    },
+    {
+      "path": "buttons/btn_primary_highlight.png",
+      "role": "button",
+      "id": "primary_highlight",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "기본(Primary) · highlight",
+      "sha256": "18dd59ff47a95ea5365d9ed54aababd9bcb330c93b4d709490a8978488263c04"
+    },
+    {
+      "path": "buttons/btn_secondary_normal.png",
+      "role": "button",
+      "id": "secondary_normal",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "보조(Secondary) · normal",
+      "sha256": "61b1d90458c3ec7c4bde193f7e6a2420857b7bc1ff167d2e10c4a8519877f993"
+    },
+    {
+      "path": "buttons/btn_secondary_pressed.png",
+      "role": "button",
+      "id": "secondary_pressed",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "보조(Secondary) · pressed",
+      "sha256": "6c1599ca4074b47b886adbcaf6b24272582236b6138fe7fd62b08f6a8f219ec1"
+    },
+    {
+      "path": "buttons/btn_secondary_disabled.png",
+      "role": "button",
+      "id": "secondary_disabled",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "보조(Secondary) · disabled",
+      "sha256": "958723c3aebbb4572c484c2696b4dab7d77bc5131ce745f9fa47ba05e6fe2038"
+    },
+    {
+      "path": "buttons/btn_secondary_highlight.png",
+      "role": "button",
+      "id": "secondary_highlight",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "보조(Secondary) · highlight",
+      "sha256": "34222a31ff0f4ad08e5c938f6d5aa016189b713bca7e406110280dd2cddc0537"
+    },
+    {
+      "path": "buttons/btn_danger_normal.png",
+      "role": "button",
+      "id": "danger_normal",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "위험/취소(Danger) · normal",
+      "sha256": "60e5517099ca0c79ddcb7c4b03fea44170dc71fdd33254395528091f5ac0ae21"
+    },
+    {
+      "path": "buttons/btn_danger_pressed.png",
+      "role": "button",
+      "id": "danger_pressed",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "위험/취소(Danger) · pressed",
+      "sha256": "d02473b19a02732c41b133bd0cc10054ac780761f0cca1b4762fe05deac12c16"
+    },
+    {
+      "path": "buttons/btn_danger_disabled.png",
+      "role": "button",
+      "id": "danger_disabled",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "위험/취소(Danger) · disabled",
+      "sha256": "958723c3aebbb4572c484c2696b4dab7d77bc5131ce745f9fa47ba05e6fe2038"
+    },
+    {
+      "path": "buttons/btn_danger_highlight.png",
+      "role": "button",
+      "id": "danger_highlight",
+      "w": 152,
+      "h": 124,
+      "border": 10,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 24,
+        "top": 24,
+        "right": 24,
+        "bottom": 24
+      },
+      "contentPadding": {
+        "left": 12,
+        "top": 12,
+        "right": 12,
+        "bottom": 12
+      },
+      "minCenter": [
+        104,
+        76
+      ],
+      "contract": "드롭다운 셀 152×125 / 터치 최소 125(히트 영역은 레이아웃 박스)",
+      "use": "위험/취소(Danger) · highlight",
+      "sha256": "9fbeaff7461efddd2ab0c33a25527e8fe37d4432f9b491545b3f9af2cbd2065b"
+    },
+    {
+      "path": "widgets/bars/frame-hp.png",
+      "role": "bar-frame",
+      "id": "frame-hp",
+      "w": 380,
+      "h": 22,
+      "border": 6,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "minCenter": [
+        368,
+        10
+      ],
+      "contract": "profile 내부 404×22",
+      "use": "HP 바 프레임(트랙 포함, 종류별 색 코딩)",
+      "sha256": "0124b151bf749792c13f11b7217f9069519ec1ec0585153161d4d6e122ddfcf6"
+    },
+    {
+      "path": "widgets/bars/fill-hp.png",
+      "role": "bar-fill",
+      "id": "fill-hp",
+      "w": 64,
+      "h": 10,
+      "border": 0,
+      "edge": "edge-to-edge",
+      "nineSlice": null,
+      "repeatX": true,
+      "contract": "fillRect 안에서 X 반복(BitmapShader REPEAT)",
+      "use": "HP 채움 그라디언트 타일(4단)",
+      "sha256": "563ca00d347beecc209fc1b9777d156b80d7cb3f4029f47894a789826f6b1998"
+    },
+    {
+      "path": "widgets/bars/frame-mp.png",
+      "role": "bar-frame",
+      "id": "frame-mp",
+      "w": 380,
+      "h": 22,
+      "border": 6,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "minCenter": [
+        368,
+        10
+      ],
+      "contract": "profile 내부 404×22",
+      "use": "MP 바 프레임(트랙 포함, 종류별 색 코딩)",
+      "sha256": "d2f744f2c15d6c176358ee7e7bfe7a3332a33006b2c3d020db2f2343cbd47ba4"
+    },
+    {
+      "path": "widgets/bars/fill-mp.png",
+      "role": "bar-fill",
+      "id": "fill-mp",
+      "w": 64,
+      "h": 10,
+      "border": 0,
+      "edge": "edge-to-edge",
+      "nineSlice": null,
+      "repeatX": true,
+      "contract": "fillRect 안에서 X 반복(BitmapShader REPEAT)",
+      "use": "MP 채움 그라디언트 타일(4단)",
+      "sha256": "f5ae5cfa3907f905dcfc79fbfe60726efab25a9c31d26196964dbac790814fe0"
+    },
+    {
+      "path": "widgets/bars/frame-exp.png",
+      "role": "bar-frame",
+      "id": "frame-exp",
+      "w": 1620,
+      "h": 22,
+      "border": 6,
+      "edge": "edge-to-edge",
+      "nineSlice": {
+        "left": 6,
+        "top": 6,
+        "right": 6,
+        "bottom": 6
+      },
+      "minCenter": [
+        1608,
+        10
+      ],
+      "contract": "exp 1620×22 @(150,912)",
+      "use": "EXP 바 프레임(트랙 포함, 종류별 색 코딩)",
+      "sha256": "20a1a6c8fee563d9edcbb1c816cb63ad65d4c5d46a6799bc4616a9115207becb"
+    },
+    {
+      "path": "widgets/bars/fill-exp.png",
+      "role": "bar-fill",
+      "id": "fill-exp",
+      "w": 64,
+      "h": 10,
+      "border": 0,
+      "edge": "edge-to-edge",
+      "nineSlice": null,
+      "repeatX": true,
+      "contract": "fillRect 안에서 X 반복(BitmapShader REPEAT)",
+      "use": "EXP 채움 그라디언트 타일(4단)",
+      "sha256": "a49dece76652382db59d6e1b0f18f4cae7da197f8c6c528f3cb08ffd2b5c405b"
+    },
+    {
+      "path": "widgets/slots/slot-empty.png",
+      "role": "slot",
+      "id": "slot-empty",
+      "w": 124,
+      "h": 124,
+      "border": 8,
+      "edge": "edge-to-edge",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "퀵슬롯 피치 133 / 히트 125(아트 124)",
+      "use": "빈 슬롯",
+      "sha256": "c2f5b6ec6dfea28086e56d5ed966aac3edc58f936cf3d876c63f083a0fdd4eda"
+    },
+    {
+      "path": "widgets/slots/slot-equipped.png",
+      "role": "slot",
+      "id": "slot-equipped",
+      "w": 124,
+      "h": 124,
+      "border": 8,
+      "edge": "edge-to-edge",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "퀵슬롯 피치 133 / 히트 125(아트 124)",
+      "use": "장착",
+      "sha256": "e55934d52f44584bee901e7fffd6314e2c0b93e30d8a9addae90675103769327"
+    },
+    {
+      "path": "widgets/slots/slot-cooldown-mask.png",
+      "role": "slot",
+      "id": "slot-cooldown-mask",
+      "w": 124,
+      "h": 124,
+      "border": 8,
+      "edge": "overlay",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "퀵슬롯 피치 133 / 히트 125(아트 124)",
+      "use": "쿨타임 오버레이(아이콘 위에 덮음)",
+      "sha256": "555b7472113a152f4640fe3138dcaf3178b8b3a64482e8e78c11905cb4b3e8a6"
+    },
+    {
+      "path": "widgets/slots/slot-selected.png",
+      "role": "slot",
+      "id": "slot-selected",
+      "w": 124,
+      "h": 124,
+      "border": 8,
+      "edge": "overlay",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "퀵슬롯 피치 133 / 히트 125(아트 124)",
+      "use": "선택 테두리(장착 위에 덮음)",
+      "sha256": "03cc9abc528b6daca978332d45f68a026f32c5681a1c11948c964474bb150a88"
+    },
+    {
+      "path": "widgets/icons/icon-quest.png",
+      "role": "glyph",
+      "id": "quest",
+      "w": 24,
+      "h": 24,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "퀘스트 배지",
+      "sha256": "48699fd6d2035928ce9ef5b01aa0250ded22953f768e63daa8e2ca92d601c421"
+    },
+    {
+      "path": "widgets/icons/icon-quest-48.png",
+      "role": "glyph",
+      "id": "quest",
+      "w": 48,
+      "h": 48,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "퀘스트 배지",
+      "sha256": "6087ea0b7bb34e3126958c76e9d4945ba03220c8b2cb73a2109c5e84ed746edc"
+    },
+    {
+      "path": "widgets/icons/icon-quest-120.png",
+      "role": "glyph",
+      "id": "quest",
+      "w": 120,
+      "h": 120,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "퀘스트 배지",
+      "sha256": "1a673971387e973b4ad15f97e77e37cd098bbd17f5d8b69d3f2a0be842e2e8f4"
+    },
+    {
+      "path": "widgets/icons/icon-close.png",
+      "role": "glyph",
+      "id": "close",
+      "w": 24,
+      "h": 24,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "닫기",
+      "sha256": "954565918f53771b9c4ff899f1788ba8ae45bea8c845bedf2ba59746171b2997"
+    },
+    {
+      "path": "widgets/icons/icon-close-48.png",
+      "role": "glyph",
+      "id": "close",
+      "w": 48,
+      "h": 48,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "닫기",
+      "sha256": "5e4a9d601ea21b9f40155a9ce78b505bd292c6fc9138a094657ea6b008e847a1"
+    },
+    {
+      "path": "widgets/icons/icon-close-120.png",
+      "role": "glyph",
+      "id": "close",
+      "w": 120,
+      "h": 120,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "닫기",
+      "sha256": "236ca62b643c67fe95f3cbf8714cea20afc058ed8e4e69a51ed97cd90e72049c"
+    },
+    {
+      "path": "widgets/icons/icon-chevron-down.png",
+      "role": "glyph",
+      "id": "chevron-down",
+      "w": 24,
+      "h": 24,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "드롭다운(닫힘)",
+      "sha256": "17f0b9a60029e7758abd1a8f6cdc11c4e983e7070e1b874866b265f8c6888af8"
+    },
+    {
+      "path": "widgets/icons/icon-chevron-down-48.png",
+      "role": "glyph",
+      "id": "chevron-down",
+      "w": 48,
+      "h": 48,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "드롭다운(닫힘)",
+      "sha256": "d49bb2619419611029cf21886887181e3f919438ee08bfb5524db886bfd9b201"
+    },
+    {
+      "path": "widgets/icons/icon-chevron-down-120.png",
+      "role": "glyph",
+      "id": "chevron-down",
+      "w": 120,
+      "h": 120,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "드롭다운(닫힘)",
+      "sha256": "3bbc72e4c4a3fb5b8ccb0d29ea4b26abef73868061df05a6ecb26ba25ba089b1"
+    },
+    {
+      "path": "widgets/icons/icon-chevron-up.png",
+      "role": "glyph",
+      "id": "chevron-up",
+      "w": 24,
+      "h": 24,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "드롭다운(열림)",
+      "sha256": "625738b5c3b19b2eeba0ce21f964c168719208f28b649fa6562d1b534aa0ffab"
+    },
+    {
+      "path": "widgets/icons/icon-chevron-up-48.png",
+      "role": "glyph",
+      "id": "chevron-up",
+      "w": 48,
+      "h": 48,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "드롭다운(열림)",
+      "sha256": "89631b778822f15c86e2044de1cbb15111e0be63c63436ae4ca372d959a76fb7"
+    },
+    {
+      "path": "widgets/icons/icon-chevron-up-120.png",
+      "role": "glyph",
+      "id": "chevron-up",
+      "w": 120,
+      "h": 120,
+      "border": 0,
+      "edge": "2px 투명 여백",
+      "nineSlice": null,
+      "minCenter": null,
+      "contract": "UI 글리프 24×24 → 표시 120(정수 5배)",
+      "use": "드롭다운(열림)",
+      "sha256": "0384ef1dfafa0e19e01187379ea16ea3491df6acfe63066db291e3f254e69fb8"
+    }
+  ],
+  "implementation": {
+    "android": {
+      "nineSlice": "코너 고정·중앙 스트레치 커스텀 9-slice. 바 채움만 BitmapShader(TileMode.REPEAT)",
+      "state": "상태별 PNG 교체(픽셀아트에 tint 금지 — 팔레트 이탈)",
+      "text": "볼드 20~24px + 2px ink 외곽선 2회 draw(setShadowLayer 금지 — benchmark §3-①)",
+      "paint": "isFilterBitmap=false · isAntiAlias=false · 좌표 정수 반올림"
+    },
+    "layerOrder": [
+      "world",
+      "panel(α 0.66~0.92)",
+      "content",
+      "overlay(쿨타임/선택)"
+    ]
+  }
+}

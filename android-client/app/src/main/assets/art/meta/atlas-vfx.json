@@ -1,0 +1,1036 @@
+{
+  "melee_slash": {
+    "sheet": "vfx-melee_slash",
+    "mode": "fixed-grid",
+    "cols": 5,
+    "rows": 1,
+    "cellSize": {
+      "w": 96,
+      "h": 96
+    },
+    "count": 5,
+    "fps": 18,
+    "loop": false,
+    "anchor": "hand",
+    "blend": "add",
+    "note": "오른쪽(→) 기준 호. 검 공격 프레임 3에 맞춰 재생",
+    "sheetFile": "sheets/sheet-vfx-melee_slash.png",
+    "cells": [
+      {
+        "file": "vfx/melee_slash/melee_slash-0.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "1e0fb6f8ec385a950873bc485ce5c5f9ce4cae448101cd1e93034ef41c171548",
+        "sha256Pixel": "e7b3dc011d9eef28e04fe0f81355a0f6bddc2db6dcd29291537672931a8251a1",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/melee_slash/melee_slash-1.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "ba478585c913ff6efc73dbe6d64de64c18a2df90357ae1439ffc90d661dde0c5",
+        "sha256Pixel": "f732874c810f3338841474efa907456b3334c339acc3ab4ef4a4ab63e2f0181a",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 96,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/melee_slash/melee_slash-2.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "4fedd8324cae4ce3f8d985e91c56a64300868d62c4dd0e7bd3a77dc4b397f95f",
+        "sha256Pixel": "9c995e5c6e0f0d3036c3980169687e9dff02e1d43db06fe3b8e6bee1dfe40654",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 192,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/melee_slash/melee_slash-3.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "58727f0d8b7cf7ca8116c3466175639ec0edc62c559f7bfbddda650cf4f3211b",
+        "sha256Pixel": "1a5d246c82790b19f61cb07f650a1d1edd839758b286e9d1fbb28fd4d8881e78",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 288,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 3
+      },
+      {
+        "file": "vfx/melee_slash/melee_slash-4.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "750df781c54fbffe3de0ac4fa7373a3bbdd0c1d708b6069aa78a38538e5a6bb1",
+        "sha256Pixel": "f2f35751b60429f8e42bc18dfa342c6cc596486280e2097757e1915420310853",
+        "index": 4,
+        "sheetOrigin": {
+          "x": 384,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 4
+      }
+    ]
+  },
+  "hit_spark": {
+    "sheet": "vfx-hit_spark",
+    "mode": "fixed-grid",
+    "cols": 4,
+    "rows": 1,
+    "cellSize": {
+      "w": 64,
+      "h": 64
+    },
+    "count": 4,
+    "fps": 20,
+    "loop": false,
+    "anchor": "hitPoint",
+    "blend": "add",
+    "note": "피격 지점 중심",
+    "sheetFile": "sheets/sheet-vfx-hit_spark.png",
+    "cells": [
+      {
+        "file": "vfx/hit_spark/hit_spark-0.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "adeb1f78c523f665132d9226f8cad144d73c528bb097b0b6d343cdc0e65b54d6",
+        "sha256Pixel": "507cd68ba29bad4e3c7f4154633e087f0de185f28f9de0c92374d17b66d93eae",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/hit_spark/hit_spark-1.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "a58dfee77a689dd7300bf4ae8738eb0867e5bd7c620e817cffe8fe29221f9e8a",
+        "sha256Pixel": "38c911cecfb1856f50282781cd7bca51bced7ea22c9526e909c7a7aa73d89faf",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 64,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/hit_spark/hit_spark-2.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "472ca2b2afa459d0e83bdaabe1dac080d1f3bf365ecdcd262bfffb2f771aed06",
+        "sha256Pixel": "022db844206277382d8eb7581a3ebc6d32911101a29bba503634d3bea4a7e369",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 128,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/hit_spark/hit_spark-3.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "f405844a37209bf0f652584f82de1e473387a3b3d92c9aab63a571705ff09cba",
+        "sha256Pixel": "ca7df9913dbc7d679b4dc3dc2c00c76fda85fc9e24b10c10055592260a11da38",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 192,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 3
+      }
+    ]
+  },
+  "arrow_shot": {
+    "sheet": "vfx-arrow_shot",
+    "mode": "fixed-grid",
+    "cols": 3,
+    "rows": 1,
+    "cellSize": {
+      "w": 48,
+      "h": 48
+    },
+    "count": 3,
+    "fps": 18,
+    "loop": true,
+    "anchor": "center",
+    "blend": "add",
+    "note": "오른쪽 진행. 날아가는 동안 루프",
+    "sheetFile": "sheets/sheet-vfx-arrow_shot.png",
+    "cells": [
+      {
+        "file": "vfx/arrow_shot/arrow_shot-0.png",
+        "w": 48,
+        "h": 48,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "2345602be02cbe2a9e620b2ed72ee3aedc4e5f6122f95f4cfa58fa6ad2e65c7f",
+        "sha256Pixel": "266bd13e2cfaad72f3482ba00f50511b1c03acf7ef5116790a51369bbc70da21",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 48,
+          "h": 48
+        },
+        "canvas": [
+          48,
+          48
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/arrow_shot/arrow_shot-1.png",
+        "w": 48,
+        "h": 48,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "f0bec88dc5c92120a62188ba665f55a42d03abcba4ca39dfc93ab5c7058a4396",
+        "sha256Pixel": "146805ff2e643e4c914556bdb11d3a32dae5afad28e909a20276251c1847d137",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 48,
+          "y": 0,
+          "w": 48,
+          "h": 48
+        },
+        "canvas": [
+          48,
+          48
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/arrow_shot/arrow_shot-2.png",
+        "w": 48,
+        "h": 48,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "a40b0469c9903e01d0e4c70be1f04f1da62d146676bc59351d3bf4b17b17ae76",
+        "sha256Pixel": "75387a4c5b69bd2347b794230bc5759612cab9396935b2f0c3f5ffb092dd9883",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 96,
+          "y": 0,
+          "w": 48,
+          "h": 48
+        },
+        "canvas": [
+          48,
+          48
+        ],
+        "frame": 2
+      }
+    ]
+  },
+  "magic_bolt": {
+    "sheet": "vfx-magic_bolt",
+    "mode": "fixed-grid",
+    "cols": 4,
+    "rows": 1,
+    "cellSize": {
+      "w": 64,
+      "h": 64
+    },
+    "count": 4,
+    "fps": 16,
+    "loop": true,
+    "anchor": "center",
+    "blend": "add",
+    "note": "오른쪽 진행. 날아가는 동안 루프",
+    "sheetFile": "sheets/sheet-vfx-magic_bolt.png",
+    "cells": [
+      {
+        "file": "vfx/magic_bolt/magic_bolt-0.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "028da99e451015e2525451ec9f54b03238c13a2ae7dc5814711051e4caa23e96",
+        "sha256Pixel": "636f03090c37b69e50299c21bed64878c2c9709578f30b97d6de9f95b1fa58da",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/magic_bolt/magic_bolt-1.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "c8bf3f9d67e506d06528f1ad4edc9993fb59097215cdbaaee0159b89a34394e9",
+        "sha256Pixel": "80caedb06313f30627a5f02ca54718ae7be15b310e23a201c7775b38cccbe5cf",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 64,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/magic_bolt/magic_bolt-2.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "d7ffd2faebd31245c3a02fa39b61bc7a659a1188940eaa2d8632f66b3d6bee55",
+        "sha256Pixel": "98c0f7af7911d6ee2df648e6a645dc4344b2155be5bc38d1b57222751a61cbe5",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 128,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/magic_bolt/magic_bolt-3.png",
+        "w": 64,
+        "h": 64,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "7e8eba0fb5ba55c2d7ff0e4ce5662ef79cfea3b2150e07f80c8aaad8e795a97e",
+        "sha256Pixel": "276706864b864e3839de007be90b2385cd703c6f061449a67fd77ef25469d0a4",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 192,
+          "y": 0,
+          "w": 64,
+          "h": 64
+        },
+        "canvas": [
+          64,
+          64
+        ],
+        "frame": 3
+      }
+    ]
+  },
+  "area_explosion": {
+    "sheet": "vfx-area_explosion",
+    "mode": "fixed-grid",
+    "cols": 6,
+    "rows": 1,
+    "cellSize": {
+      "w": 128,
+      "h": 128
+    },
+    "count": 6,
+    "fps": 16,
+    "loop": false,
+    "anchor": "center",
+    "blend": "add",
+    "note": "지면 중심, 반지름 64px(타일 2칸)",
+    "sheetFile": "sheets/sheet-vfx-area_explosion.png",
+    "cells": [
+      {
+        "file": "vfx/area_explosion/area_explosion-0.png",
+        "w": 128,
+        "h": 128,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "d3acd33bc3673f1db0a22bbbd28153134fb59ffc9388df28252cf9bfdedcc884",
+        "sha256Pixel": "8f6074f0062c5c198a7a1c47e610306a6eaf2e6c477164754f72313d285c99fc",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 128,
+          "h": 128
+        },
+        "canvas": [
+          128,
+          128
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/area_explosion/area_explosion-1.png",
+        "w": 128,
+        "h": 128,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "26f863644cf9ee3899579cf01377808c24f04586750faf95965c7a530623f4ce",
+        "sha256Pixel": "615265fae840dbb625eb1a990d5b549462c051f63d57b3dd26d27395ef12eed3",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 128,
+          "y": 0,
+          "w": 128,
+          "h": 128
+        },
+        "canvas": [
+          128,
+          128
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/area_explosion/area_explosion-2.png",
+        "w": 128,
+        "h": 128,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "e541f1c9ccf969443c1a4aa2a1e07f36520f77e83129687549fe2c6f7fa1abdd",
+        "sha256Pixel": "81cdf8d40ccca1c1dfcbc9a665f0d0c1f852bb17a3d185f5d1c5daf06e0ed0f3",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 256,
+          "y": 0,
+          "w": 128,
+          "h": 128
+        },
+        "canvas": [
+          128,
+          128
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/area_explosion/area_explosion-3.png",
+        "w": 128,
+        "h": 128,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "6844c993ab1e5ee9c5c544119bd3d74dad4ab01e683611c8ddce057c92437be1",
+        "sha256Pixel": "657e4883e38823c1f9d8adace304a427746f51d7d373730af930debc31b4119d",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 384,
+          "y": 0,
+          "w": 128,
+          "h": 128
+        },
+        "canvas": [
+          128,
+          128
+        ],
+        "frame": 3
+      },
+      {
+        "file": "vfx/area_explosion/area_explosion-4.png",
+        "w": 128,
+        "h": 128,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "d3bda8cf8e2b0999e88861aa681296095e27362acc77ee2e2dc6593f36039b97",
+        "sha256Pixel": "1cc29a830070da8bd74b2859859c3e211c51e86abc0ebc413a51cac957a03bf5",
+        "index": 4,
+        "sheetOrigin": {
+          "x": 512,
+          "y": 0,
+          "w": 128,
+          "h": 128
+        },
+        "canvas": [
+          128,
+          128
+        ],
+        "frame": 4
+      },
+      {
+        "file": "vfx/area_explosion/area_explosion-5.png",
+        "w": 128,
+        "h": 128,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "e7a57e88c606fa5685804749273e449a5817f4631ff78ca53e46b158f3a803c3",
+        "sha256Pixel": "1caea836cf65ff25c921b258d1eb8be79c5c00ab433c31e052b0f014da4f5fc1",
+        "index": 5,
+        "sheetOrigin": {
+          "x": 640,
+          "y": 0,
+          "w": 128,
+          "h": 128
+        },
+        "canvas": [
+          128,
+          128
+        ],
+        "frame": 5
+      }
+    ]
+  },
+  "heal_aura": {
+    "sheet": "vfx-heal_aura",
+    "mode": "fixed-grid",
+    "cols": 6,
+    "rows": 1,
+    "cellSize": {
+      "w": 96,
+      "h": 96
+    },
+    "count": 6,
+    "fps": 12,
+    "loop": true,
+    "anchor": "feet",
+    "blend": "add",
+    "note": "발 기준. 지속형",
+    "sheetFile": "sheets/sheet-vfx-heal_aura.png",
+    "cells": [
+      {
+        "file": "vfx/heal_aura/heal_aura-0.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "d5098df9cbcc3211033db5987fd4ac1864c26f012d33529faff93486dd9beb8a",
+        "sha256Pixel": "9acee57cd39da538f98a97c2c5322cbd57e8eac9a401ea6538958ce7ab86c339",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/heal_aura/heal_aura-1.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "e657ecc0dc61128b1aa7b048bbd3d2dc1ac1af5247cf6967f970eef1147a0d69",
+        "sha256Pixel": "f43e74b7a7f565e357390b83c9da1a4ace0b4b193f1385d476760cee425ce215",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 96,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/heal_aura/heal_aura-2.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "b9706ce8bf21a5ff6611272c115eea08337cb42a58c1e1146273ddebfd0f6c91",
+        "sha256Pixel": "18f13d0d72c508c57a5f41bbc7c66ea111d85d24cee9b20467a1ba47c5d8c79a",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 192,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/heal_aura/heal_aura-3.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "090b2385f99147f7e9776b99dde83485ebd6cc87d67dd79b11e9038bcea3439b",
+        "sha256Pixel": "3231e82608f6009137cef4b95b56bce370cbe130043fab3a6732d8e85a2c8bda",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 288,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 3
+      },
+      {
+        "file": "vfx/heal_aura/heal_aura-4.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "35617b72f87ca11a01d27e846b6b14860dcf929fcfe6a4a738757280959658b5",
+        "sha256Pixel": "67bd4a3c9f20d50cc5dc2b4b8d5b905072f3b88dbe469ffd6ca54cc0e52421c9",
+        "index": 4,
+        "sheetOrigin": {
+          "x": 384,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 4
+      },
+      {
+        "file": "vfx/heal_aura/heal_aura-5.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "1953c268f2f0d4f14cbe104e8b7b93edb37c31701676e5267c03c9ef5205371a",
+        "sha256Pixel": "af35a0fb5dd08f2e35ee98361fdcbd33a584d6118a9a0b70048583487184c130",
+        "index": 5,
+        "sheetOrigin": {
+          "x": 480,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 5
+      }
+    ]
+  },
+  "buff_aura": {
+    "sheet": "vfx-buff_aura",
+    "mode": "fixed-grid",
+    "cols": 6,
+    "rows": 1,
+    "cellSize": {
+      "w": 96,
+      "h": 96
+    },
+    "count": 6,
+    "fps": 12,
+    "loop": true,
+    "anchor": "feet",
+    "blend": "add",
+    "note": "발 기준. 지속형",
+    "sheetFile": "sheets/sheet-vfx-buff_aura.png",
+    "cells": [
+      {
+        "file": "vfx/buff_aura/buff_aura-0.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "f01c602c4cceefd6e9bb7d5688af8e0b87984b274298ec0180ea30ed4382995b",
+        "sha256Pixel": "e94a2153384979302611f4512d0e04aa7068be7888edf051e48dc45eefb3b44e",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/buff_aura/buff_aura-1.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "34c2352bb1ffc39c43325ec24945cc2a243b75602184e8ca43f45f171cd16a7a",
+        "sha256Pixel": "5620ce7aed688ae0dfc54c5ef6e06d8c0031976f869f6c3100bff4ad9382c130",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 96,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/buff_aura/buff_aura-2.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "0f73f873849e2f00d5d85f0478f48f982e9cddccab26fb0c564356ff54ce7555",
+        "sha256Pixel": "4a988891d7f0151f288ee8f0c24fb389a6035c69f2d3f5878b8cd0d30a2c7aeb",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 192,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/buff_aura/buff_aura-3.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "f9ec868ac087602cd0c5432584767a45d37aaf327ab8d58b046d941373d040da",
+        "sha256Pixel": "af84e61daa4efe5267717ac6b1ba12266ffd469362252ea3a5295118f0be1919",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 288,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 3
+      },
+      {
+        "file": "vfx/buff_aura/buff_aura-4.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "195c52ac4313df0ae94a4803bc3b2188ed0e9275762740c0bd2cedab08646a56",
+        "sha256Pixel": "abbf03d1a17763ecd88383307493f042c01e485748e4332ad502a69f298c0bc3",
+        "index": 4,
+        "sheetOrigin": {
+          "x": 384,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 4
+      },
+      {
+        "file": "vfx/buff_aura/buff_aura-5.png",
+        "w": 96,
+        "h": 96,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "f01c602c4cceefd6e9bb7d5688af8e0b87984b274298ec0180ea30ed4382995b",
+        "sha256Pixel": "e94a2153384979302611f4512d0e04aa7068be7888edf051e48dc45eefb3b44e",
+        "index": 5,
+        "sheetOrigin": {
+          "x": 480,
+          "y": 0,
+          "w": 96,
+          "h": 96
+        },
+        "canvas": [
+          96,
+          96
+        ],
+        "frame": 5
+      }
+    ]
+  },
+  "levelup_pillar": {
+    "sheet": "vfx-levelup_pillar",
+    "mode": "fixed-grid",
+    "cols": 8,
+    "rows": 1,
+    "cellSize": {
+      "w": 96,
+      "h": 160
+    },
+    "count": 8,
+    "fps": 14,
+    "loop": false,
+    "anchor": "feet",
+    "blend": "add",
+    "note": "발 기준. 1회 재생",
+    "sheetFile": "sheets/sheet-vfx-levelup_pillar.png",
+    "cells": [
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-0.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "eb25ad1cbf7aef82eb48fa6abecc8234490f70e755c92309dc0408a383497b64",
+        "sha256Pixel": "c7e0400f4596a4e6bb437e18ca2fe63535afdeadefa48798848e077f28a80f38",
+        "index": 0,
+        "sheetOrigin": {
+          "x": 0,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 0
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-1.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "bd8bfcf5d9e26cca43ffb19b540d51669587674fb1f2499a0dbd1492137b4443",
+        "sha256Pixel": "334c475d481c48f18cac396b0179307027cd96641bb61b5c0fb990190d1f0c3e",
+        "index": 1,
+        "sheetOrigin": {
+          "x": 96,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 1
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-2.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "b066ab5f9589785c3a6c689097435b845e5f1dbd6a01b1de2a6e5ff47a430a82",
+        "sha256Pixel": "89ca4165154ddc896ba0bb863eaf1b537951b08ae130d7549991fac542f6687d",
+        "index": 2,
+        "sheetOrigin": {
+          "x": 192,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 2
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-3.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "274a14f03cabb7ed2742ad62a5f9a62ff3cd6248ddbd21855070a0e91b737408",
+        "sha256Pixel": "0d8363da61936e7c68f5eb76c569e39a1a9cd53f23497f97aa3e7eb676d06c2e",
+        "index": 3,
+        "sheetOrigin": {
+          "x": 288,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 3
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-4.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "46742ba0aeb863eed53f1c66def142d5cfd66d0d841509ca8e60a7d9276031df",
+        "sha256Pixel": "73e2ea85aeb63bfe3223adc213a53083dbc256443a0d07872b4d26f4432d32b5",
+        "index": 4,
+        "sheetOrigin": {
+          "x": 384,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 4
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-5.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "d7b0e028441fd4ce0249f6c97a3321dfdb80d82575fc43ecd31c2fa5fc270de9",
+        "sha256Pixel": "0bb05857a250afaccd95dbfd1a8e130e4d73e0f85170d043ed0dc4afa210f1df",
+        "index": 5,
+        "sheetOrigin": {
+          "x": 480,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 5
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-6.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "25ad8cd2d59df0a9fae298d945eb96130fbc19a126f2cbfecfc1d19a47973519",
+        "sha256Pixel": "7d9ea72e4a7a307a8f5b807776f5d36397e39093cb06d53982fd100f3075cac8",
+        "index": 6,
+        "sheetOrigin": {
+          "x": 576,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 6
+      },
+      {
+        "file": "vfx/levelup_pillar/levelup_pillar-7.png",
+        "w": 96,
+        "h": 160,
+        "trimmed": false,
+        "pad": 0,
+        "fileSha256": "2ca89df00a0d8b1ff0a4dce241fe3f34d7293eff3c90f851b5952492e0df76f5",
+        "sha256Pixel": "aea312625858855981069baa464045738441415aa72ae446e7a747f48b4c6217",
+        "index": 7,
+        "sheetOrigin": {
+          "x": 672,
+          "y": 0,
+          "w": 96,
+          "h": 160
+        },
+        "canvas": [
+          96,
+          160
+        ],
+        "frame": 7
+      }
+    ]
+  }
+}

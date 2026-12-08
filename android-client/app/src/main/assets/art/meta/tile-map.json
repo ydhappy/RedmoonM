@@ -1,0 +1,216 @@
+{
+  "legend": {
+    "0": {
+      "terrain": "바다",
+      "base": 0,
+      "variants": [
+        0
+      ],
+      "edge": {
+        "1": {
+          "tile": 1,
+          "side": "south"
+        }
+      }
+    },
+    "1": {
+      "terrain": "모래",
+      "base": 2,
+      "variants": [
+        2,
+        2,
+        2,
+        3
+      ],
+      "edge": {}
+    },
+    "2": {
+      "terrain": "풀",
+      "base": 4,
+      "variants": [
+        4,
+        4,
+        4,
+        4,
+        4,
+        5,
+        4,
+        5
+      ],
+      "edge": {}
+    },
+    "3": {
+      "terrain": "숲",
+      "base": 6,
+      "variants": [
+        6,
+        6,
+        6,
+        7
+      ],
+      "edge": {
+        "2": {
+          "tile": 8,
+          "side": "north"
+        }
+      }
+    },
+    "4": {
+      "terrain": "길",
+      "base": 9,
+      "variants": [
+        9,
+        9,
+        9,
+        10
+      ],
+      "edge": {},
+      "materialVariants": {
+        "gravel": 11,
+        "cobble": 12
+      }
+    },
+    "5": {
+      "terrain": "강",
+      "base": 13,
+      "variants": [
+        13
+      ],
+      "edge": {
+        "2": {
+          "tile": 14,
+          "side": "north"
+        },
+        "3": {
+          "tile": 14,
+          "side": "north"
+        }
+      }
+    },
+    "6": {
+      "terrain": "산",
+      "base": 16,
+      "variants": [
+        16,
+        16,
+        15
+      ],
+      "edge": {}
+    },
+    "7": {
+      "terrain": "절벽",
+      "base": 18,
+      "variants": [
+        18
+      ],
+      "edge": {
+        "2": {
+          "tile": 19,
+          "side": "north"
+        },
+        "4": {
+          "tile": 19,
+          "side": "north"
+        }
+      }
+    },
+    "8": {
+      "terrain": "성벽",
+      "base": 20,
+      "variants": [
+        20
+      ],
+      "edge": {}
+    },
+    "9": {
+      "terrain": "유적",
+      "base": 23,
+      "variants": [
+        23,
+        23,
+        23,
+        24
+      ],
+      "edge": {}
+    },
+    "10": {
+      "terrain": "다리",
+      "base": 25,
+      "variants": [
+        25
+      ],
+      "edge": {},
+      "overlay": 26
+    }
+  },
+  "extension": {
+    "11": {
+      "terrain": "던전",
+      "base": 27,
+      "walkable": true,
+      "note": "future: 던전"
+    },
+    "12": {
+      "terrain": "용암",
+      "base": 28,
+      "walkable": false,
+      "note": "future: 던전 피해 지형"
+    },
+    "13": {
+      "terrain": "설원",
+      "base": 17,
+      "walkable": true,
+      "note": "북녘 산맥 고지대"
+    },
+    "14": {
+      "terrain": "광장 석판",
+      "base": 22,
+      "walkable": true,
+      "note": "마을 중심·성내 마당 권장"
+    }
+  },
+  "decor": {
+    "29": {
+      "key": "tree_canopy",
+      "rule": "숲(3) 기저 타일 해시 25% 위에 덧그림",
+      "blocks": true
+    },
+    "30": {
+      "key": "fence_wood",
+      "rule": "마을 rect 경계의 풀 타일 위에 덧그림",
+      "blocks": true
+    },
+    "31": {
+      "key": "gate_stone",
+      "rule": "portals 중 label=성문 위치에 덧그림",
+      "blocks": false
+    }
+  },
+  "wallTop": {
+    "rule": "성벽(8) 타일 중 북쪽 이웃이 성벽이 아니면 총안(21)",
+    "tile": 21
+  },
+  "transforms": {
+    "note": "'flip'은 상하반전, 'rot'은 시계방향 90° 단위. 지면 타일은 8가지 변환 중 해시로 하나를 고른다.",
+    "codes": [
+      "rot0",
+      "rot90",
+      "rot180",
+      "rot270",
+      "flip+rot0",
+      "flip+rot90",
+      "flip+rot180",
+      "flip+rot270"
+    ]
+  },
+  "world": {
+    "id": "world_01",
+    "name": "아르덴 대륙",
+    "tileSize": 32,
+    "size": {
+      "w": 256,
+      "h": 192
+    },
+    "legendCount": 11
+  }
+}

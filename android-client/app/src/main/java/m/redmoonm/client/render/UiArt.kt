@@ -96,6 +96,39 @@ class UiArt(private val assets: AssetManager) {
 
     fun barFill(kind: String): Bitmap? = bitmap("ui/hud/widgets/bars/fill-$kind.png")
 
+    /**
+     * 스킬 아이콘(정규화본 64×64). 알파 0 픽셀의 RGB 를 0 으로 **방어적으로 정규화**한다.
+     * (원본에 마젠타 RGB(250,2,250)가 남아 있으면 축소 시 분홍 테두리가 생긴다 — 2026-12-09 감사.)
+     */
+    fun skillIcon(path: String): Bitmap? {
+        val key = "norm:$path"
+        if (cache.containsKey(key)) return cache[key]
+        val raw = bitmap(path)
+        val fixed = raw?.let { normalizeTransparent(it) }
+        cache[key] = fixed
+        return fixed
+    }
+
+    /** 알파 0 인 픽셀의 RGB 를 0 으로 만든다(가산·축소 합성에서 색 번짐 방지). */
+    private fun normalizeTransparent(src: Bitmap): Bitmap {
+        val w = src.width
+        val h = src.height
+        val px = IntArray(w * h)
+        src.getPixels(px, 0, w, 0, 0, w, h)
+        var changed = false
+        for (i in px.indices) {
+            val v = px[i]
+            if ((v ushr 24) == 0 && (v and 0x00FFFFFF) != 0) {
+                px[i] = 0
+                changed = true
+            }
+        }
+        if (!changed) return src
+        val out = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        out.setPixels(px, 0, w, 0, 0, w, h)
+        return out
+    }
+
     fun icon(name: String, size: Int = 48): Bitmap? =
         bitmap("ui/hud/widgets/icons/icon-$name${if (size == 24) "" else "-$size"}.png")
 

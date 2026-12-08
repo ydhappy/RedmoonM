@@ -1,0 +1,1742 @@
+{
+ "shield_bash": {
+  "sheet": "vfx-shield_bash",
+  "mode": "fixed-grid",
+  "cols": 6,
+  "rows": 1,
+  "cellSize": {
+   "w": 96,
+   "h": 96
+  },
+  "count": 6,
+  "frames": 6,
+  "fps": 18,
+  "durationMs": 333,
+  "loop": false,
+  "anchor": "hand",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "right",
+  "note": "전방(→) 방패 밀치기: 중첩 충격 아크 + 백색 별 + 방패 파편 + 지면 먼지. 6f/333ms",
+  "sheetFile": "sheets/sheet-shield_bash.png",
+  "frameFiles": [
+   "art/vfx/shield_bash/shield_bash-0.png",
+   "art/vfx/shield_bash/shield_bash-1.png",
+   "art/vfx/shield_bash/shield_bash-2.png",
+   "art/vfx/shield_bash/shield_bash-3.png",
+   "art/vfx/shield_bash/shield_bash-4.png",
+   "art/vfx/shield_bash/shield_bash-5.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/shield_bash/shield_bash-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "600c30ddf7af8ad23f88617547dec2065881c6d02416ec5a90a2bb9eb4849eab"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/shield_bash/shield_bash-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "3a6eeb9c94c5e9521332ca09b9a651be7690d5b92295bb14da990f7146b8a3a4"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/shield_bash/shield_bash-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "b152303564ea3766192d5761ea101ddcb2654c25d8ced0f28f28bea61120dffc"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/shield_bash/shield_bash-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "615c45d7cd6244c75c9fee2670446f1c14d204e2e6d2d09924ff73cb6189510c"
+   },
+   {
+    "index": 4,
+    "file": "art/vfx/shield_bash/shield_bash-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "d812985d828da2d3f9f018ab33469ebec47fa7530eb5dc467653a2106828e263"
+   },
+   {
+    "index": 5,
+    "file": "art/vfx/shield_bash/shield_bash-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "813a3a885c9e8a3cef11d2f7120c762090a8db224b54670a31200e3da819ccea"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/shield_bash/shield_bash-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "600c30ddf7af8ad23f88617547dec2065881c6d02416ec5a90a2bb9eb4849eab",
+    "sha256Pixel": "0ba4e2d92434defeaad5220a56d498b6ca79b94eef102c736a82b34d8f9fe395",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/shield_bash/shield_bash-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "3a6eeb9c94c5e9521332ca09b9a651be7690d5b92295bb14da990f7146b8a3a4",
+    "sha256Pixel": "5d2dc9502c38418966062597d2f18f32a8b771a73a02b2b629f136a41936d14e",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 96,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/shield_bash/shield_bash-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "b152303564ea3766192d5761ea101ddcb2654c25d8ced0f28f28bea61120dffc",
+    "sha256Pixel": "d999edbcad17eb0b679ade4bfc2eca96d2f7c8620e572871f7b0e147c32352fc",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 192,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/shield_bash/shield_bash-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "615c45d7cd6244c75c9fee2670446f1c14d204e2e6d2d09924ff73cb6189510c",
+    "sha256Pixel": "d7bc3456f624a24d0c02d9b10b868ce808b27622c8341e7d6125d7f1d56034ac",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 288,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 3
+   },
+   {
+    "file": "art/vfx/shield_bash/shield_bash-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "d812985d828da2d3f9f018ab33469ebec47fa7530eb5dc467653a2106828e263",
+    "sha256Pixel": "7d8da5542772df9c4ae6aeb7b6207b9018de4102efad1fd3e61604a3a397c6f3",
+    "index": 4,
+    "sheetOrigin": {
+     "x": 384,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 4
+   },
+   {
+    "file": "art/vfx/shield_bash/shield_bash-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "813a3a885c9e8a3cef11d2f7120c762090a8db224b54670a31200e3da819ccea",
+    "sha256Pixel": "809a9d4cfa46ac614b6d92739d60e3d0b042bb8f0e85cda7f7e23fcb178e4fc0",
+    "index": 5,
+    "sheetOrigin": {
+     "x": 480,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 5
+   }
+  ]
+ },
+ "whirlwind": {
+  "sheet": "vfx-whirlwind",
+  "mode": "fixed-grid",
+  "cols": 8,
+  "rows": 1,
+  "cellSize": {
+   "w": 160,
+   "h": 160
+  },
+  "count": 8,
+  "frames": 8,
+  "fps": 20,
+  "durationMs": 400,
+  "loop": false,
+  "anchor": "feet",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "n/a (360°)",
+  "note": "360° 3중 검기 회전 + 중심 소용돌이 + 발치 먼지. 8f/400ms",
+  "sheetFile": "sheets/sheet-whirlwind.png",
+  "frameFiles": [
+   "art/vfx/whirlwind/whirlwind-0.png",
+   "art/vfx/whirlwind/whirlwind-1.png",
+   "art/vfx/whirlwind/whirlwind-2.png",
+   "art/vfx/whirlwind/whirlwind-3.png",
+   "art/vfx/whirlwind/whirlwind-4.png",
+   "art/vfx/whirlwind/whirlwind-5.png",
+   "art/vfx/whirlwind/whirlwind-6.png",
+   "art/vfx/whirlwind/whirlwind-7.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/whirlwind/whirlwind-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "fa0eed90d27e5c144835ca6ec466bb45f1519747d6f77ec3d54e46a27db432b6"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/whirlwind/whirlwind-1.png",
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "31e9a9c804c02ae92064a233a55f297aa8442a31a62623f6df7fa91fec74fb38"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/whirlwind/whirlwind-2.png",
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "ed357a1481232affb078881a812c0461eeda8ebb4347b3cab381628447d1e79a"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/whirlwind/whirlwind-3.png",
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "d20667b96fab22dd52ef51de32bf6a70f34faf3a68b4f0ee0e3e6a1ae8936b60"
+   },
+   {
+    "index": 4,
+    "file": "art/vfx/whirlwind/whirlwind-4.png",
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "373ca5b3ee747a6cc4cfeeabdb2356ddab6962472eec59f2dc537bb5269c322e"
+   },
+   {
+    "index": 5,
+    "file": "art/vfx/whirlwind/whirlwind-5.png",
+    "x": 800,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "528ffdd99e377e461775a0d372c25a27548e9a5d6605e3a97e8683141a2ac113"
+   },
+   {
+    "index": 6,
+    "file": "art/vfx/whirlwind/whirlwind-6.png",
+    "x": 960,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "1ca2677b99fcf27ed6bd99f9d422824d73f90ef99e826484da0ab97a20f729d0"
+   },
+   {
+    "index": 7,
+    "file": "art/vfx/whirlwind/whirlwind-7.png",
+    "x": 1120,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "fileSha256": "408a1397053d122dfcdbd23cbdc1e4b2260f56c9f3303529d902af188f1b8028"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/whirlwind/whirlwind-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "fa0eed90d27e5c144835ca6ec466bb45f1519747d6f77ec3d54e46a27db432b6",
+    "sha256Pixel": "999cd5be0b4a72c08544733aecbd54d10c3a7e064429b071a184b4473fb9fd90",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-1.png",
+    "x": 160,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "31e9a9c804c02ae92064a233a55f297aa8442a31a62623f6df7fa91fec74fb38",
+    "sha256Pixel": "2401ece23b21b2daacb97c5a0aea52ef83812398271c91e09800aefdf0d7cb2b",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 160,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-2.png",
+    "x": 320,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "ed357a1481232affb078881a812c0461eeda8ebb4347b3cab381628447d1e79a",
+    "sha256Pixel": "fbc17c75b6fc4e468aad3a337940365592864df16df89e5e37e4050abe0460fb",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 320,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-3.png",
+    "x": 480,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "d20667b96fab22dd52ef51de32bf6a70f34faf3a68b4f0ee0e3e6a1ae8936b60",
+    "sha256Pixel": "76c10bca2d032b1a72cac3d5ea4aebb6e5322e1aacac60c654e89973e9db4552",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 480,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 3
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-4.png",
+    "x": 640,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "373ca5b3ee747a6cc4cfeeabdb2356ddab6962472eec59f2dc537bb5269c322e",
+    "sha256Pixel": "a09d06d79561d597732a6b1c3d69d62c2bcb3075771186e5104d3b400dcda35e",
+    "index": 4,
+    "sheetOrigin": {
+     "x": 640,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 4
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-5.png",
+    "x": 800,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "528ffdd99e377e461775a0d372c25a27548e9a5d6605e3a97e8683141a2ac113",
+    "sha256Pixel": "70d1748b829295ef3d63327d26f2dfc3f9702fcc02c5e58356f94a0a434bfe44",
+    "index": 5,
+    "sheetOrigin": {
+     "x": 800,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 5
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-6.png",
+    "x": 960,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "1ca2677b99fcf27ed6bd99f9d422824d73f90ef99e826484da0ab97a20f729d0",
+    "sha256Pixel": "834c67cdc1127e3751cc8dd985d2c6172210c0da1c64032fa8796f52a1cc0e14",
+    "index": 6,
+    "sheetOrigin": {
+     "x": 960,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 6
+   },
+   {
+    "file": "art/vfx/whirlwind/whirlwind-7.png",
+    "x": 1120,
+    "y": 0,
+    "w": 160,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "408a1397053d122dfcdbd23cbdc1e4b2260f56c9f3303529d902af188f1b8028",
+    "sha256Pixel": "8365e32030b2ec3cf6ef1c6c1c792b10262226b0ed1f50cc913640edeedb0a76",
+    "index": 7,
+    "sheetOrigin": {
+     "x": 1120,
+     "y": 0,
+     "w": 160,
+     "h": 160
+    },
+    "canvas": [
+     160,
+     160
+    ],
+    "frame": 7
+   }
+  ]
+ },
+ "arrow_rain": {
+  "sheet": "vfx-arrow_rain",
+  "mode": "fixed-grid",
+  "cols": 8,
+  "rows": 1,
+  "cellSize": {
+   "w": 128,
+   "h": 128
+  },
+  "count": 8,
+  "frames": 8,
+  "fps": 18,
+  "durationMs": 444,
+  "loop": false,
+  "anchor": "center",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "down (지면 낙하)",
+  "note": "상공 낙하 화살 24발 + 착탄 섬광 + 잔존 화살대. 8f/444ms",
+  "sheetFile": "sheets/sheet-arrow_rain.png",
+  "frameFiles": [
+   "art/vfx/arrow_rain/arrow_rain-0.png",
+   "art/vfx/arrow_rain/arrow_rain-1.png",
+   "art/vfx/arrow_rain/arrow_rain-2.png",
+   "art/vfx/arrow_rain/arrow_rain-3.png",
+   "art/vfx/arrow_rain/arrow_rain-4.png",
+   "art/vfx/arrow_rain/arrow_rain-5.png",
+   "art/vfx/arrow_rain/arrow_rain-6.png",
+   "art/vfx/arrow_rain/arrow_rain-7.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/arrow_rain/arrow_rain-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "013b52b7a74efc4014076596076f84fe9bf17b8a4c46902af7e51d6352ccbf47"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/arrow_rain/arrow_rain-1.png",
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "979e17b08d90c52e84bdfa330e3c8cfbb28fb55f9e141f62ec237e849d0608ad"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/arrow_rain/arrow_rain-2.png",
+    "x": 256,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "2c8bdffb31c86a915b31392eaae7fb58f92b4b9521f8615c4eb5a603b05cebb2"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/arrow_rain/arrow_rain-3.png",
+    "x": 384,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "624dec088002025f9ce66dfb984262d01c115a7c13731f80522905be44bdad21"
+   },
+   {
+    "index": 4,
+    "file": "art/vfx/arrow_rain/arrow_rain-4.png",
+    "x": 512,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "570085782fa10885766f48a724e72a3eaee1c0e0b2ad78da46722b7d0f72a0cf"
+   },
+   {
+    "index": 5,
+    "file": "art/vfx/arrow_rain/arrow_rain-5.png",
+    "x": 640,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "39f4fac6a0abc36ca9c17d0bcc7661cf814287aea8e86da343fcbfa9947af082"
+   },
+   {
+    "index": 6,
+    "file": "art/vfx/arrow_rain/arrow_rain-6.png",
+    "x": 768,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "d86a4d9d8433938179b757b7acd3d53086ef70a73ababd05bcf5b86f185c380c"
+   },
+   {
+    "index": 7,
+    "file": "art/vfx/arrow_rain/arrow_rain-7.png",
+    "x": 896,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "fileSha256": "dc7313216536b00a5fbfe3314830a18e1b397e33ce63d56f247d4709fb4986f3"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "013b52b7a74efc4014076596076f84fe9bf17b8a4c46902af7e51d6352ccbf47",
+    "sha256Pixel": "0886da4f1a4cac8087a217fd9fd0e1d7b8b8650e80abb05b6ebdc84a31d32683",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-1.png",
+    "x": 128,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "979e17b08d90c52e84bdfa330e3c8cfbb28fb55f9e141f62ec237e849d0608ad",
+    "sha256Pixel": "7772832faf7300e24579d98957c27eb4eaf56f8664620031c67a50923b08d67f",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 128,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-2.png",
+    "x": 256,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "2c8bdffb31c86a915b31392eaae7fb58f92b4b9521f8615c4eb5a603b05cebb2",
+    "sha256Pixel": "84de668bbed4621749f8e032fba13b2121b564ae4328ea71545bbbea92b7d432",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 256,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-3.png",
+    "x": 384,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "624dec088002025f9ce66dfb984262d01c115a7c13731f80522905be44bdad21",
+    "sha256Pixel": "6796ecd8eae93284bc3b4dd48ea28076a0dc7594db291593ab713f945183d92e",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 384,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 3
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-4.png",
+    "x": 512,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "570085782fa10885766f48a724e72a3eaee1c0e0b2ad78da46722b7d0f72a0cf",
+    "sha256Pixel": "ddd281bd2b397ca654e7aeb67214535dc84e47ce6a6de0ad97caf32f8c99dad3",
+    "index": 4,
+    "sheetOrigin": {
+     "x": 512,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 4
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-5.png",
+    "x": 640,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "39f4fac6a0abc36ca9c17d0bcc7661cf814287aea8e86da343fcbfa9947af082",
+    "sha256Pixel": "b1df5944a666b0b9c21f6e8d29f55458782b96917e3da030f9cdad3a0125d1a7",
+    "index": 5,
+    "sheetOrigin": {
+     "x": 640,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 5
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-6.png",
+    "x": 768,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "d86a4d9d8433938179b757b7acd3d53086ef70a73ababd05bcf5b86f185c380c",
+    "sha256Pixel": "172a60830fe2d864a0a2f0ebc83f941e491e75c1ed729d202fb0fe18b003e4a7",
+    "index": 6,
+    "sheetOrigin": {
+     "x": 768,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 6
+   },
+   {
+    "file": "art/vfx/arrow_rain/arrow_rain-7.png",
+    "x": 896,
+    "y": 0,
+    "w": 128,
+    "h": 128,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "dc7313216536b00a5fbfe3314830a18e1b397e33ce63d56f247d4709fb4986f3",
+    "sha256Pixel": "5a7f65b129a8338b20837e413d3304a18e1ae61b0d7059c59d930d657984ff0c",
+    "index": 7,
+    "sheetOrigin": {
+     "x": 896,
+     "y": 0,
+     "w": 128,
+     "h": 128
+    },
+    "canvas": [
+     128,
+     128
+    ],
+    "frame": 7
+   }
+  ]
+ },
+ "ice_shard": {
+  "sheet": "vfx-ice_shard",
+  "mode": "fixed-grid",
+  "cols": 6,
+  "rows": 1,
+  "cellSize": {
+   "w": 96,
+   "h": 96
+  },
+  "count": 6,
+  "frames": 6,
+  "fps": 18,
+  "durationMs": 333,
+  "loop": false,
+  "anchor": "center",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "right",
+  "note": "냉기 창 우측 진행 + 서리 결정, 우측에서 파열. 6f/333ms",
+  "sheetFile": "sheets/sheet-ice_shard.png",
+  "frameFiles": [
+   "art/vfx/ice_shard/ice_shard-0.png",
+   "art/vfx/ice_shard/ice_shard-1.png",
+   "art/vfx/ice_shard/ice_shard-2.png",
+   "art/vfx/ice_shard/ice_shard-3.png",
+   "art/vfx/ice_shard/ice_shard-4.png",
+   "art/vfx/ice_shard/ice_shard-5.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/ice_shard/ice_shard-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "f0dafcf2242b12e0a6562fddac89078e2db5be34f152e8e6d8553c12e75841e6"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/ice_shard/ice_shard-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "7a9931e638de5ec2cd1eed2a7b8e22a395a70a910672ceefa96a28d486c2b031"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/ice_shard/ice_shard-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "ec5a57b147c2d67e004c051520eb6212bae5bcfce80f0cf87f7888cb23c64851"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/ice_shard/ice_shard-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "d12894f2ff3ee38f34866281b45bc07973a1a0ae4465a6b4974e74d02196bf85"
+   },
+   {
+    "index": 4,
+    "file": "art/vfx/ice_shard/ice_shard-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "2c1d17a6562c94bf8ac304df814faf9ed96f9048f72ed716beb7d504ad59f68a"
+   },
+   {
+    "index": 5,
+    "file": "art/vfx/ice_shard/ice_shard-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "3b2ee8352aeb40d5e7cc66a4c6586640b6b4bde82374eafb6b8fb10ba82d9d1f"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/ice_shard/ice_shard-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "f0dafcf2242b12e0a6562fddac89078e2db5be34f152e8e6d8553c12e75841e6",
+    "sha256Pixel": "157f6af187c3074021bd08f1bd06566818f5cc323af74af40f6488045d0fa9a0",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/ice_shard/ice_shard-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "7a9931e638de5ec2cd1eed2a7b8e22a395a70a910672ceefa96a28d486c2b031",
+    "sha256Pixel": "c3af2c3c93056ae346570f1ad5fe6915843e17f22acae9e6413a4ec1413c11cb",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 96,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/ice_shard/ice_shard-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "ec5a57b147c2d67e004c051520eb6212bae5bcfce80f0cf87f7888cb23c64851",
+    "sha256Pixel": "14349edebac1d4ef2043a91e67beb094fb0e833e71e196e2894c441da775b868",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 192,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/ice_shard/ice_shard-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "d12894f2ff3ee38f34866281b45bc07973a1a0ae4465a6b4974e74d02196bf85",
+    "sha256Pixel": "fc45fde050d67756d0cae2c24242ff2836ff9c793b2d1b29a23f074836cec80d",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 288,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 3
+   },
+   {
+    "file": "art/vfx/ice_shard/ice_shard-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "2c1d17a6562c94bf8ac304df814faf9ed96f9048f72ed716beb7d504ad59f68a",
+    "sha256Pixel": "d58888ce65d8c6373d9ce584a98a2a4f6969f2d66e8a790228f38f431403b196",
+    "index": 4,
+    "sheetOrigin": {
+     "x": 384,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 4
+   },
+   {
+    "file": "art/vfx/ice_shard/ice_shard-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "3b2ee8352aeb40d5e7cc66a4c6586640b6b4bde82374eafb6b8fb10ba82d9d1f",
+    "sha256Pixel": "4650a8b73614ac32221a3212c27c2937c37b1e47739677479f3aecf20d8d8a82",
+    "index": 5,
+    "sheetOrigin": {
+     "x": 480,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 5
+   }
+  ]
+ },
+ "lightning": {
+  "sheet": "vfx-lightning",
+  "mode": "fixed-grid",
+  "cols": 7,
+  "rows": 1,
+  "cellSize": {
+   "w": 96,
+   "h": 160
+  },
+  "count": 7,
+  "frames": 7,
+  "fps": 20,
+  "durationMs": 350,
+  "loop": false,
+  "anchor": "feet",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "vertical",
+  "note": "수직 지그재그 낙뢰 + 가지 + 지면 백색 방사. 7f/350ms",
+  "sheetFile": "sheets/sheet-lightning.png",
+  "frameFiles": [
+   "art/vfx/lightning/lightning-0.png",
+   "art/vfx/lightning/lightning-1.png",
+   "art/vfx/lightning/lightning-2.png",
+   "art/vfx/lightning/lightning-3.png",
+   "art/vfx/lightning/lightning-4.png",
+   "art/vfx/lightning/lightning-5.png",
+   "art/vfx/lightning/lightning-6.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/lightning/lightning-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "81d3ef1af167c1ae730b1ed38707e683e0e6af03107f1765acd7bcd98e95a02b"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/lightning/lightning-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "74f27b00d80622d5b96134cdede3592eab2e6edc9af53fb515b93a638fff6817"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/lightning/lightning-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "6b6d389219af0e028d6d4caada4a3002e693fb0e4770087f068c1755977d3b73"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/lightning/lightning-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "6af527efb30370b77a08999b022e12803a35d597a10ed22b9677c86891097988"
+   },
+   {
+    "index": 4,
+    "file": "art/vfx/lightning/lightning-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "f42a6965bd9a5fd7899dfba8bdc6439e800ba8e6acfa5800ae5dd427b3dd19b0"
+   },
+   {
+    "index": 5,
+    "file": "art/vfx/lightning/lightning-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "4cf50b7622d4bda2f4cac5eed2acf229f8396394fba197e479cebd9682f03095"
+   },
+   {
+    "index": 6,
+    "file": "art/vfx/lightning/lightning-6.png",
+    "x": 576,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "fileSha256": "469b1e57f4b49d20fbd62dc12bcb177584d3e57adc5acb0c60dd66f4366c11f4"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/lightning/lightning-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "81d3ef1af167c1ae730b1ed38707e683e0e6af03107f1765acd7bcd98e95a02b",
+    "sha256Pixel": "13ade68d6ebae6451f9e91ff89f7f66b345ea52fa9b16adbd05d85d918177457",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/lightning/lightning-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "74f27b00d80622d5b96134cdede3592eab2e6edc9af53fb515b93a638fff6817",
+    "sha256Pixel": "3776f38a6971c67e7157f5438a8f58910d53bce84633d5f089bea2eb02667a3e",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 96,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/lightning/lightning-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "6b6d389219af0e028d6d4caada4a3002e693fb0e4770087f068c1755977d3b73",
+    "sha256Pixel": "78a27f0efe39d8b729e58976d9c2cb41ed7cde0669f37a614adf10e5baf880c7",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 192,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/lightning/lightning-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "6af527efb30370b77a08999b022e12803a35d597a10ed22b9677c86891097988",
+    "sha256Pixel": "ffbc27e0e047b26e313f73e0a15c221019f680ec66d2e5e2d1c17a6d119c3103",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 288,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 3
+   },
+   {
+    "file": "art/vfx/lightning/lightning-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "f42a6965bd9a5fd7899dfba8bdc6439e800ba8e6acfa5800ae5dd427b3dd19b0",
+    "sha256Pixel": "b36a3b998c6fef55d1431e777ad8cb0f9fe2f8d5678acf5d967bffc1ceaed97d",
+    "index": 4,
+    "sheetOrigin": {
+     "x": 384,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 4
+   },
+   {
+    "file": "art/vfx/lightning/lightning-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "4cf50b7622d4bda2f4cac5eed2acf229f8396394fba197e479cebd9682f03095",
+    "sha256Pixel": "4884c88cf6747f1763088f678d19c5df88e7ab32cf598a3a8baa83b1d398a58e",
+    "index": 5,
+    "sheetOrigin": {
+     "x": 480,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 5
+   },
+   {
+    "file": "art/vfx/lightning/lightning-6.png",
+    "x": 576,
+    "y": 0,
+    "w": 96,
+    "h": 160,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "469b1e57f4b49d20fbd62dc12bcb177584d3e57adc5acb0c60dd66f4366c11f4",
+    "sha256Pixel": "62cfcedb07403ab7c060ede4d3714e7d70d103e683fba43c1808871a7703dcbb",
+    "index": 6,
+    "sheetOrigin": {
+     "x": 576,
+     "y": 0,
+     "w": 96,
+     "h": 160
+    },
+    "canvas": [
+     96,
+     160
+    ],
+    "frame": 6
+   }
+  ]
+ },
+ "stone_skin": {
+  "sheet": "vfx-stone_skin",
+  "mode": "fixed-grid",
+  "cols": 8,
+  "rows": 1,
+  "cellSize": {
+   "w": 96,
+   "h": 96
+  },
+  "count": 8,
+  "frames": 8,
+  "fps": 12,
+  "durationMs": 667,
+  "loop": true,
+  "anchor": "feet",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "n/a (360°)",
+  "note": "암석 6개 궤도 + 금빛 고리/보호막. 8f/667ms 루프",
+  "sheetFile": "sheets/sheet-stone_skin.png",
+  "frameFiles": [
+   "art/vfx/stone_skin/stone_skin-0.png",
+   "art/vfx/stone_skin/stone_skin-1.png",
+   "art/vfx/stone_skin/stone_skin-2.png",
+   "art/vfx/stone_skin/stone_skin-3.png",
+   "art/vfx/stone_skin/stone_skin-4.png",
+   "art/vfx/stone_skin/stone_skin-5.png",
+   "art/vfx/stone_skin/stone_skin-6.png",
+   "art/vfx/stone_skin/stone_skin-7.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/stone_skin/stone_skin-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "c21c67fa41ff88c9bfa2e4e4b2def15ace27c24041267e9a4819ee258f2c6732"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/stone_skin/stone_skin-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "9d08b0c75b8103d3f43632b6f1ca84cc62a31c8b58687d18792ec94c90d0ce54"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/stone_skin/stone_skin-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "30d4d9ee5883cbb374290560dac01a5f6e223892a8449e8884f96fd792783275"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/stone_skin/stone_skin-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "3ae53bdff8da0c98ce0e2c8cacc9be78e7af1acc97e9b4cb7318173d7d2c5d6d"
+   },
+   {
+    "index": 4,
+    "file": "art/vfx/stone_skin/stone_skin-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "8bdfa16b33afa9b99a6a7ebf1eee2f050838ed2742af20edcf90bad551990405"
+   },
+   {
+    "index": 5,
+    "file": "art/vfx/stone_skin/stone_skin-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "8cac9e7ffc76dd8b40b4a55eff749a8ad6ea33372a10300629d18a9543e53261"
+   },
+   {
+    "index": 6,
+    "file": "art/vfx/stone_skin/stone_skin-6.png",
+    "x": 576,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "e7d0bcf6128dc02b56ffa4c034e56a44a504f84142ca07b0e99060cc32043541"
+   },
+   {
+    "index": 7,
+    "file": "art/vfx/stone_skin/stone_skin-7.png",
+    "x": 672,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "fileSha256": "1d97e4b9f4840589f720d33ff1abe70bcb4b01b7692e457771a60642c19d0811"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/stone_skin/stone_skin-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "c21c67fa41ff88c9bfa2e4e4b2def15ace27c24041267e9a4819ee258f2c6732",
+    "sha256Pixel": "16faf66ebebf22129d19f1feadca948fc926fedee97ea125ade3cc1c7166dfb7",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-1.png",
+    "x": 96,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "9d08b0c75b8103d3f43632b6f1ca84cc62a31c8b58687d18792ec94c90d0ce54",
+    "sha256Pixel": "43d5030fb3725a78d1cea6965d65a8720e6ead7133f78a693b6c88272349bdb4",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 96,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-2.png",
+    "x": 192,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "30d4d9ee5883cbb374290560dac01a5f6e223892a8449e8884f96fd792783275",
+    "sha256Pixel": "fe84ea211e1525ea17e758e0d7a6b1fd6736ff8240e865c086f1dbb76c77e2be",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 192,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-3.png",
+    "x": 288,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "3ae53bdff8da0c98ce0e2c8cacc9be78e7af1acc97e9b4cb7318173d7d2c5d6d",
+    "sha256Pixel": "6e33bf877412ce3fee478ee18efb4dbf97c8f104fbd1c8f725fe1ae4cee87f31",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 288,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 3
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-4.png",
+    "x": 384,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "8bdfa16b33afa9b99a6a7ebf1eee2f050838ed2742af20edcf90bad551990405",
+    "sha256Pixel": "0b79b035b0eb270f1ae99fd67bdf44118c20fc16a321f1eb567d687ef90d9b08",
+    "index": 4,
+    "sheetOrigin": {
+     "x": 384,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 4
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-5.png",
+    "x": 480,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "8cac9e7ffc76dd8b40b4a55eff749a8ad6ea33372a10300629d18a9543e53261",
+    "sha256Pixel": "a57445cb86b06e849b50202f07d0f6d1132aab2623e74c9a77cdfbe43770101b",
+    "index": 5,
+    "sheetOrigin": {
+     "x": 480,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 5
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-6.png",
+    "x": 576,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "e7d0bcf6128dc02b56ffa4c034e56a44a504f84142ca07b0e99060cc32043541",
+    "sha256Pixel": "195f02c10f6139a050a11e390af80459b073996baf2764a0157be2dcb06a3e29",
+    "index": 6,
+    "sheetOrigin": {
+     "x": 576,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 6
+   },
+   {
+    "file": "art/vfx/stone_skin/stone_skin-7.png",
+    "x": 672,
+    "y": 0,
+    "w": 96,
+    "h": 96,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "1d97e4b9f4840589f720d33ff1abe70bcb4b01b7692e457771a60642c19d0811",
+    "sha256Pixel": "2e6f610d286dcc743b32531121534e53da2bd9396b6586740b8bef0e5bda87d7",
+    "index": 7,
+    "sheetOrigin": {
+     "x": 672,
+     "y": 0,
+     "w": 96,
+     "h": 96
+    },
+    "canvas": [
+     96,
+     96
+    ],
+    "frame": 7
+   }
+  ]
+ },
+ "holy_bolt": {
+  "sheet": "vfx-holy_bolt",
+  "mode": "fixed-grid",
+  "cols": 4,
+  "rows": 1,
+  "cellSize": {
+   "w": 64,
+   "h": 64
+  },
+  "count": 4,
+  "frames": 4,
+  "fps": 16,
+  "durationMs": 250,
+  "loop": true,
+  "anchor": "center",
+  "blend": "additive",
+  "blendLegacy": "add",
+  "facing": "vertical",
+  "note": "심판의 빛(10033 정본) 금빛 탄환. 4f/250ms 루프",
+  "sheetFile": "sheets/sheet-holy_bolt.png",
+  "frameFiles": [
+   "art/vfx/holy_bolt/holy_bolt-0.png",
+   "art/vfx/holy_bolt/holy_bolt-1.png",
+   "art/vfx/holy_bolt/holy_bolt-2.png",
+   "art/vfx/holy_bolt/holy_bolt-3.png"
+  ],
+  "framesDetail": [
+   {
+    "index": 0,
+    "file": "art/vfx/holy_bolt/holy_bolt-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "fileSha256": "3cf5098511807cd76356c9db65db49ab917fddf0e2c91764b1b6875ad2faf558"
+   },
+   {
+    "index": 1,
+    "file": "art/vfx/holy_bolt/holy_bolt-1.png",
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "fileSha256": "36b65f2668c4397268c6d4f7c044f5f66ba0628a6b46b9fd65c9e941e374fe31"
+   },
+   {
+    "index": 2,
+    "file": "art/vfx/holy_bolt/holy_bolt-2.png",
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "fileSha256": "5015bac92a69b0e56621facea5824ef93d2f2ed86c3cda39f324a867d8e962e3"
+   },
+   {
+    "index": 3,
+    "file": "art/vfx/holy_bolt/holy_bolt-3.png",
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "fileSha256": "617200d51d528398109b3190168093afac44c294f35dd407d2a723fa4dfa4fc5"
+   }
+  ],
+  "cells": [
+   {
+    "file": "art/vfx/holy_bolt/holy_bolt-0.png",
+    "x": 0,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "3cf5098511807cd76356c9db65db49ab917fddf0e2c91764b1b6875ad2faf558",
+    "sha256Pixel": "ec66a1532e3b963cd66feac2f6a85d99ee9cfebd7ad0fc1f6010504e2e9e8e50",
+    "index": 0,
+    "sheetOrigin": {
+     "x": 0,
+     "y": 0,
+     "w": 64,
+     "h": 64
+    },
+    "canvas": [
+     64,
+     64
+    ],
+    "frame": 0
+   },
+   {
+    "file": "art/vfx/holy_bolt/holy_bolt-1.png",
+    "x": 64,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "36b65f2668c4397268c6d4f7c044f5f66ba0628a6b46b9fd65c9e941e374fe31",
+    "sha256Pixel": "cbccc73ae889f46a6811b5790f4c40b1b71725eeb3541c692793f2cc7ae39074",
+    "index": 1,
+    "sheetOrigin": {
+     "x": 64,
+     "y": 0,
+     "w": 64,
+     "h": 64
+    },
+    "canvas": [
+     64,
+     64
+    ],
+    "frame": 1
+   },
+   {
+    "file": "art/vfx/holy_bolt/holy_bolt-2.png",
+    "x": 128,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "5015bac92a69b0e56621facea5824ef93d2f2ed86c3cda39f324a867d8e962e3",
+    "sha256Pixel": "5340a3c7bc76c939df940b88036e32ee1a5285c80ca863610ec5d8a8aa002142",
+    "index": 2,
+    "sheetOrigin": {
+     "x": 128,
+     "y": 0,
+     "w": 64,
+     "h": 64
+    },
+    "canvas": [
+     64,
+     64
+    ],
+    "frame": 2
+   },
+   {
+    "file": "art/vfx/holy_bolt/holy_bolt-3.png",
+    "x": 192,
+    "y": 0,
+    "w": 64,
+    "h": 64,
+    "trimmed": false,
+    "pad": 0,
+    "fileSha256": "617200d51d528398109b3190168093afac44c294f35dd407d2a723fa4dfa4fc5",
+    "sha256Pixel": "79aa1b98b6809580d3833e906d82bd616b9784c93b84b405e7f9b8f0d83a6b6c",
+    "index": 3,
+    "sheetOrigin": {
+     "x": 192,
+     "y": 0,
+     "w": 64,
+     "h": 64
+    },
+    "canvas": [
+     64,
+     64
+    ],
+    "frame": 3
+   }
+  ]
+ }
+}

@@ -1,0 +1,91 @@
+{
+  "version": "mvp-1",
+  "map": {
+    "id": 1,
+    "code": "dawn_plaza",
+    "name": "새벽 광장",
+    "tileSize": 64,
+    "width": 16,
+    "height": 9,
+    "tileset": "tiles",
+    "legend": {
+      "G": 0,
+      "P": 1,
+      "C": 2,
+      "S": 3,
+      "F": 4,
+      "W": 5,
+      "D": 10,
+      "T": 8,
+      "B": 9,
+      "R": 11,
+      "X": 14
+    },
+    "rows": [
+      "TTTTTTTTTTTTTTTT",
+      "TGBBBBGGGGBBBBTG",
+      "TGBBBBGPPGBBBBTG",
+      "TGGGGGPPPPGGGGGT",
+      "TGGWWGPCCPGGGGGT",
+      "TGGWWGCCCCPGGGGT",
+      "TGGGGGCCCCGGGRGT",
+      "TGGDDGGPPGGGGGGT",
+      "TTTTTTTTTTTTTTTT"
+    ],
+    "spawns": {
+      "monsters": [
+        {
+          "id": 5003,
+          "x": 8,
+          "y": 4,
+          "count": 3
+        },
+        {
+          "id": 5001,
+          "x": 5,
+          "y": 7,
+          "count": 2
+        },
+        {
+          "id": 5002,
+          "x": 10,
+          "y": 3,
+          "count": 2
+        },
+        {
+          "id": 5004,
+          "x": 2,
+          "y": 7,
+          "count": 2
+        },
+        {
+          "id": 5005,
+          "x": 13,
+          "y": 7,
+          "count": 1
+        }
+      ],
+      "npcs": [
+        {
+          "id": 7001,
+          "x": 2,
+          "y": 4
+        },
+        {
+          "id": 7002,
+          "x": 13,
+          "y": 5
+        },
+        {
+          "id": 7003,
+          "x": 5,
+          "y": 6
+        }
+      ],
+      "player": {
+        "x": 7,
+        "y": 5
+      }
+    }
+  }
+}

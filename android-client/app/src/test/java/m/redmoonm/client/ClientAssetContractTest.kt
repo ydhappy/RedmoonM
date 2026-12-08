@@ -2,7 +2,7 @@ package m.redmoonm.client
 
 import m.redmoonm.client.audio.AudioCatalogLoader
 import m.redmoonm.client.render.MotionClips
-import m.redmoonm.client.render.SkillSet
+import m.redmoonm.client.render.SkillCatalog
 import m.redmoonm.client.render.WorldMap
 import m.redmoonm.client.res.AssetSource
 import org.json.JSONObject
@@ -55,24 +55,42 @@ class ClientAssetContractTest {
     }
 
     @Test
-    fun skillTableMapsToDeliveredSfxAndVfx() {
-        val catalog = AudioCatalogLoader.load(AssetSource.directory(assetsDir()))
+    fun skillTableMapsToDeliveredSfxVfxAndIcons() {
+        val dir = assetsDir()
+        val catalog = AudioCatalogLoader.load(AssetSource.directory(dir))
         val vfxKeys = setOf(
             "melee_slash", "hit_spark", "arrow_shot", "magic_bolt",
             "area_explosion", "heal_aura", "buff_aura", "levelup_pillar",
+            // 스킬 전용 팩(2026-12-09): 7종 47프레임
+            "shield_bash", "whirlwind", "arrow_rain", "ice_shard",
+            "lightning", "stone_skin", "holy_bolt",
         )
-        var checked = 0
-        for (cls in 0 until 4) {
-            for (slot in 0 until 4) {
-                val spec = SkillSet.of(cls, slot)
-                assertTrue("스킬 SFX 없음: ${spec.id} → ${spec.sfx}", catalog.playable(spec.sfx) != null)
-                assertTrue("스킬 VFX 없음: ${spec.id} → ${spec.vfx}", spec.vfx in vfxKeys)
-                checked++
-            }
+        assertEquals("정본 12종", 12, SkillCatalog.ALL.size)
+        assertEquals("스킬 id 중복 없음", 12, SkillCatalog.ALL.map { it.id }.toSet().size)
+        for (spec in SkillCatalog.ALL) {
+            // 1) 아이콘 파일이 존재하고 비어 있지 않다(없는 것은 임시 대체본으로 매핑돼 있다).
+            val icon = File(dir, spec.iconFile)
+            assertTrue("스킬 ${spec.id}(${spec.code}) 아이콘 없음: ${spec.iconFile}", icon.isFile)
+            assertTrue("스킬 ${spec.id} 아이콘 비어 있음", icon.length() > 500)
+            // 2) SFX id 가 카탈로그에 있다.
+            assertTrue("스킬 SFX 없음: ${spec.id} → ${spec.sfx}", catalog.playable(spec.sfx) != null)
+            // 3) VFX 키가 실제 자산에 있다(전용 자산 미납분은 기존 atlas 키로 대체).
+            assertTrue("스킬 VFX 없음: ${spec.id} → ${spec.vfx}", spec.vfx in vfxKeys)
         }
-        assertTrue("기본 공격 연출", SkillSet.attackVfx(0) == "melee_slash" && SkillSet.attackVfx(1) == "arrow_shot")
-        assertTrue("기본 공격 SFX", catalog.playable(SkillSet.attackSfx(2)) != null)
-        assertEquals("직업 4 × 스킬 4", 16, checked)
+        // 파일 인덱스 07(독 해골)은 정본에 없으므로 어떤 스킬도 참조하지 않는다.
+        assertTrue("07 은 쓰지 않는다", SkillCatalog.ALL.none { it.iconFile.endsWith("skills-07.png") })
+        // 아이콘 미납 2종은 임시 대체로 표시돼 있다.
+        assertEquals(setOf("aimed_shot", "judgement_light"),
+            SkillCatalog.ALL.filter { it.iconTemporary }.map { it.code }.toSet())
+        assertEquals(SkillCatalog.icon(6), SkillCatalog.of(10011)!!.iconFile)
+        assertEquals(SkillCatalog.icon(9), SkillCatalog.of(10033)!!.iconFile)
+        // 직업별 3종, 정본 id 순서.
+        for (cls in 0 until 4) {
+            val list = SkillCatalog.forClass(cls)
+            assertEquals("직업 $cls 스킬 3종", 3, list.size)
+            assertEquals(listOf(10001, 10002, 10003) .map { it + cls * 10 }, list.map { it.id })
+        }
+        println("SKILL-ICONS " + SkillCatalog.ALL.joinToString { "${it.id}:${it.iconFile.substringAfterLast('/')}${if (it.iconTemporary) "(임시)" else ""}" })
     }
 
     @Test

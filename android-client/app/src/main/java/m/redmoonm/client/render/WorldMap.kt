@@ -59,15 +59,22 @@ object WorldMap {
         for (y in 16..18) for (x in 41 until W) g[idx(x, y)] = BRIDGE
         for (y in 15..15) for (x in 40..W - 1) g[idx(x, y)] = SAND
         for (y in 19..19) for (x in 40..W - 1) g[idx(x, y)] = SAND
-        // 북서 숲
+        // 북서 숲 + 성벽 뒤 숲(벽 위로 수관이 보여 깊이가 생긴다)
         for (y in 1..9) for (x in 1..13) g[idx(x, y)] = FOREST
+        for (y in 0..8) for (x in 14..40) g[idx(x, y)] = FOREST
         // 북동 산
         for (y in 1..6) for (x in 34..38) g[idx(x, y)] = MOUNTAIN
-        // 광장 석판
-        for (y in 12..24) for (x in 17..31) g[idx(x, y)] = PLAZA
-        // 길: 세로(성문~남쪽), 가로(서~다리)
-        for (y in 0 until H) for (x in 23..25) g[idx(x, y)] = ROAD
-        for (y in 17..19) for (x in 0..41) if (x !in 41 until W) g[idx(x, y)] = ROAD
+        // 광장 석판(가운데만) — 나머지는 풀·길로 두어 회색 판떼기가 화면을 덮지 않게 한다
+        for (y in 14..22) for (x in 19..29) g[idx(x, y)] = PLAZA
+        // 길: 성문 안쪽은 곧게, 바깥은 굽이치게(직선 계단 금지)
+        for (y in 0 until H) {
+            val wobble = if (y in 10..26) 0 else Math.round(2.2 * Math.sin(y * 0.55)).toInt()
+            for (x in 23 + wobble..25 + wobble) g[idx(x.coerceIn(0, W - 1), y)] = ROAD
+        }
+        for (x in 0..40) {
+            val wobble = if (x in 17..31) 0 else Math.round(2.0 * Math.sin(x * 0.42)).toInt()
+            for (y in 17 + wobble..19 + wobble) g[idx(x, y.coerceIn(0, H - 1))] = ROAD
+        }
         // 성벽(북쪽) + 성문 자리
         for (x in 15..33) { g[idx(x, 10)] = WALL; g[idx(x, 11)] = WALL }
         for (x in 23..25) { g[idx(x, 10)] = ROAD; g[idx(x, 11)] = ROAD }
@@ -84,7 +91,6 @@ object WorldMap {
         for (y in 0 until H) for (x in 0 until W) {
             val t = g[idx(x, y)]
             val hash = hash(x, y, 7)
-            if (t == FOREST && hash % 4 == 0) d[idx(x, y)] = TREE
             if (t == GRASS && x in 16..32 && (y == 11 || y == 25) && hash % 3 != 0) d[idx(x, y)] = FENCE
         }
         d[idx(24, 10)] = GATE
@@ -106,10 +112,12 @@ object WorldMap {
             val cx = 34 - (y * 12 / H)
             for (x in cx - 1..cx + 1) if (x in 0 until W) g[idx(x, y)] = RIVER
         }
-        // 다리(강을 가로지르는 길)
-        for (y in 17..19) for (x in 18..40) g[idx(x, y)] = BRIDGE
-        for (y in 17..19) for (x in 0..17) g[idx(x, y)] = ROAD
-        for (y in 17..19) for (x in 41..47) g[idx(x, y)] = ROAD
+        // 길은 굽이치고, 다리는 **강 폭(5칸)만** 놓는다(전폭 판자길 금지).
+        for (x in 0..47) {
+            val wobble = if (x in 26..30) 0 else Math.round(2.0 * Math.sin(x * 0.33)).toInt()
+            val tile = if (x in 26..30) BRIDGE else ROAD
+            for (y in 17 + wobble..19 + wobble) g[idx(x, y.coerceIn(0, H - 1))] = tile
+        }
         // 유적
         for (y in 23..30) for (x in 36..43) if (rnd.nextInt(5) != 0) g[idx(x, y)] = RUINS
         // 남동 늪(물)
@@ -120,9 +128,6 @@ object WorldMap {
     private fun fieldDecor(): IntArray {
         val d = IntArray(W * H)
         val g = field()
-        for (y in 0 until H) for (x in 0 until W) {
-            if (g[idx(x, y)] == FOREST && hash(x, y, 11) % 3 == 0) d[idx(x, y)] = TREE
-        }
         return d
     }
 
@@ -143,8 +148,15 @@ object WorldMap {
             if (dx * dx / 12f + dy * dy / 8f < 1f) g[idx(x, y)] = LAVA
         }
         for (y in 26..30) for (x in 8..14) if (rnd.nextInt(4) != 0) g[idx(x, y)] = LAVA
-        // 자갈 통로
-        for (x in 0 until W) for (y in 17..19) if (g[idx(x, y)] == DUNGEON) g[idx(x, y)] = ROAD
+        // 바닥 변형: 오래된 석판(유적)을 섞어 32px 반복을 깬다.
+        for (y in 0 until H) for (x in 0 until W) {
+            if (g[idx(x, y)] == DUNGEON && hash(x, y, 31) % 100 < 18) g[idx(x, y)] = RUINS
+        }
+        // 자갈 통로(굽이치게)
+        for (x in 0 until W) {
+            val wobble = Math.round(1.8 * Math.sin(x * 0.3)).toInt()
+            for (y in 17 + wobble..19 + wobble) if (g[idx(x, y.coerceIn(0, H - 1))] != CLIFF) g[idx(x, y.coerceIn(0, H - 1))] = ROAD
+        }
         return g
     }
 

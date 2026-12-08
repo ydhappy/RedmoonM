@@ -142,6 +142,7 @@ class GameSurfaceView @JvmOverloads constructor(
     fun setSelfClassIndex(index: Int) {
         classIndex = index.coerceIn(0, 3)
         renderer.selfClassIndex = classIndex
+        renderer.onClassChanged()
     }
 
     fun isMenuOpen(): Boolean = input.menuOpen
@@ -451,7 +452,7 @@ class GameSurfaceView @JvmOverloads constructor(
                     input.pressedTarget = HudTarget.SKILL
                     input.pressedIndex = hit.index
                     fx.skill(System.currentTimeMillis(), hit.index)
-                    onSfx?.invoke(SkillSet.of(classIndex, hit.index).sfx)
+                    onSfx?.invoke(SkillCatalog.forClass(classIndex).getOrNull(hit.index)?.sfx ?: "sfx-02-swing")
                     actions?.onSkillLocked()
                 }
 
@@ -623,7 +624,7 @@ class GameSurfaceView @JvmOverloads constructor(
         val angle = Direction8.angleDeg(target.mover.toX - me.mover.toX, target.mover.toY - me.mover.toY)
         fx.attack(System.currentTimeMillis(), angle)
         client?.sendAttack(target.id)
-        onSfx?.invoke(SkillSet.attackSfx(classIndex))
+        onSfx?.invoke(SkillCatalog.attackSfx(classIndex))
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     }
 

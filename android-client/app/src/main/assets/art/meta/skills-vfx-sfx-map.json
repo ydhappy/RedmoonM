@@ -1,0 +1,1310 @@
+{
+ "schema": "redmoonm.skills-vfx-sfx-map",
+ "version": "1.0.0",
+ "generated": "2026-12-09",
+ "pack": "redmoonm-skills-vfx-v1",
+ "sources": {
+  "skills": "work/redmoonm-mvp-v4/seed-mvp/skills.json (정본 v4, 12종)",
+  "vfx": "work/redmoonm-tileset-vfx/art/atlas-vfx.json (8종 42프레임)",
+  "vfxNew": "redmoonm-skills-vfx-v1/atlas-vfx-skills.json (본 팩 6종)",
+  "sfx": [
+   "redmoonm-sfx-v1/redmoonm-brand-audio/pack/redmoonm-sfx-v1/audio.json",
+   "redmoonm-audio-pack2/redmoonm-audio-pack2/pack/redmoonm-audio-pack2-ogg-v1/audio.json",
+   "redmoonm-sfx-combat/redmoonm-sfx-combat/pack/redmoonm-sfx-combat-ogg-v1/audio.json"
+  ]
+ },
+ "idPolicy": "기존 파일에 존재하는 skillId(10001~10033)·vfxId·sfxId·파일 경로만 사용. 신규 ID 생성 없음. 누락분은 null/배열 없음이 아니라 coverageStatus·missingVfxTarget으로 표기.",
+ "fieldNotes": {
+  "vfxId": "atlas 키 이름(atlas-vfx.json 또는 atlas-vfx-skills.json 의 최상위 키)",
+  "frameRange": "[시작, 끝] 0-based 포함 범위",
+  "sfxId": "대표(시전) 음 ID. 명중음은 sfxEvents[].timing=onHit",
+  "sfxFiles": "sfxId 팩 기준 상대 경로(변형 전체)",
+  "playTiming": "onCast=시전 1회 / onHit=명중 1회 / onCastAndHit=시전+명중 2회",
+  "loop": "대표 VFX 의 재생 루프 여부(투사체·오라는 true)",
+  "coverageStatus": "기존 atlas-vfx.json 만으로 커버되면 COVERED, 전용 자산이 필요하면 NEEDS_NEW_VFX",
+  "missingVfxTarget": "NEEDS_NEW_VFX 인 스킬의 대상 자산 키(본 팩에서 제작)",
+  "resolution": "본 팩이 실제로 전달하는 자산·프레임·fps·앵커"
+ },
+ "blendConvention": {
+  "newAssets": "additive",
+  "legacyAssets": "add",
+  "note": "문서 18 의 가산 합성과 동일. 클라이언트는 'add' 와 'additive' 를 같은 분기로 처리 권장."
+ },
+ "coverSummary": {
+  "total": 12,
+  "coveredByExistingAtlas": 6,
+  "needsNewVfx": 6,
+  "unusedVfxAssets": [
+   "stone_skin"
+  ],
+  "newVfxKeys": [
+   "shield_bash",
+   "whirlwind",
+   "arrow_rain",
+   "ice_shard",
+   "lightning",
+   "holy_bolt"
+  ],
+  "allSfxResolved": true
+ },
+ "seedDifference": {
+  "canonical": {
+   "id": 10033,
+   "code": "judgement_light",
+   "name": "심판의 빛",
+   "fx": "holy_bolt",
+   "source": "work/redmoonm-mvp-v4/seed-mvp/skills.json"
+  },
+  "legacy": {
+   "id": 10033,
+   "code": "stone_skin",
+   "name": "돌 피부",
+   "fx": "stone",
+   "source": "work/redmoonm-mvp/seed-mvp/skills.json (v1)"
+  },
+  "otherIdsIdentical": true,
+  "decided": "2026-12-09 김유담(@kimyudam6) 님 측 확정: 10033 = judgement_light(심판의 빛) 정본 유지.",
+  "note": "10033 은 확정대로 judgement_light 이며, 본 팩의 전용 자산 holy_bolt 로 커버한다. v1 시드의 stone_skin(돌 피부)은 채택되지 않았지만 ③단계 지시대로 VFX는 제작해 동봉했다 — 새 ID가 배정되면 그대로 사용 가능하고, 배정 전까지는 미사용 자산이다. 본 표는 stone_skin 의 skillId 를 만들지 않는다.",
+  "unusedAsset": {
+   "status": "DELIVERED",
+   "pack": "redmoonm-skills-vfx-v1",
+   "assetKey": "stone_skin",
+   "atlas": "atlas-vfx-skills.json",
+   "frames": 8,
+   "fps": 12,
+   "loop": true,
+   "anchor": "feet",
+   "canvas": [
+    96,
+    96
+   ],
+   "durationMs": 667
+  }
+ },
+ "sfxGap": {
+  "melee_impact": "근접 전용 타격음은 없다(SFX-03 타격을 기사 3스킬에 공용 사용). 무기별 재질음(검/둔기/창)은 미보유.",
+  "per_fx": {},
+  "note": "12스킬 전부 시전음+명중음이 채워졌다. 다만 근접 3종은 휘두름(SFX-02)+타격(SFX-03) 공용이라 기사 전용 음색은 2차 후보."
+ },
+ "sfxCatalog": {
+  "SFX-01": {
+   "pack": "redmoonm-sfx-v1",
+   "category": "footstep",
+   "nameKo": "발소리 (풀·흙·돌)",
+   "loop": false,
+   "lufs": -24.0,
+   "durationMs": 155.0
+  },
+  "SFX-02": {
+   "pack": "redmoonm-sfx-v1",
+   "category": "swing",
+   "nameKo": "공격 휘두름",
+   "loop": false,
+   "lufs": -21.0,
+   "durationMs": 300.0
+  },
+  "SFX-03": {
+   "pack": "redmoonm-sfx-v1",
+   "category": "hit",
+   "nameKo": "타격",
+   "loop": false,
+   "lufs": -17.0,
+   "durationMs": 220.0
+  },
+  "SFX-04": {
+   "pack": "redmoonm-sfx-v1",
+   "category": "skill",
+   "nameKo": "스킬 시전",
+   "loop": false,
+   "lufs": -18.5,
+   "durationMs": 660.0
+  },
+  "SFX-05": {
+   "pack": "redmoonm-sfx-v1",
+   "category": "ui",
+   "nameKo": "UI 탭",
+   "loop": false,
+   "lufs": -23.0,
+   "durationMs": 85.0
+  },
+  "SFX-06": {
+   "pack": "redmoonm-sfx-v1",
+   "category": "levelup",
+   "nameKo": "레벨업",
+   "loop": false,
+   "lufs": -16.5,
+   "durationMs": 1300.0
+  },
+  "SFX-07": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "hurt",
+   "nameKo": "피격",
+   "loop": false,
+   "lufs": -17.0,
+   "durationMs": 240.0
+  },
+  "SFX-08": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "death",
+   "nameKo": "사망/쓰러짐",
+   "loop": false,
+   "lufs": -16.5,
+   "durationMs": 950.0
+  },
+  "SFX-09": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "potion",
+   "nameKo": "포션 사용/회복",
+   "loop": false,
+   "lufs": -19.0,
+   "durationMs": 550.0
+  },
+  "SFX-10": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "item",
+   "nameKo": "아이템 획득/드랍",
+   "loop": false,
+   "lufs": -19.0,
+   "durationMs": 380.0
+  },
+  "SFX-11": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "gold",
+   "nameKo": "골드 획득",
+   "loop": false,
+   "lufs": -19.5,
+   "durationMs": 330.0
+  },
+  "SFX-12": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "equip",
+   "nameKo": "장비 장착",
+   "loop": false,
+   "lufs": -19.5,
+   "durationMs": 360.0
+  },
+  "SFX-13": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "enhance",
+   "nameKo": "강화 성공",
+   "loop": false,
+   "lufs": -16.5,
+   "durationMs": 980.0
+  },
+  "SFX-14": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "enhance",
+   "nameKo": "강화 실패",
+   "loop": false,
+   "lufs": -17.0,
+   "durationMs": 620.0
+  },
+  "SFX-15": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "quest",
+   "nameKo": "퀘스트 수락/완료",
+   "loop": false,
+   "lufs": -17.5,
+   "durationMs": 860.0
+  },
+  "SFX-16": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "npc",
+   "nameKo": "NPC 대화 열기",
+   "loop": false,
+   "lufs": -22.0,
+   "durationMs": 300.0
+  },
+  "SFX-17": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "portal",
+   "nameKo": "포털 이동",
+   "loop": false,
+   "lufs": -17.5,
+   "durationMs": 900.0
+  },
+  "SFX-18": {
+   "pack": "redmoonm-audio-pack2",
+   "category": "ui",
+   "nameKo": "알림/에러 비프",
+   "loop": false,
+   "lufs": -20.0,
+   "durationMs": 220.0
+  },
+  "SFX-19": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "arrow",
+   "nameKo": "투사체/화살 발사",
+   "loop": false,
+   "lufs": -16.0,
+   "durationMs": 206.2
+  },
+  "SFX-20": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "bolt",
+   "nameKo": "마법 탄환/에너지 볼트",
+   "loop": false,
+   "lufs": -16.0,
+   "durationMs": 433.0
+  },
+  "SFX-21": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "explosion",
+   "nameKo": "화염/범위 폭발",
+   "loop": false,
+   "lufs": -15.5,
+   "durationMs": 701.1
+  },
+  "SFX-22": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "ice",
+   "nameKo": "냉기/빙결",
+   "loop": false,
+   "lufs": -16.5,
+   "durationMs": 520.0
+  },
+  "SFX-23": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "thunder",
+   "nameKo": "번개/전기",
+   "loop": false,
+   "lufs": -15.5,
+   "durationMs": 639.2
+  },
+  "SFX-24": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "heal",
+   "nameKo": "치유/회복",
+   "loop": false,
+   "lufs": -19.0,
+   "durationMs": 820.0
+  },
+  "SFX-25": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "aura",
+   "nameKo": "버프/보호막 시전",
+   "loop": false,
+   "lufs": -19.0,
+   "durationMs": 845.4
+  },
+  "SFX-26": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "monster",
+   "nameKo": "몬스터 피격",
+   "loop": false,
+   "lufs": -17.0,
+   "durationMs": 206.2
+  },
+  "SFX-27": {
+   "pack": "redmoonm-sfx-combat",
+   "category": "monster",
+   "nameKo": "몬스터 사망",
+   "loop": false,
+   "lufs": -16.5,
+   "durationMs": 580.0
+  }
+ },
+ "skills": [
+  {
+   "skillId": 10001,
+   "code": "slash",
+   "name": "강타",
+   "classId": 0,
+   "type": "melee",
+   "range": 1.5,
+   "mp": 12,
+   "cd": 4.0,
+   "fxKey": "slash",
+   "vfxId": "melee_slash",
+   "frameRange": [
+    0,
+    4
+   ],
+   "anchor": "hand",
+   "blend": "add",
+   "fps": 18,
+   "durationMs": 278,
+   "cellSize": [
+    96,
+    96
+   ],
+   "vfxSource": "atlas-vfx.json",
+   "sfxId": "SFX-02",
+   "sfxFiles": [
+    "sfx/sfx-02-swing-01.ogg",
+    "sfx/sfx-02-swing-02.ogg",
+    "sfx/sfx-02-swing-03.ogg",
+    "sfx/sfx-02-swing-04.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-02",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -1.0,
+     "files": [
+      "sfx/sfx-02-swing-01.ogg",
+      "sfx/sfx-02-swing-02.ogg",
+      "sfx/sfx-02-swing-03.ogg",
+      "sfx/sfx-02-swing-04.ogg"
+     ],
+     "lufs": -21.0,
+     "note": "휘두름"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-03",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-03-hit-01.ogg",
+      "sfx/sfx-03-hit-02.ogg",
+      "sfx/sfx-03-hit-03.ogg"
+     ],
+     "lufs": -17.0,
+     "note": "타격"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": false,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "onHit",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "검 공격 모션 hitFrame=3(문서 18)에 맞춰 melee_slash 3프레임에서 타격. 기본 공격에도 같은 조합 사용.",
+   "coverageStatus": "COVERED",
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10002,
+   "code": "shield_bash",
+   "name": "방패 밀치기",
+   "classId": 0,
+   "type": "melee",
+   "range": 1.5,
+   "mp": 16,
+   "cd": 8.0,
+   "fxKey": "impact",
+   "vfxId": "shield_bash",
+   "frameRange": [
+    0,
+    5
+   ],
+   "anchor": "hand",
+   "blend": "additive",
+   "fps": 18,
+   "durationMs": 333,
+   "cellSize": [
+    96,
+    96
+   ],
+   "vfxSource": "atlas-vfx-skills.json",
+   "sfxId": "SFX-02",
+   "sfxFiles": [
+    "sfx/sfx-02-swing-01.ogg",
+    "sfx/sfx-02-swing-02.ogg",
+    "sfx/sfx-02-swing-03.ogg",
+    "sfx/sfx-02-swing-04.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-02",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -1.0,
+     "files": [
+      "sfx/sfx-02-swing-01.ogg",
+      "sfx/sfx-02-swing-02.ogg",
+      "sfx/sfx-02-swing-03.ogg",
+      "sfx/sfx-02-swing-04.ogg"
+     ],
+     "lufs": -21.0,
+     "note": "방패 밀기 휘두름"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-03",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-03-hit-01.ogg",
+      "sfx/sfx-03-hit-02.ogg",
+      "sfx/sfx-03-hit-03.ogg"
+     ],
+     "lufs": -17.0,
+     "note": "방패 충돌"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": false,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "onHit",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "전방 1.5타일 판정. 스턴 1.5s는 서버 effect로 처리, VFX는 333ms 1회.",
+   "coverageStatus": "NEEDS_NEW_VFX",
+   "missingVfxTarget": {
+    "assetKey": "shield_bash",
+    "pack": "redmoonm-skills-vfx-v1",
+    "atlas": "atlas-vfx-skills.json",
+    "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
+   },
+   "resolution": {
+    "status": "DELIVERED",
+    "pack": "redmoonm-skills-vfx-v1",
+    "assetKey": "shield_bash",
+    "atlas": "atlas-vfx-skills.json",
+    "frames": 6,
+    "fps": 18,
+    "loop": false,
+    "anchor": "hand",
+    "canvas": [
+     96,
+     96
+    ],
+    "durationMs": 333
+   },
+   "fallbackVfx": {
+    "vfxId": "area_explosion",
+    "frameRange": [
+     0,
+     5
+    ],
+    "scale": 0.45,
+    "note": "신규 자산 없이 임시 사용 시. 전방 판정과 모양이 달라 임시용."
+   }
+  },
+  {
+   "skillId": 10003,
+   "code": "whirlwind",
+   "name": "회전 베기",
+   "classId": 0,
+   "type": "aoe",
+   "range": 2.5,
+   "mp": 24,
+   "cd": 12.0,
+   "fxKey": "whirl",
+   "vfxId": "whirlwind",
+   "frameRange": [
+    0,
+    7
+   ],
+   "anchor": "feet",
+   "blend": "additive",
+   "fps": 20,
+   "durationMs": 400,
+   "cellSize": [
+    160,
+    160
+   ],
+   "vfxSource": "atlas-vfx-skills.json",
+   "sfxId": "SFX-02",
+   "sfxFiles": [
+    "sfx/sfx-02-swing-01.ogg",
+    "sfx/sfx-02-swing-02.ogg",
+    "sfx/sfx-02-swing-03.ogg",
+    "sfx/sfx-02-swing-04.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-02",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -1.0,
+     "files": [
+      "sfx/sfx-02-swing-01.ogg",
+      "sfx/sfx-02-swing-02.ogg",
+      "sfx/sfx-02-swing-03.ogg",
+      "sfx/sfx-02-swing-04.ogg"
+     ],
+     "lufs": -21.0,
+     "note": "회전 휘두름"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-03",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -2.0,
+     "files": [
+      "sfx/sfx-03-hit-01.ogg",
+      "sfx/sfx-03-hit-02.ogg",
+      "sfx/sfx-03-hit-03.ogg"
+     ],
+     "lufs": -17.0,
+     "note": "타격(다단히트 공통, 0.05s 쿨다운)"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": false,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "perHitTick",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "반경 2.5타일 360°. 다단히트는 서버 데미지 틱마다 hit_spark 재생(엔진 minCooldown 0.05s).",
+   "coverageStatus": "NEEDS_NEW_VFX",
+   "missingVfxTarget": {
+    "assetKey": "whirlwind",
+    "pack": "redmoonm-skills-vfx-v1",
+    "atlas": "atlas-vfx-skills.json",
+    "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
+   },
+   "resolution": {
+    "status": "DELIVERED",
+    "pack": "redmoonm-skills-vfx-v1",
+    "assetKey": "whirlwind",
+    "atlas": "atlas-vfx-skills.json",
+    "frames": 8,
+    "fps": 20,
+    "loop": false,
+    "anchor": "feet",
+    "canvas": [
+     160,
+     160
+    ],
+    "durationMs": 400
+   },
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10011,
+   "code": "aimed_shot",
+   "name": "조준 사격",
+   "classId": 1,
+   "type": "ranged",
+   "range": 8.0,
+   "mp": 14,
+   "cd": 5.0,
+   "fxKey": "arrow",
+   "vfxId": "arrow_shot",
+   "frameRange": [
+    0,
+    2
+   ],
+   "anchor": "center",
+   "blend": "add",
+   "fps": 18,
+   "durationMs": 167,
+   "cellSize": [
+    48,
+    48
+   ],
+   "vfxSource": "atlas-vfx.json",
+   "sfxId": "SFX-19",
+   "sfxFiles": [
+    "sfx/sfx-19-arrow-01.ogg",
+    "sfx/sfx-19-arrow-02.ogg",
+    "sfx/sfx-19-arrow-03.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-19",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-19-arrow-01.ogg",
+      "sfx/sfx-19-arrow-02.ogg",
+      "sfx/sfx-19-arrow-03.ogg"
+     ],
+     "lufs": -16.0,
+     "note": "발사"
+    }
+   ],
+   "playTiming": "onCast",
+   "loop": true,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "onHit",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "투사체 비행 동안 arrow_shot 루프, 명중 시 hit_spark. 피격음은 대상 측 SFX-07/SFX-26.",
+   "coverageStatus": "COVERED",
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10012,
+   "code": "arrow_rain",
+   "name": "화살 세례",
+   "classId": 1,
+   "type": "aoe",
+   "range": 7.0,
+   "mp": 26,
+   "cd": 14.0,
+   "fxKey": "arrows",
+   "vfxId": "arrow_rain",
+   "frameRange": [
+    0,
+    7
+   ],
+   "anchor": "center",
+   "blend": "additive",
+   "fps": 18,
+   "durationMs": 444,
+   "cellSize": [
+    128,
+    128
+   ],
+   "vfxSource": "atlas-vfx-skills.json",
+   "sfxId": "SFX-19",
+   "sfxFiles": [
+    "sfx/sfx-19-arrow-01.ogg",
+    "sfx/sfx-19-arrow-02.ogg",
+    "sfx/sfx-19-arrow-03.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-19",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-19-arrow-01.ogg",
+      "sfx/sfx-19-arrow-02.ogg",
+      "sfx/sfx-19-arrow-03.ogg"
+     ],
+     "lufs": -16.0,
+     "note": "발사"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-03",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -3.0,
+     "files": [
+      "sfx/sfx-03-hit-01.ogg",
+      "sfx/sfx-03-hit-02.ogg",
+      "sfx/sfx-03-hit-03.ogg"
+     ],
+     "lufs": -17.0,
+     "note": "지면 착탄(다발, 0.05s 쿨다운)"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": false,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "perHitTick",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "조준 지점 반경 7타일 범위에 8프레임 낙하. 앵커 center는 조준 지면 중심.",
+   "coverageStatus": "NEEDS_NEW_VFX",
+   "missingVfxTarget": {
+    "assetKey": "arrow_rain",
+    "pack": "redmoonm-skills-vfx-v1",
+    "atlas": "atlas-vfx-skills.json",
+    "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
+   },
+   "resolution": {
+    "status": "DELIVERED",
+    "pack": "redmoonm-skills-vfx-v1",
+    "assetKey": "arrow_rain",
+    "atlas": "atlas-vfx-skills.json",
+    "frames": 8,
+    "fps": 18,
+    "loop": false,
+    "anchor": "center",
+    "canvas": [
+     128,
+     128
+    ],
+    "durationMs": 444
+   },
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10013,
+   "code": "sprint",
+   "name": "질주",
+   "classId": 1,
+   "type": "buff",
+   "range": 0,
+   "mp": 10,
+   "cd": 20.0,
+   "fxKey": "wind",
+   "vfxId": "buff_aura",
+   "frameRange": [
+    0,
+    5
+   ],
+   "anchor": "feet",
+   "blend": "add",
+   "fps": 12,
+   "durationMs": 500,
+   "cellSize": [
+    96,
+    96
+   ],
+   "vfxSource": "atlas-vfx.json",
+   "sfxId": "SFX-25",
+   "sfxFiles": [
+    "sfx/sfx-25-aura-01.ogg",
+    "sfx/sfx-25-aura-02.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-25",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-25-aura-01.ogg",
+      "sfx/sfx-25-aura-02.ogg"
+     ],
+     "lufs": -19.0,
+     "note": "버프 시전"
+    }
+   ],
+   "playTiming": "onCast",
+   "loop": true,
+   "extraVfx": [],
+   "notes": "6초 지속 버프 → buff_aura 루프(500ms/회). 이동속도 ×1.4는 서버 effect.",
+   "coverageStatus": "COVERED",
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10021,
+   "code": "fireball",
+   "name": "화염구",
+   "classId": 2,
+   "type": "magic",
+   "range": 9.0,
+   "mp": 22,
+   "cd": 3.0,
+   "fxKey": "fire",
+   "vfxId": "magic_bolt",
+   "frameRange": [
+    0,
+    3
+   ],
+   "anchor": "center",
+   "blend": "add",
+   "fps": 16,
+   "durationMs": 250,
+   "cellSize": [
+    64,
+    64
+   ],
+   "vfxSource": "atlas-vfx.json",
+   "sfxId": "SFX-20",
+   "sfxFiles": [
+    "sfx/sfx-20-bolt-01.ogg",
+    "sfx/sfx-20-bolt-02.ogg",
+    "sfx/sfx-20-bolt-03.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-20",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-20-bolt-01.ogg",
+      "sfx/sfx-20-bolt-02.ogg",
+      "sfx/sfx-20-bolt-03.ogg"
+     ],
+     "lufs": -16.0,
+     "note": "탄환 발사"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-21",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-21-explosion-01.ogg",
+      "sfx/sfx-21-explosion-02.ogg",
+      "sfx/sfx-21-explosion-03.ogg"
+     ],
+     "lufs": -15.5,
+     "note": "화염 폭발"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": true,
+   "extraVfx": [
+    {
+     "vfxId": "area_explosion",
+     "frameRange": [
+      0,
+      5
+     ],
+     "timing": "onHit",
+     "anchor": "center",
+     "blend": "add",
+     "cellSize": [
+      128,
+      128
+     ]
+    }
+   ],
+   "notes": "비행 중 magic_bolt 루프(250ms/회), 명중 시 area_explosion 1회(375ms).",
+   "coverageStatus": "COVERED",
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10022,
+   "code": "ice_shard",
+   "name": "얼음 파편",
+   "classId": 2,
+   "type": "magic",
+   "range": 8.0,
+   "mp": 18,
+   "cd": 6.0,
+   "fxKey": "ice",
+   "vfxId": "ice_shard",
+   "frameRange": [
+    0,
+    5
+   ],
+   "anchor": "center",
+   "blend": "additive",
+   "fps": 18,
+   "durationMs": 333,
+   "cellSize": [
+    96,
+    96
+   ],
+   "vfxSource": "atlas-vfx-skills.json",
+   "sfxId": "SFX-22",
+   "sfxFiles": [
+    "sfx/sfx-22-ice-01.ogg",
+    "sfx/sfx-22-ice-02.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-22",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-22-ice-01.ogg",
+      "sfx/sfx-22-ice-02.ogg"
+     ],
+     "lufs": -16.5,
+     "note": "냉기 시전"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-03",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -4.0,
+     "files": [
+      "sfx/sfx-03-hit-01.ogg",
+      "sfx/sfx-03-hit-02.ogg",
+      "sfx/sfx-03-hit-03.ogg"
+     ],
+     "lufs": -17.0,
+     "note": "결정 파열(낮게)"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": false,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "onHit",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "오른쪽 진행 6프레임(333ms). 감속 0.6/3s는 서버 effect.",
+   "coverageStatus": "NEEDS_NEW_VFX",
+   "missingVfxTarget": {
+    "assetKey": "ice_shard",
+    "pack": "redmoonm-skills-vfx-v1",
+    "atlas": "atlas-vfx-skills.json",
+    "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
+   },
+   "resolution": {
+    "status": "DELIVERED",
+    "pack": "redmoonm-skills-vfx-v1",
+    "assetKey": "ice_shard",
+    "atlas": "atlas-vfx-skills.json",
+    "frames": 6,
+    "fps": 18,
+    "loop": false,
+    "anchor": "center",
+    "canvas": [
+     96,
+     96
+    ],
+    "durationMs": 333
+   },
+   "fallbackVfx": {
+    "vfxId": "magic_bolt",
+    "frameRange": [
+     0,
+     3
+    ],
+    "tint": "#3B7FD4",
+    "scale": 1.0,
+    "note": "신규 자산 없이 임시 사용 시(청색 틴트)."
+   }
+  },
+  {
+   "skillId": 10023,
+   "code": "lightning",
+   "name": "번개 창",
+   "classId": 2,
+   "type": "magic",
+   "range": 9.0,
+   "mp": 34,
+   "cd": 15.0,
+   "fxKey": "thunder",
+   "vfxId": "lightning",
+   "frameRange": [
+    0,
+    6
+   ],
+   "anchor": "feet",
+   "blend": "additive",
+   "fps": 20,
+   "durationMs": 350,
+   "cellSize": [
+    96,
+    160
+   ],
+   "vfxSource": "atlas-vfx-skills.json",
+   "sfxId": "SFX-23",
+   "sfxFiles": [
+    "sfx/sfx-23-thunder-01.ogg",
+    "sfx/sfx-23-thunder-02.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-23",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-23-thunder-01.ogg",
+      "sfx/sfx-23-thunder-02.ogg"
+     ],
+     "lufs": -15.5,
+     "note": "낙뢰"
+    }
+   ],
+   "playTiming": "onCast",
+   "loop": false,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "onHit",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "수직 낙뢰, 앵커 feet(지면 낙뢰점). 타격 판정은 시전 후 120ms(프레임 2~3) 권장.",
+   "coverageStatus": "NEEDS_NEW_VFX",
+   "missingVfxTarget": {
+    "assetKey": "lightning",
+    "pack": "redmoonm-skills-vfx-v1",
+    "atlas": "atlas-vfx-skills.json",
+    "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
+   },
+   "resolution": {
+    "status": "DELIVERED",
+    "pack": "redmoonm-skills-vfx-v1",
+    "assetKey": "lightning",
+    "atlas": "atlas-vfx-skills.json",
+    "frames": 7,
+    "fps": 20,
+    "loop": false,
+    "anchor": "feet",
+    "canvas": [
+     96,
+     160
+    ],
+    "durationMs": 350
+   },
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10031,
+   "code": "heal",
+   "name": "치유",
+   "classId": 3,
+   "type": "heal",
+   "range": 6.0,
+   "mp": 20,
+   "cd": 6.0,
+   "fxKey": "light",
+   "vfxId": "heal_aura",
+   "frameRange": [
+    0,
+    5
+   ],
+   "anchor": "feet",
+   "blend": "add",
+   "fps": 12,
+   "durationMs": 500,
+   "cellSize": [
+    96,
+    96
+   ],
+   "vfxSource": "atlas-vfx.json",
+   "sfxId": "SFX-24",
+   "sfxFiles": [
+    "sfx/sfx-24-heal-01.ogg",
+    "sfx/sfx-24-heal-02.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-24",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-24-heal-01.ogg",
+      "sfx/sfx-24-heal-02.ogg"
+     ],
+     "lufs": -19.0,
+     "note": "치유"
+    }
+   ],
+   "playTiming": "onCast",
+   "loop": true,
+   "extraVfx": [],
+   "notes": "시전자/대상 발 기준 루프(500ms/회). 회복량 180은 서버.",
+   "coverageStatus": "COVERED",
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10032,
+   "code": "holy_aura",
+   "name": "성스러운 오라",
+   "classId": 3,
+   "type": "buff",
+   "range": 0,
+   "mp": 28,
+   "cd": 25.0,
+   "fxKey": "aura",
+   "vfxId": "buff_aura",
+   "frameRange": [
+    0,
+    5
+   ],
+   "anchor": "feet",
+   "blend": "add",
+   "fps": 12,
+   "durationMs": 500,
+   "cellSize": [
+    96,
+    96
+   ],
+   "vfxSource": "atlas-vfx.json",
+   "sfxId": "SFX-25",
+   "sfxFiles": [
+    "sfx/sfx-25-aura-01.ogg",
+    "sfx/sfx-25-aura-02.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-25",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-25-aura-01.ogg",
+      "sfx/sfx-25-aura-02.ogg"
+     ],
+     "lufs": -19.0,
+     "note": "오라 시전"
+    }
+   ],
+   "playTiming": "onCast",
+   "loop": true,
+   "extraVfx": [],
+   "notes": "10초 지속. heal_aura 와 같은 계열이라 색 구분(금색) 유지.",
+   "coverageStatus": "COVERED",
+   "fallbackVfx": null
+  },
+  {
+   "skillId": 10033,
+   "code": "judgement_light",
+   "name": "심판의 빛",
+   "classId": 3,
+   "type": "magic",
+   "range": 7.0,
+   "mp": 24,
+   "cd": 7.0,
+   "fxKey": "holy_bolt",
+   "vfxId": "holy_bolt",
+   "frameRange": [
+    0,
+    3
+   ],
+   "anchor": "center",
+   "blend": "additive",
+   "fps": 16,
+   "durationMs": 250,
+   "cellSize": [
+    64,
+    64
+   ],
+   "vfxSource": "atlas-vfx-skills.json",
+   "sfxId": "SFX-20",
+   "sfxFiles": [
+    "sfx/sfx-20-bolt-01.ogg",
+    "sfx/sfx-20-bolt-02.ogg",
+    "sfx/sfx-20-bolt-03.ogg"
+   ],
+   "sfxEvents": [
+    {
+     "timing": "onCast",
+     "sfxId": "SFX-20",
+     "pack": "redmoonm-sfx-combat",
+     "gainDb": 0.0,
+     "files": [
+      "sfx/sfx-20-bolt-01.ogg",
+      "sfx/sfx-20-bolt-02.ogg",
+      "sfx/sfx-20-bolt-03.ogg"
+     ],
+     "lufs": -16.0,
+     "note": "심판의 빛 발사"
+    },
+    {
+     "timing": "onHit",
+     "sfxId": "SFX-03",
+     "pack": "redmoonm-sfx-v1",
+     "gainDb": -3.0,
+     "files": [
+      "sfx/sfx-03-hit-01.ogg",
+      "sfx/sfx-03-hit-02.ogg",
+      "sfx/sfx-03-hit-03.ogg"
+     ],
+     "lufs": -17.0,
+     "note": "빛 충격"
+    }
+   ],
+   "playTiming": "onCastAndHit",
+   "loop": true,
+   "extraVfx": [
+    {
+     "vfxId": "hit_spark",
+     "frameRange": [
+      0,
+      3
+     ],
+     "timing": "onHit",
+     "anchor": "hitPoint",
+     "blend": "add",
+     "cellSize": [
+      64,
+      64
+     ]
+    }
+   ],
+   "notes": "정본 확정(2026-12-09): 10033 = judgement_light. 본 팩에서 금색 전용 탄환 holy_bolt(4f/250ms 루프)를 함께 제작해 대체했습니다.",
+   "coverageStatus": "NEEDS_NEW_VFX",
+   "missingVfxTarget": {
+    "assetKey": "holy_bolt",
+    "pack": "redmoonm-skills-vfx-v1",
+    "atlas": "atlas-vfx-skills.json",
+    "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
+   },
+   "resolution": {
+    "status": "DELIVERED",
+    "pack": "redmoonm-skills-vfx-v1",
+    "assetKey": "holy_bolt",
+    "atlas": "atlas-vfx-skills.json",
+    "frames": 4,
+    "fps": 16,
+    "loop": true,
+    "anchor": "center",
+    "canvas": [
+     64,
+     64
+    ],
+    "durationMs": 250
+   },
+   "fallbackVfx": {
+    "vfxId": "magic_bolt",
+    "frameRange": [
+     0,
+     3
+    ],
+    "tint": "#EBCB5A",
+    "note": "금색 전용 자산을 쓰지 않을 때의 대체안(보라 탄환 + 금색 틴트)."
+   }
+  }
+ ],
+ "validation": {
+  "issues": [],
+  "ok": true
+ }
+}

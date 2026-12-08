@@ -649,15 +649,48 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         } else {
             inventoryNotice.text = "${list.gold} G · ${list.items.size}종"
             for (item in list.items) {
-                val row = TextView(this)
-                row.text = "${item.name}${if (item.enhanceLevel > 0) " +${item.enhanceLevel}" else ""} ×${item.quantity}" +
-                    (if (item.equipped) "  (장착)" else "")
-                row.setTextColor(getColor(R.color.text_primary))
-                row.textSize = 12f
+                val row = LinearLayout(this)
+                row.orientation = LinearLayout.HORIZONTAL
+                row.gravity = android.view.Gravity.CENTER_VERTICAL
                 row.setPadding(0, dp(4), 0, dp(4))
+                // 아이콘: itemCode 접두어로 art/items 10종 중 하나를 고른다(비어 있으면 기본).
+                val icon = android.widget.ImageView(this)
+                val size = dp(36)
+                icon.layoutParams = LinearLayout.LayoutParams(size, size).also { it.marginEnd = dp(8) }
+                icon.setImageBitmap(itemIcon(item.itemCode))
+                row.addView(icon)
+
+                val label = TextView(this)
+                label.text = "${item.name}${if (item.enhanceLevel > 0) " +${item.enhanceLevel}" else ""} ×${item.quantity}" +
+                    (if (item.equipped) "  (장착)" else "")
+                label.setTextColor(getColor(R.color.text_primary))
+                label.textSize = 12f
+                row.addView(label)
                 inventoryList.addView(row)
             }
         }
+    }
+
+    /** 소지품 아이콘 캐시(접두어 → art/items 인덱스). */
+    private val itemIcons = HashMap<Int, android.graphics.Bitmap?>()
+
+    private fun itemIcon(code: String): android.graphics.Bitmap? {
+        val index = when {
+            code.startsWith("wp_") -> 0     // 무기
+            code.startsWith("ar_") -> 1     // 방어구
+            code.startsWith("ac_") -> 4     // 장신구
+            code.startsWith("gn_") -> 7     // 보석·재료
+            code.startsWith("po") || code.contains("potion") -> 2
+            else -> 2
+        }
+        itemIcons[index]?.let { return it }
+        val bmp = try {
+            assets.open("art/items/items-%02d.png".format(index)).use { android.graphics.BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
+        itemIcons[index] = bmp
+        return bmp
     }
 
     override fun onConnectionLost(reason: String, willReconnect: Boolean) {

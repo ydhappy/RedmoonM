@@ -13,8 +13,8 @@ object HudTokens {
     const val INK_SOFT = 0xFF3A362F.toInt()
     const val PAPER = 0xFFF2E9D8.toInt()
     const val PANEL = 0xFF18161A.toInt()
-    const val PANEL_EDGE = 0xFFC9A227.toInt()
-    const val GOLD_LIGHT = 0xFFEBCB5A.toInt()
+    const val PANEL_EDGE = 0xFF8A6E32.toInt()   // 밝은 금색 → 어두운 청동
+    const val GOLD_LIGHT = 0xFFD9B75A.toInt()
     const val HP = 0xFFD8443C.toInt()
     const val MP = 0xFF3B7FD4.toInt()
     const val EXP = 0xFF7BC24A.toInt()
@@ -28,9 +28,9 @@ object HudTokens {
     const val ALPHA_SHADOW = 0.35f
 
     // ---------------------------------------------------------------- 글자 5단계
-    const val TYPE_CAPTION = 16
-    const val TYPE_BODY = 20
-    const val TYPE_SUBTITLE = 24
+    const val TYPE_CAPTION = 13
+    const val TYPE_BODY = 16
+    const val TYPE_SUBTITLE = 19
     const val TYPE_TITLE = 32
     const val TYPE_DISPLAY = 48
     const val LINE_HEIGHT = 1.35f

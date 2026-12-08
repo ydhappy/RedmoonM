@@ -119,14 +119,14 @@ object LayoutContract {
     // --- 전투 버튼(우하단). 공격 168, 스킬·AUTO 120
     val attack = BaseRect(1720, 880, 168, 168, HAnchor.RIGHT, VAnchor.BOTTOM)
 
+    /** 정본 스킬이 직업당 3종이므로 스킬 버튼은 3칸이다(4번째 칸은 AUTO). */
     val skills = listOf(
         BaseRect(1544, 600, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
         BaseRect(1672, 600, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
         BaseRect(1544, 728, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
-        BaseRect(1672, 728, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM),
     )
 
-    val auto = BaseRect(1544, 856, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM)
+    val auto = BaseRect(1672, 728, 120, 120, HAnchor.RIGHT, VAnchor.BOTTOM)
 
     /**
      * 드롭다운(열림 상태 오버레이): 4열 × 3행, 셀 120×120, 12항목.
@@ -154,7 +154,6 @@ object LayoutContract {
         "skill1" -> skills[0]
         "skill2" -> skills[1]
         "skill3" -> skills[2]
-        "skill4" -> skills[3]
         "auto" -> auto
         "menuTrigger" -> menuTrigger
         else -> error("unknown element: $name")
@@ -162,7 +161,7 @@ object LayoutContract {
 
     val closedNames = listOf(
         "profile", "buff", "minimap", "chat", "quickslot",
-        "exp", "attack", "skill1", "skill2", "skill3", "skill4", "auto", "menuTrigger",
+        "exp", "attack", "skill1", "skill2", "skill3", "auto", "menuTrigger",
     )
 }
 
@@ -340,7 +339,6 @@ class HudGeometry(
         "skill1" to skillRects[0],
         "skill2" to skillRects[1],
         "skill3" to skillRects[2],
-        "skill4" to skillRects[3],
         "auto" to autoRect,
         "menuTrigger" to menuTriggerRect,
     )
@@ -355,7 +353,6 @@ class HudGeometry(
         add("skill1" to skillRects[0])
         add("skill2" to skillRects[1])
         add("skill3" to skillRects[2])
-        add("skill4" to skillRects[3])
         for (i in quickRects.indices) add("quick$i" to quickRects[i])
     }
 

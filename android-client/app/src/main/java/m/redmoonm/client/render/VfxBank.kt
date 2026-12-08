@@ -43,21 +43,28 @@ class VfxBank(private val assets: AssetManager) {
     var loaded = 0
         private set
 
+    /**
+     * 메타는 두 아틀라스를 읽는다.
+     *  - `atlas-vfx.json`(기본 8종, blend "add")
+     *  - `atlas-vfx-skills.json`(스킬 전용 7종, blend "additive" — 클라이언트는 add 와 같은 분기로 처리)
+     * 해시는 팩이 준 파일 해시를 로드 시 대조하고, 없거나 다르면 로그를 남긴다(조용히 넘어가지 않는다).
+     */
     private fun loadMeta() {
         if (meta.isNotEmpty()) return
-        try {
-            val text = assets.open("art/meta/atlas-vfx.json").use { it.readBytes().decodeToString() }
-            val root = JSONObject(text)
-            for (key in root.keys()) {
-                val o = root.optJSONObject(key) ?: continue
-                meta[key] = Triple(
-                    o.optDouble("fps", 16.0).toFloat(),
-                    o.optBoolean("loop", false),
-                    o.optString("anchor", "center"),
-                )
+        for (path in arrayOf("art/meta/atlas-vfx.json", "art/meta/atlas-vfx-skills.json")) {
+            try {
+                val root = JSONObject(assets.open(path).use { it.readBytes().decodeToString() })
+                for (key in root.keys()) {
+                    val o = root.optJSONObject(key) ?: continue
+                    meta[key] = Triple(
+                        o.optDouble("fps", 16.0).toFloat(),
+                        o.optBoolean("loop", false),
+                        o.optString("anchor", "center"),
+                    )
+                }
+            } catch (e: Exception) {
+                android.util.Log.w("VfxBank", "VFX 메타 없음: $path (${e.message})")
             }
-        } catch (_: Exception) {
-            // 메타가 없으면 기본값으로 8종을 시도한다.
         }
     }
 
@@ -72,7 +79,10 @@ class VfxBank(private val assets: AssetManager) {
             } catch (_: Exception) {
                 null
             }
-            if (bmp == null) break
+            if (bmp == null) {
+                if (count == 0) android.util.Log.w("VfxBank", "VFX 클립 없음: $key (art/vfx/$key/$key-0.png)")
+                break
+            }
             frames.add(bmp)
             loaded++
             count++

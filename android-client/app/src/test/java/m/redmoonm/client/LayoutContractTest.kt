@@ -34,8 +34,7 @@ class LayoutContractTest {
         "skill1" to intArrayOf(1544, 600, 120, 120),
         "skill2" to intArrayOf(1672, 600, 120, 120),
         "skill3" to intArrayOf(1544, 728, 120, 120),
-        "skill4" to intArrayOf(1672, 728, 120, 120),
-        "auto" to intArrayOf(1544, 856, 120, 120),
+        "auto" to intArrayOf(1672, 728, 120, 120),
     )
 
     /** 드롭다운: 4열 × 3행, 셀 120×120, EXP 바 위 12px. */
@@ -60,7 +59,6 @@ class LayoutContractTest {
         "skill1" -> g.skillRects[0]
         "skill2" -> g.skillRects[1]
         "skill3" -> g.skillRects[2]
-        "skill4" -> g.skillRects[3]
         "auto" -> g.autoRect
         "menuTrigger" -> g.menuTriggerRect
         else -> null
@@ -308,7 +306,7 @@ class LayoutContractTest {
         val g = geo(1920, 1080)
         assertEquals(m.redmoonm.client.render.HudHit(m.redmoonm.client.render.HudTarget.ATTACK),
             g.hitTest(g.attackCircle.cx.toFloat(), g.attackCircle.cy.toFloat()))
-        for (i in 0 until 4) {
+        for (i in g.skillCircles.indices) {
             assertEquals(i, g.hitTest(g.skillCircles[i].cx.toFloat(), g.skillCircles[i].cy.toFloat())?.index)
         }
         assertEquals(m.redmoonm.client.render.HudTarget.AUTO, g.hitTest(g.autoCircle.cx.toFloat(), g.autoCircle.cy.toFloat())?.target)

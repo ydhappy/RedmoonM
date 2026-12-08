@@ -7,11 +7,12 @@
       "code": "slash",
       "name": "강타",
       "type": "melee",
-      "power": 208,
+      "power": 600,
       "mp": 12,
       "cd": 4.0,
       "range": 1.5,
-      "fx": "slash"
+      "fx": "slash",
+      "dpsRatio": 1.25
     },
     {
       "id": 10002,
@@ -19,14 +20,15 @@
       "code": "shield_bash",
       "name": "방패 밀치기",
       "type": "melee",
-      "power": 144,
+      "power": 1200,
       "mp": 16,
       "cd": 8.0,
       "range": 1.5,
       "fx": "impact",
       "effect": {
         "stun": 1.5
-      }
+      },
+      "dpsRatio": 1.25
     },
     {
       "id": 10003,
@@ -34,11 +36,12 @@
       "code": "whirlwind",
       "name": "회전 베기",
       "type": "aoe",
-      "power": 110,
+      "power": 1656,
       "mp": 24,
       "cd": 12.0,
       "range": 2.5,
-      "fx": "whirl"
+      "fx": "whirl",
+      "dpsRatio": 1.15
     },
     {
       "id": 10011,
@@ -46,11 +49,12 @@
       "code": "aimed_shot",
       "name": "조준 사격",
       "type": "ranged",
-      "power": 232,
+      "power": 863,
       "mp": 14,
       "cd": 5.0,
       "range": 8.0,
-      "fx": "arrow"
+      "fx": "arrow",
+      "dpsRatio": 1.25
     },
     {
       "id": 10012,
@@ -58,11 +62,12 @@
       "code": "arrow_rain",
       "name": "화살 세례",
       "type": "aoe",
-      "power": 85,
+      "power": 2222,
       "mp": 26,
       "cd": 14.0,
       "range": 7.0,
-      "fx": "arrows"
+      "fx": "arrows",
+      "dpsRatio": 1.15
     },
     {
       "id": 10013,
@@ -78,7 +83,8 @@
       "effect": {
         "speed": 1.4,
         "dur": 6
-      }
+      },
+      "dpsRatio": null
     },
     {
       "id": 10021,
@@ -86,11 +92,12 @@
       "code": "fireball",
       "name": "화염구",
       "type": "magic",
-      "power": 256,
+      "power": 405,
       "mp": 22,
       "cd": 3.0,
       "range": 9.0,
-      "fx": "fire"
+      "fx": "fire",
+      "dpsRatio": 1.25
     },
     {
       "id": 10022,
@@ -98,7 +105,7 @@
       "code": "ice_shard",
       "name": "얼음 파편",
       "type": "magic",
-      "power": 192,
+      "power": 810,
       "mp": 18,
       "cd": 6.0,
       "range": 8.0,
@@ -106,7 +113,8 @@
       "effect": {
         "slow": 0.6,
         "dur": 3
-      }
+      },
+      "dpsRatio": 1.25
     },
     {
       "id": 10023,
@@ -114,11 +122,12 @@
       "code": "lightning",
       "name": "번개 창",
       "type": "magic",
-      "power": 320,
+      "power": 2025,
       "mp": 34,
       "cd": 15.0,
       "range": 9.0,
-      "fx": "thunder"
+      "fx": "thunder",
+      "dpsRatio": 1.25
     },
     {
       "id": 10031,
@@ -130,7 +139,8 @@
       "mp": 20,
       "cd": 6.0,
       "range": 6.0,
-      "fx": "light"
+      "fx": "light",
+      "dpsRatio": null
     },
     {
       "id": 10032,
@@ -146,7 +156,8 @@
       "effect": {
         "def": 12,
         "dur": 10
-      }
+      },
+      "dpsRatio": null
     },
     {
       "id": 10033,
@@ -154,7 +165,7 @@
       "code": "judgement_light",
       "name": "심판의 빛",
       "type": "magic",
-      "power": 280,
+      "power": 998,
       "mp": 24,
       "cd": 7.0,
       "range": 7.0,
@@ -162,8 +173,9 @@
       "effect": {
         "def": 18,
         "dur": 8
-      }
+      },
+      "dpsRatio": 1.25
     }
   ],
-  "balanceNote": "기본 공격 = 100 기준. 위력 160 이상은 DPS 우위, 130~160은 쿨 대비 조건부 우위."
+  "balanceNote": "직업별 기본 공격 DPS = 100 × atkSpeed(기사1.20/궁수1.38/마법사1.08/사제1.14). 공격 스킬 power/cd ≥ 기본DPS×1.25(AoE 1.15)가 되도록 위력 산정. dpsRatio 필드로 검증."
 }

@@ -87,7 +87,7 @@
       "name": "회복 물약(소)",
       "kind": "consume",
       "stack": 50,
-      "price": 30,
+      "price": 10,
       "effect": {
         "hp": 120
       }
@@ -98,7 +98,7 @@
       "name": "마나 물약(소)",
       "kind": "consume",
       "stack": 50,
-      "price": 40,
+      "price": 12,
       "effect": {
         "mp": 90
       }
@@ -128,5 +128,5 @@
       "price": 0
     }
   ],
-  "note": "금화 주머니 판매가 60(구 500). 15분 내 장비 풀구매 방지."
+  "note": "판매가 = price × 0.35. 금화 주머니 price 60 → 환매 21G."
 }

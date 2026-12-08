@@ -26,7 +26,7 @@ public class MvpCatalogTests
         JsonDocument.Parse(File.ReadAllText(Path.Combine(Bundle.Directory, file)));
 
     [Fact]
-    public void Loader_ReadsAllSixFiles()
+    public void Loader_ReadsAllSeedFiles()
     {
         Assert.Equal("mvp-1", Bundle.Version);
         Assert.Equal(4, Bundle.Classes.Count);
@@ -35,6 +35,7 @@ public class MvpCatalogTests
         Assert.Equal(3, Bundle.Npcs.Count);
         Assert.Equal(12, Bundle.Skills.Count);
         Assert.Equal(1, Bundle.Map.Id);
+        Assert.NotNull(Bundle.World);            // world.json (256×192 대륙 격자)
     }
 
     [Fact]
@@ -132,10 +133,11 @@ public class MvpCatalogTests
         Assert.Equal("consume", potion.Kind);
         Assert.Equal(120, potion.Effect["hp"]);
         Assert.Equal(50, potion.Stack);
-        Assert.Equal(30, potion.Price);
+        Assert.Equal(10, potion.Price);
 
         var mana = catalog.Item(2002)!;
         Assert.Equal(90, mana.Effect["mp"]);
+        Assert.Equal(12, mana.Price);
 
         var chest = catalog.Item(3003)!;
         Assert.Equal(1, chest.Stack);
@@ -161,7 +163,7 @@ public class MvpCatalogTests
         }
 
         var fireball = catalog.Skill(10021)!;
-        Assert.Equal(256, fireball.Power);
+        Assert.Equal(405, fireball.Power);
         Assert.Equal(22, fireball.Mp);
         Assert.Equal(3.0, fireball.Cd, 3);
         Assert.Equal(9.0, fireball.Range, 3);
@@ -170,7 +172,7 @@ public class MvpCatalogTests
     }
 
     [Fact]
-    public void Shop_MerchantSellsThreeItemsAtSeedPriceWith35PercentSell()
+    public void Shop_MerchantSellsSeedStockAtSeedPriceWith35PercentSell()
     {
         var catalog = Catalog;
         var merchant = catalog.Npc(7001)!;
@@ -178,12 +180,13 @@ public class MvpCatalogTests
         Assert.Equal("shop", merchant.Kind);
         Assert.Equal(0.35, merchant.BuyRatio, 3);
 
+        // 정본 상인 재고: 물약 2종 + 장비 5종(가죽 상의·무쇠 장검·단궁·지팡이·원형 방패)
         var stock = catalog.ShopStock(merchant);
-        Assert.Equal(new[] { 2001, 2002, 1003 }, stock.Select(row => row.Item.Id));
+        Assert.Equal(new[] { 2001, 2002, 1003, 1001, 1004, 1005, 1002 }, stock.Select(row => row.Item.Id));
 
         var potion = stock.Single(row => row.Item.Id == 2001);
-        Assert.Equal(30, potion.Price);
-        Assert.Equal(11, potion.SellPrice);      // 30 × 0.35 = 10.5 → 11
+        Assert.Equal(10, potion.Price);
+        Assert.Equal(4, potion.SellPrice);       // 10 × 0.35 = 3.5 → 4
         Assert.Equal(420, MvpCatalog.SellPrice(catalog.Item(1001)!)); // 1200 × 0.35
         Assert.Equal(0, MvpCatalog.SellPrice(catalog.Item(3003)!));   // price 0 은 판매 불가
     }
@@ -201,7 +204,7 @@ public class MvpCatalogTests
         var quest = catalog.Quest(9001)!;
         Assert.Equal(5001, quest.TargetMonster);
         Assert.Equal(5, quest.Count);
-        Assert.Equal(800, quest.RewardGold);
+        Assert.Equal(180, quest.RewardGold);
         Assert.Equal(260, quest.RewardExp);
         Assert.Equal(7002, catalog.QuestGiver(9001)!.Id);
         Assert.Equal("촌장", catalog.QuestGiver(9001)!.Name);
@@ -247,16 +250,16 @@ public class MvpCatalogTests
         Assert.Equal(22, wolf.Atk);
         Assert.Equal(6, wolf.Def);
         Assert.Equal(2, wolf.Mdef);
-        Assert.Equal(42, wolf.Exp);
-        Assert.Equal(12, wolf.Gold);
-        Assert.Equal(0.25, wolf.DropRate, 3);
+        Assert.Equal(17, wolf.Exp);
+        Assert.Equal(2, wolf.Gold);
+        Assert.Equal(0.15, wolf.DropRate, 3);
         Assert.Equal(new[] { 3001 }, wolf.Drop);
 
         var golem = catalog.Monster(5005)!;
         Assert.Equal(22, golem.Level);
         Assert.Equal(1680, golem.Hp);
         Assert.Equal(18, golem.Mdef);
-        Assert.Equal(0.08, golem.DropRate, 3);
+        Assert.Equal(0.03, golem.DropRate, 3);
 
         // 월드 템플릿에는 마법 방어·이동 속도·드롭 후보가 함께 실린다.
         var template = catalog.MonsterTemplates.Single(t => t.TemplateId == 5001);
@@ -314,7 +317,7 @@ public class MvpCatalogTests
         Assert.Equal("aoe", skills.Single(s => s.Id == "10003").Kind);
         Assert.Equal("buff", skills.Single(s => s.Id == "10013").Kind);
         Assert.Equal("heal", skills.Single(s => s.Id == "10031").Kind);
-        Assert.Equal(2.08, skills.Single(s => s.Id == "10001").Coefficient, 3);
+        Assert.Equal(6.0, skills.Single(s => s.Id == "10001").Coefficient, 3);
 
         var classes = catalog.ToClassDefinitions();
         Assert.Equal(4, classes.Count);

@@ -150,6 +150,54 @@ public sealed record MvpMapDef(
     }
 }
 
+public sealed record MvpWorldRegion(
+    string Id,
+    string Name,
+    int X,
+    int Y,
+    int W,
+    int H,
+    string LevelRange,
+    string Kind);
+
+public sealed record MvpWorldPortal(
+    string Id,
+    string FromMap,
+    int FromX,
+    int FromY,
+    string ToMap,
+    int ToX,
+    int ToY,
+    string Label);
+
+public sealed record MvpWorldSpawn(string Kind, string Region, int X, int Y);
+
+/// <summary>
+/// seed/mvp/world.json — 대륙 격자(256×192, 타일 32px). 지역·포털·마을 스폰 좌표를 담는다.
+/// 걷기 판정은 <see cref="Walkable"/> 타일 목록만 본다(지형 범례 인덱스 기준).
+/// </summary>
+public sealed record MvpWorldDef(
+    string Id,
+    string Name,
+    int TileSize,
+    int Width,
+    int Height,
+    IReadOnlyDictionary<int, string> TerrainLegend,
+    IReadOnlyList<int> Walkable,
+    IReadOnlyList<MvpWorldRegion> Regions,
+    IReadOnlyList<MvpWorldPortal> Portals,
+    IReadOnlyList<MvpWorldSpawn> Spawns,
+    IReadOnlyList<IReadOnlyList<int>> Grid)
+{
+    /// <summary>격자 밖이면 -1.</summary>
+    public int TileAt(int x, int y) =>
+        x < 0 || y < 0 || y >= Grid.Count || x >= Grid[y].Count ? -1 : Grid[y][x];
+
+    public bool IsWalkable(int x, int y) => Walkable.Contains(TileAt(x, y));
+
+    public MvpWorldRegion? Region(string id) => Regions.FirstOrDefault(r => r.Id == id);
+}
+
 public sealed record MvpSeedBundle(
     string Directory,
     string Version,
@@ -158,7 +206,8 @@ public sealed record MvpSeedBundle(
     IReadOnlyList<MvpMonsterDef> Monsters,
     IReadOnlyList<MvpNpcDef> Npcs,
     IReadOnlyList<MvpSkillDef> Skills,
-    MvpMapDef Map);
+    MvpMapDef Map,
+    MvpWorldDef? World = null);
 
 /// <summary>
 /// seed/mvp/*.json 로더. 기존 <see cref="SeedLoader"/>(seed/*.json)와 별개로 동작하며,
@@ -374,7 +423,84 @@ public static class MvpSeedLoader
             Monsters: monsterList,
             Npcs: npcList,
             Skills: skillList,
-            Map: mapDef);
+            Map: mapDef,
+            World: LoadWorld(directory));
+    }
+
+    /// <summary>world.json 이 있으면 읽는다(없으면 null — 6종만 있는 번들도 허용).</summary>
+    public static MvpWorldDef? LoadWorld(string directory)
+    {
+        var path = Path.Combine(directory, "world.json");
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        using var doc = JsonDocument.Parse(File.ReadAllText(path));
+        var root = doc.RootElement;
+        var size = root.GetProperty("size");
+
+        var legend = new Dictionary<int, string>();
+        foreach (var property in root.GetProperty("terrainLegend").EnumerateObject())
+        {
+            legend[int.Parse(property.Name)] = property.Value.GetString() ?? string.Empty;
+        }
+
+        var walkable = root.GetProperty("walkable").EnumerateArray().Select(v => v.GetInt32()).ToList();
+
+        var regions = Rows(root, "regions")
+            .Select(e =>
+            {
+                var rect = e.GetProperty("rect");
+                return new MvpWorldRegion(
+                    Id: Str(e, "id"),
+                    Name: Str(e, "name"),
+                    X: Int(rect, "x"),
+                    Y: Int(rect, "y"),
+                    W: Int(rect, "w"),
+                    H: Int(rect, "h"),
+                    LevelRange: Str(e, "levelRange"),
+                    Kind: Str(e, "kind"));
+            })
+            .ToList();
+
+        var portals = Rows(root, "portals")
+            .Select(e =>
+            {
+                var from = e.GetProperty("from");
+                var to = e.GetProperty("to");
+                return new MvpWorldPortal(
+                    Id: Str(e, "id"),
+                    FromMap: Str(from, "map"),
+                    FromX: Int(from, "x"),
+                    FromY: Int(from, "y"),
+                    ToMap: Str(to, "map"),
+                    ToX: Int(to, "x"),
+                    ToY: Int(to, "y"),
+                    Label: Str(e, "label"));
+            })
+            .ToList();
+
+        var spawns = Rows(root, "spawns")
+            .Select(e => new MvpWorldSpawn(Str(e, "kind"), Str(e, "region"), Int(e, "x"), Int(e, "y")))
+            .ToList();
+
+        var grid = root.GetProperty("grid").EnumerateArray()
+            .Select(row => (IReadOnlyList<int>)row.EnumerateArray().Select(v => v.GetInt32()).ToList())
+            .ToList();
+
+        return new MvpWorldDef(
+            Id: Str(root, "id"),
+            Name: Str(root, "name"),
+            TileSize: Int(root, "tileSize", 32),
+            Width: Int(size, "w"),
+            Height: Int(size, "h"),
+            TerrainLegend: legend,
+            Walkable: walkable,
+            Regions: regions,
+            Portals: portals,
+            Spawns: spawns,
+            Grid: grid);
     }
 
     /// <summary>

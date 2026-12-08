@@ -9,15 +9,17 @@
       "hp": 340,
       "atk": 22,
       "def": 6,
-      "exp": 42,
+      "exp": 17,
       "drop": [
         3001
       ],
       "speed": 1.6,
       "aggro": 4,
       "mdef": 2,
-      "gold": 12,
-      "dropRate": 0.25
+      "gold": 2,
+      "dropRate": 0.15,
+      "grade": "normal",
+      "expBase": 17
     },
     {
       "id": 5002,
@@ -27,15 +29,17 @@
       "hp": 520,
       "atk": 31,
       "def": 12,
-      "exp": 68,
+      "exp": 56,
       "drop": [
         1003
       ],
       "speed": 1.3,
       "aggro": 5,
       "mdef": 6,
-      "gold": 21,
-      "dropRate": 0.18
+      "gold": 3,
+      "dropRate": 0.01,
+      "grade": "elite",
+      "expBase": 31
     },
     {
       "id": 5003,
@@ -45,15 +49,17 @@
       "hp": 180,
       "atk": 12,
       "def": 4,
-      "exp": 20,
+      "exp": 8,
       "drop": [
         2001
       ],
       "speed": 0.8,
       "aggro": 2,
       "mdef": 1,
-      "gold": 5,
-      "dropRate": 0.35
+      "gold": 2,
+      "dropRate": 0.21,
+      "grade": "normal",
+      "expBase": 8
     },
     {
       "id": 5004,
@@ -63,7 +69,7 @@
       "hp": 880,
       "atk": 44,
       "def": 18,
-      "exp": 120,
+      "exp": 88,
       "drop": [
         1001,
         2002
@@ -71,8 +77,10 @@
       "speed": 1.4,
       "aggro": 6,
       "mdef": 9,
-      "gold": 38,
-      "dropRate": 0.12
+      "gold": 4,
+      "dropRate": 0.01,
+      "grade": "elite",
+      "expBase": 49
     },
     {
       "id": 5005,
@@ -82,15 +90,17 @@
       "hp": 1680,
       "atk": 62,
       "def": 34,
-      "exp": 240,
+      "exp": 316,
       "drop": [
         3002
       ],
       "speed": 0.7,
       "aggro": 7,
       "mdef": 18,
-      "gold": 70,
-      "dropRate": 0.08
+      "gold": 7,
+      "dropRate": 0.03,
+      "grade": "boss",
+      "expBase": 79
     }
   ],
   "note": "Lv23~60 사냥터는 다음 슬라이스에서 추가(현 MVP는 5종 한정)"

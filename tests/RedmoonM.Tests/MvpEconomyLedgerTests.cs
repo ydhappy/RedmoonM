@@ -42,7 +42,7 @@ public class MvpEconomyLedgerTests
         Assert.Equal(first.ItemId, second.ItemId);
         Assert.Equal(first.Quantity, second.Quantity);
 
-        Assert.Equal(1000 - 60, session.Player.Gold);       // 30 × 2 = 60, 한 번만 차감
+        Assert.Equal(1000 - 20, session.Player.Gold);       // 10 × 2 = 20, 한 번만 차감
         var bag = await fixture.Core.MvpInventoryAsync(session);
         Assert.Equal(2, bag!.Items.Single(i => i.ItemId == 2001).Quantity); // 두 번 더해지지 않음
     }
@@ -59,7 +59,7 @@ public class MvpEconomyLedgerTests
 
         Assert.True(a!.Success);
         Assert.True(b!.Success);
-        Assert.Equal(1000 - 60, session.Player.Gold);
+        Assert.Equal(1000 - 20, session.Player.Gold);
     }
 
     [Fact]
@@ -79,7 +79,7 @@ public class MvpEconomyLedgerTests
 
         Assert.True(first!.Success);
         Assert.Equal(first.Gold, second!.Gold);
-        Assert.Equal(goldBefore + 11, session.Player.Gold);   // 30 × 0.35 = 10.5 → 11, 한 번만
+        Assert.Equal(goldBefore + 4, session.Player.Gold);   // 10 × 0.35 = 3.5 → 4, 한 번만
     }
 
     [Fact]
@@ -103,14 +103,14 @@ public class MvpEconomyLedgerTests
         var session = await JoinAsync(fixture, "ledger05", "원장다섯");
         session.Player!.Gold = 10_000;
 
-        // 같은 캐릭터에 서로 다른 키 5건을 동시에 보낸다(30 × 5 = 150).
+        // 같은 캐릭터에 서로 다른 키 5건을 동시에 보낸다(10 × 5 = 50).
         var tasks = Enumerable.Range(0, 5)
             .Select(i => fixture.Core.MvpShopBuyAsync(session, new MvpShopBuyRequest(2001, 1, $"concurrent-{i}")))
             .ToList();
         var results = await Task.WhenAll(tasks);
 
         Assert.All(results, r => Assert.True(r!.Success));
-        Assert.Equal(10_000 - 150, session.Player.Gold);
+        Assert.Equal(10_000 - 50, session.Player.Gold);
 
         var bag = await fixture.Core.MvpInventoryAsync(session);
         Assert.Equal(5, bag!.Items.Single(i => i.ItemId == 2001).Quantity);
@@ -129,7 +129,7 @@ public class MvpEconomyLedgerTests
         var results = await Task.WhenAll(tasks);
 
         Assert.All(results, r => Assert.True(r!.Success));
-        Assert.Equal(1000 - 30, session.Player.Gold);
+        Assert.Equal(1000 - 10, session.Player.Gold);
     }
 
     [Fact]
@@ -174,6 +174,6 @@ public class MvpEconomyLedgerTests
 
         Assert.Equal(expAfterKill, session.Player.Exp);
         Assert.Equal(goldAfterKill, session.Player.Gold);
-        Assert.Equal(20, reward.Exp);   // 첫 처리 결과를 그대로 돌려준다
+        Assert.Equal(8, reward.Exp);   // 첫 처리 결과를 그대로 돌려준다
     }
 }

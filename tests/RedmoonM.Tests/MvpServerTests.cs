@@ -149,7 +149,7 @@ public class MvpServerTests
         Assert.Equal(10, monsters.Count);
         Assert.Equal(5, monsters.Select(m => m.TemplateId).Distinct().Count());
         Assert.Contains(monsters, m => m.TemplateId == 5003 && m.X == 8 && m.Y == 4);
-        Assert.Contains(monsters, m => m.TemplateId == 5005 && m.X == 12 && m.Y == 7);
+        Assert.Contains(monsters, m => m.TemplateId == 5005 && m.X == 13 && m.Y == 7);
 
         Assert.Equal(3, npcs.Count);
         Assert.Contains(npcs, n => n is { NpcId: 7001, X: 2, Y: 4 });
@@ -243,9 +243,9 @@ public class MvpServerTests
         var shopList = transport.Last(Opcode.MvpShopList);
         Assert.NotNull(shopList);
         var list = MvpShopListResponse.Parse(shopList!.Value.Body);
-        Assert.Equal(3, list.Items.Count);
-        Assert.Equal(new[] { 2001, 2002, 1003 }, list.Items.Select(i => i.ItemId));
-        Assert.Equal(11, list.Items.Single(i => i.ItemId == 2001).SellPrice);
+        Assert.Equal(7, list.Items.Count);
+        Assert.Equal(new[] { 2001, 2002, 1003, 1001, 1004, 1005, 1002 }, list.Items.Select(i => i.ItemId));
+        Assert.Equal(4, list.Items.Single(i => i.ItemId == 2001).SellPrice);
     }
 
     [Fact]
@@ -272,17 +272,17 @@ public class MvpServerTests
 
         var buy = await fixture.Core.MvpShopBuyAsync(session, new MvpShopBuyRequest(2001, 2, "t-buy-roundtrip"));
         Assert.True(buy!.Success);
-        Assert.Equal(1000 - 60, session.Player.Gold);
+        Assert.Equal(1000 - 20, session.Player.Gold);
 
         var inventory = await fixture.Core.MvpInventoryAsync(session);
         var potion = inventory!.Items.Single(i => i.ItemId == 2001);
         Assert.Equal(2, potion.Quantity);
-        Assert.Equal(11, potion.SellPrice);
+        Assert.Equal(4, potion.SellPrice);          // 10 × 0.35 = 3.5 → 4
         Assert.True(potion.Slot >= 1);
 
         var sell = await fixture.Core.MvpShopSellAsync(session, new MvpShopSellRequest(potion.Slot, 1, "t-sell-roundtrip"));
         Assert.True(sell!.Success);
-        Assert.Equal(1000 - 60 + 11, session.Player.Gold);
+        Assert.Equal(1000 - 20 + 4, session.Player.Gold);
 
         var after = await fixture.Core.MvpInventoryAsync(session);
         Assert.Equal(1, after!.Items.Single(i => i.ItemId == 2001).Quantity);
@@ -291,8 +291,8 @@ public class MvpServerTests
     [Fact]
     public async Task ShopBuy_OtherClassGear_IsRefusedWithE20()
     {
-        // 현재 상인 재고(2001·2002·1003)에는 직업 제한 장비가 없다. 상점 E20 경로를 실제로 태우기 위해
-        // 단궁(1004, 궁수 전용)을 sell 목록에 넣은 시드로 이 테스트만 세운다.
+        // 정본 상인 재고에 단궁(1004, 궁수 전용)이 들어 있다. 기사가 사면 E20 으로 거절돼야 한다
+        // (재고를 명시적으로 고정해 시드가 바뀌어도 이 경로가 계속 검증되게 한다).
         var bundle = WithMerchantStock(1004);
         using var fixture = new MvpGameFixture(bundle: bundle);
         var transport = new FakeTransport();
@@ -419,8 +419,8 @@ public class MvpServerTests
 
         Assert.True(result!.Success);
         Assert.True(result.Killed);
-        Assert.Equal(20, session.Player!.Exp);       // 풀슬라임 exp 20
-        Assert.Equal(5, session.Player.Gold);        // gold 5 × rand(0.8,1.2)=1.0
+        Assert.Equal(8, session.Player!.Exp);        // 풀슬라임 exp 8
+        Assert.Equal(2, session.Player.Gold);        // gold 2 × rand(0.8,1.2)=1.0
         Assert.Contains(session.PendingEvents, e => e.Contains("처치"));
         Assert.True(monster.Hp == 0);
     }
@@ -456,8 +456,8 @@ public class MvpServerTests
         var damage = before - monster.Hp;
 
         Assert.True(result!.Success);
-        // matk = round(18 × 1.3) = 23, power 256, mdef 1 → 23 × 2.56 × (1 − 1/141) ≈ 58.5 → 58
-        Assert.Equal(58, damage);
+        // matk = round(18 × 1.3) = 23, power 405, mdef 1 → 23 × 4.05 × (1 − 1/141) ≈ 92.5 → 92
+        Assert.Equal(92, damage);
     }
 
     // ---------------------------------------------------------------- 퀘스트
@@ -499,10 +499,10 @@ public class MvpServerTests
         Assert.Equal(5, last.Goal);
         Assert.Equal(MvpQuestStates.Rewarded, last.State);
 
-        Assert.Equal(goldBefore + 5 * 12 + 800, session.Player.Gold);   // 늑대 gold 12 + 보상 800
-        // exp: 늑대 5 × 42 + 보상 260 = 470 → L1 60, L2 176 을 넘겨 Lv3 · 잔여 234
+        Assert.Equal(goldBefore + 5 * 2 + 180, session.Player.Gold);     // 늑대 gold 2 + 보상 180
+        // exp: 늑대 5 × 17 + 보상 260 = 345 → L1 60, L2 176 을 넘겨 Lv3 · 잔여 109
         Assert.Equal(3, session.Player.Level);
-        Assert.Equal(expBefore + 470 - 60 - 176, session.Player.Exp);
+        Assert.Equal(expBefore + 345 - 60 - 176, session.Player.Exp);
         Assert.Contains(session.PendingEvents, e => e.Contains("퀘스트 완료"));
     }
 

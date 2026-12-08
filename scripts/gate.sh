@@ -33,13 +33,133 @@ else
   fail "scripts/verify_seed.py 없음"
 fi
 
-# 1-1) seed-mvp 6종 파일 존재 + 버전 일치
+# 1-1) seed/mvp 7종 파일 + 정본 값 대조
+#   정본은 저장소 밖(work/redmoon/seed-mvp)에 있다. 게이트가 혼자 돌아도 어긋남을 잡도록
+#   seed/mvp/CANONICAL.sha256(7파일 해시)을 잠금으로 두고, 옆에 정본 사본이 있으면 바이트까지 맞춘다.
+#   그 위에 경제 핵심 값(골드·드롭률·스킬 위력·물약가·퀘스트 보상·직업 기본 스탯·월드 크기/걷기)을
+#   리터럴로 고정한다 — 시드를 다시 생성해 해시만 갱신해도 값이 달라지면 [FAIL] 이다.
 if [ -d seed/mvp ]; then
   mvp_files=$(ls seed/mvp/*.json 2>/dev/null | wc -l | tr -d ' ')
-  if [ "$mvp_files" -eq 6 ]; then
-    ok "seed-mvp: 6개 파일 (classes·items·monsters·npcs·skills·map-plaza)"
+  if [ "$mvp_files" -eq 7 ]; then
+    canon=$(python3 - <<'PY'
+import hashlib, json, os, sys
+
+D = "seed/mvp"
+FILES = ["classes.json", "items.json", "monsters.json", "npcs.json", "skills.json", "map-plaza.json", "world.json"]
+problems = []
+values = 0
+
+def load(name):
+    return json.load(open(os.path.join(D, name)))
+
+def check(label, actual, expected):
+    global values
+    values += 1
+    if actual != expected:
+        problems.append(f"{label}: {actual!r} != {expected!r}")
+
+# 잠금 해시
+lock_path = os.path.join(D, "CANONICAL.sha256")
+locked = {}
+if os.path.exists(lock_path):
+    for line in open(lock_path):
+        line = line.strip()
+        if line and not line.startswith("#"):
+            h, n = line.split(None, 1)
+            locked[n.strip()] = h
+else:
+    problems.append("seed/mvp/CANONICAL.sha256 없음")
+for f in FILES:
+    sha = hashlib.sha256(open(os.path.join(D, f), "rb").read()).hexdigest()
+    if locked.get(f) != sha:
+        problems.append(f"해시 불일치: {f} (정본으로 다시 복사하고 CANONICAL.sha256 갱신)")
+
+# 옆에 정본 사본이 있으면 바이트 동일까지
+canon_dir = "../seed-mvp"
+copy_state = "없음(건너뜀)"
+if os.path.isdir(canon_dir):
+    copy_state = "일치"
+    for f in FILES:
+        a = open(os.path.join(D, f), "rb").read()
+        b = open(os.path.join(canon_dir, f), "rb").read()
+        if a != b:
+            copy_state = "불일치"
+            problems.append(f"정본 사본과 다름: {f}")
+
+# 몬스터 골드·드롭률
+monsters = {m["id"]: m for m in load("monsters.json")["monsters"]}
+for mid, gold in {5001: 2, 5002: 3, 5003: 2, 5004: 4, 5005: 7}.items():
+    check(f"monsters[{mid}].gold", monsters[mid]["gold"], gold)
+for mid, rate in {5001: 0.15, 5002: 0.01, 5003: 0.21, 5004: 0.01, 5005: 0.03}.items():
+    check(f"monsters[{mid}].dropRate", monsters[mid]["dropRate"], rate)
+
+# 스킬 위력(공격 9종 + heal)
+power = {s["id"]: s["power"] for s in load("skills.json")["skills"]}
+for sid, p in {10001: 600, 10002: 1200, 10003: 1656, 10011: 863, 10012: 2222,
+               10021: 405, 10022: 810, 10023: 2025, 10031: 180, 10033: 998}.items():
+    check(f"skills[{sid}].power", power[sid], p)
+
+# 물약·금화 주머니 가격
+price = {i["id"]: i["price"] for i in load("items.json")["items"]}
+for iid, p in {2001: 10, 2002: 12, 3001: 60}.items():
+    check(f"items[{iid}].price", price[iid], p)
+
+# 퀘스트 보상·상인 재고
+npcs = {n["id"]: n for n in load("npcs.json")["npcs"]}
+reward = npcs[7002]["quest"]["reward"]
+check("quest[9001].reward.gold", reward["gold"], 180)
+check("quest[9001].reward.exp", reward["exp"], 260)
+check("npc[7001].sell", npcs[7001]["sell"], [2001, 2002, 1003, 1001, 1004, 1005, 1002])
+
+# 직업 기본 스탯·성장
+classes = {c["id"]: c for c in load("classes.json")["classes"]}
+for cid, atk, matk, df, mdf, gmatk in [
+    (0, 22, 6, 18, 10, 2.48),
+    (1, 24, 8, 11, 6, 2.72),
+    (2, 12, 26, 9, 5, 3.36),
+    (3, 15, 22, 12, 7, 2.08),
+]:
+    base = classes[cid]["base"]
+    check(f"classes[{cid}].base.atk", base["atk"], atk)
+    check(f"classes[{cid}].base.matk", base["matk"], matk)
+    check(f"classes[{cid}].base.def", base["def"], df)
+    check(f"classes[{cid}].base.mdef", base["mdef"], mdf)
+    check(f"classes[{cid}].growth.matk", classes[cid]["growth"]["matk"], gmatk)
+
+# 플라자 시작 타일·월드 격자
+map_plaza = load("map-plaza.json")["map"]
+check("map-plaza player", [map_plaza["spawns"]["player"]["x"], map_plaza["spawns"]["player"]["y"]], [7, 5])
+world = load("world.json")
+check("world.size", [world["size"]["w"], world["size"]["h"]], [256, 192])
+check("world.grid rows", len(world["grid"]), 192)
+walk = set(world["walkable"])
+for portal in world["portals"]:
+    for side in ("from", "to"):
+        x, y = portal[side]["x"], portal[side]["y"]
+        values += 1
+        if world["grid"][y][x] not in walk:
+            problems.append(f"portal {portal['id']}.{side} ({x},{y}) 타일 {world['grid'][y][x]} not walkable")
+for spawn in world["spawns"]:
+    x, y = spawn["x"], spawn["y"]
+    values += 1
+    if world["grid"][y][x] not in walk:
+        problems.append(f"spawn {spawn['region']} ({x},{y}) 타일 {world['grid'][y][x]} not walkable")
+
+if problems:
+    for p in problems[:12]:
+        print(f"  {p}")
+    sys.exit(1)
+print(f"값 {values}개 · 잠금 {len(FILES)}/{len(FILES)} · 정본 사본 {copy_state}")
+PY
+)
+    if [ $? -eq 0 ]; then
+      ok "seed-mvp: 7개 파일(classes·items·monsters·npcs·skills·map-plaza·world) · ${canon}"
+    else
+      fail "seed-mvp 값이 정본과 다름"
+      printf '%s\n' "$canon" | head -12
+    fi
   else
-    fail "seed-mvp 파일이 6개가 아닙니다: ${mvp_files}개"
+    fail "seed-mvp 파일이 7개가 아닙니다: ${mvp_files}개"
   fi
 else
   fail "seed/mvp 없음"
@@ -197,6 +317,9 @@ if command -v dotnet >/dev/null 2>&1; then
   fi
 
   # 5) 테스트 (조용히 — 실패 요약만)
+  # 이 컨테이너는 RAM 4GB 라, 빌드가 남긴 MSBuild·Roslyn 서버가 메모리를 잡고 있으면
+  # testhost 가 OOM 으로 죽는다(Unhandled exception: Out of memory). 테스트 전에 서버를 내린다.
+  dotnet build-server shutdown >/dev/null 2>&1
   if out=$(dotnet test -c Release --no-build --logger "console;verbosity=quiet" 2>&1); then
     passed=$(printf '%s\n' "$out" | grep -oE 'Passed!\s*-?\s*Failed:\s*[0-9]+,\s*Passed:\s*[0-9]+' | tail -1)
     ok "test: ${passed:-통과}"

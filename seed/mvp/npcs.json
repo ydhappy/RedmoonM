@@ -1,8 +1,45 @@
 {
   "version": "mvp-1",
   "npcs": [
-    {"id": 7001, "code": "shop_merchant", "name": "상점 상인", "kind": "shop",     "dialog": "무엇을 사시겠습니까?", "sell": [2001, 2002, 1003], "buy_ratio": 0.35},
-    {"id": 7002, "code": "elder",         "name": "촌장",      "kind": "quest",    "dialog": "마을 밖 들늑대가 늘었네. 도와주겠나?", "quest": {"id": 9001, "target": 5001, "count": 5, "reward": {"gold": 800, "exp": 260}}},
-    {"id": 7003, "code": "villager",      "name": "주민",      "kind": "talk",     "dialog": "요즘 광장에 사람이 많아졌어요."}
+    {
+      "id": 7001,
+      "code": "shop_merchant",
+      "name": "상점 상인",
+      "kind": "shop",
+      "dialog": "무엇을 사시겠습니까?",
+      "sell": [
+        2001,
+        2002,
+        1003,
+        1001,
+        1004,
+        1005,
+        1002
+      ],
+      "buy_ratio": 0.35
+    },
+    {
+      "id": 7002,
+      "code": "elder",
+      "name": "촌장",
+      "kind": "quest",
+      "dialog": "마을 밖 들늑대가 늘었네. 도와주겠나?",
+      "quest": {
+        "id": 9001,
+        "target": 5001,
+        "count": 5,
+        "reward": {
+          "gold": 180,
+          "exp": 260
+        }
+      }
+    },
+    {
+      "id": 7003,
+      "code": "villager",
+      "name": "주민",
+      "kind": "talk",
+      "dialog": "요즘 광장에 사람이 많아졌어요."
+    }
   ]
 }

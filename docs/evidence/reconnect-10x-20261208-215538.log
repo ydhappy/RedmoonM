@@ -1,0 +1,35 @@
+# 재접속 resumeToken 회귀 — 10회 연속 (seed 프로필: legacy, 몬스터 간섭 없는 기준선)
+
+## TCP
+RedmoonM.ClientSim → tcp 127.0.0.1:5755 clients=1 seconds=10
+[rcT01] RECONNECT cycle 1: fresh login via tcp
+[rcT01] RECONNECT cycle 1/10: snapshot 116ms entity=214 pos=128,128 -> move 0,0 ok
+[rcT01] RECONNECT cycle 2/10: snapshot 28ms entity=215 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT cycle 3/10: snapshot 44ms entity=216 pos=1,1 -> move 0,0 ok
+[rcT01] RECONNECT cycle 4/10: snapshot 38ms entity=217 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT cycle 5/10: snapshot 38ms entity=218 pos=1,1 -> move 0,0 ok
+[rcT01] RECONNECT cycle 6/10: snapshot 44ms entity=219 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT cycle 7/10: snapshot 39ms entity=220 pos=1,1 -> move 0,0 ok
+[rcT01] RECONNECT cycle 8/10: snapshot 46ms entity=221 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT cycle 9/10: snapshot 40ms entity=222 pos=1,1 -> move 0,0 ok
+[rcT01] RECONNECT cycle 10/10: snapshot 47ms entity=223 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT DONE cycles=10 ok=10 failures=0 avgFirstSnapshot=48ms
+[rcT01] SUMMARY sent=0 recv=0 snapshots=0 errors=0 kills=0 lv=0 avgRtt=-1ms success=True
+RESULT ok=1/1 elapsed=8.4s mode=tcp
+
+## WebSocket
+RedmoonM.ClientSim → ws 127.0.0.1:5756 clients=1 seconds=10
+[rcW01] RECONNECT cycle 1: fresh login via wss
+[rcW01] RECONNECT cycle 1/10: snapshot 96ms entity=214 pos=128,128 -> move 0,0 ok
+[rcW01] RECONNECT cycle 2/10: snapshot 24ms entity=215 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 3/10: snapshot 36ms entity=216 pos=1,1 -> move 0,0 ok
+[rcW01] RECONNECT cycle 4/10: snapshot 35ms entity=217 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 5/10: snapshot 40ms entity=218 pos=1,1 -> move 0,0 ok
+[rcW01] RECONNECT cycle 6/10: snapshot 40ms entity=219 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 7/10: snapshot 34ms entity=220 pos=1,1 -> move 0,0 ok
+[rcW01] RECONNECT cycle 8/10: snapshot 34ms entity=221 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 9/10: snapshot 31ms entity=222 pos=1,1 -> move 0,0 ok
+[rcW01] RECONNECT cycle 10/10: snapshot 41ms entity=223 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT DONE cycles=10 ok=10 failures=0 avgFirstSnapshot=41.2ms
+[rcW01] SUMMARY sent=0 recv=0 snapshots=0 errors=0 kills=0 lv=0 avgRtt=-1ms success=True
+RESULT ok=1/1 elapsed=8.6s mode=websocket

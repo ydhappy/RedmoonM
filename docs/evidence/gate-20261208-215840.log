@@ -1,0 +1,24 @@
+== RedmoonM gate (quick=0) ==
+[ok]   seed:   PASS 22   WARN  4   FAIL  0   N/A  0   (총 26항목)
+[ok]   seed-mvp: 6개 파일 (classes·items·monsters·npcs·skills·map-plaza)
+[ok]   비밀 스캔(gitleaks): 0건
+Traceback (most recent call last):
+  File "<stdin>", line 31, in <module>
+  File "/usr/local/lib/python3.12/json/__init__.py", line 293, in load
+    return loads(fp.read(),
+           ^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/__init__.py", line 346, in loads
+    return _default_decoder.decode(s)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/decoder.py", line 338, in decode
+    obj, end = self.raw_decode(s, idx=_w(s, 0).end())
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/lib/python3.12/json/decoder.py", line 356, in raw_decode
+    raise JSONDecodeError("Expecting value", s, err.value) from None
+json.decoder.JSONDecodeError: Expecting value: line 446 column 16 (char 10782)
+[FAIL] 시드↔서버 카탈로그 불일치
+
+[ok]   월드: map=dawn_plaza 16x9 legend=11종(타일 16) monsterSpawns=10 npcs=3 player=7,5
+[ok]   build: warnings-as-errors 통과
+[ok]   test: Passed!  - Failed:     0, Passed:   309
+== 결과: FAIL ==

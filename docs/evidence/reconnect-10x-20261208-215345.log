@@ -1,0 +1,48 @@
+# 재접속 resumeToken 회귀 (10회 연속, TCP)
+RedmoonM.ClientSim → tcp 127.0.0.1:5755 clients=1 seconds=10
+[rcT01] RECONNECT cycle 1: fresh login via tcp
+[rcT01] RECONNECT cycle 1/10: snapshot 61ms entity=113 pos=7,5 -> move 0,0 ok
+[rcT01]   (쓰러짐 → 부활 요청)
+[rcT01] RECONNECT cycle 2/10: snapshot 43ms entity=114 pos=0,0 -> move 1,1 ok
+[rcT01]   (쓰러짐 → 부활 요청)
+[rcT01]   (쓰러짐 → 부활 요청)
+[rcT01] RECONNECT cycle 3/10: snapshot 47ms entity=115 pos=1,1 -> move 0,0 ok
+[rcT01]   (쓰러짐 → 부활 요청)
+[rcT01] RECONNECT cycle 4/10: snapshot 49ms entity=116 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT cycle 5/10: snapshot 49ms entity=117 pos=1,1 -> move 0,0 ok
+[rcT01] RECONNECT cycle 6/10: snapshot 46ms entity=118 pos=0,0 -> move 1,1 ok
+[rcT01]   (쓰러짐 → 부활 요청)
+[rcT01] RECONNECT cycle 7/10: snapshot 48ms entity=119 pos=1,1 -> move 0,0 ok
+[rcT01]   (쓰러짐 → 부활 요청)
+[rcT01] RECONNECT cycle 8/10: snapshot 48ms entity=120 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT cycle 9/10: snapshot 48ms entity=121 pos=1,1 -> move 0,0 ok
+[rcT01] RECONNECT cycle 10/10: snapshot 46ms entity=122 pos=0,0 -> move 1,1 ok
+[rcT01] RECONNECT DONE cycles=10 ok=10 failures=0 avgFirstSnapshot=48.5ms
+[rcT01] SUMMARY sent=0 recv=0 snapshots=0 errors=0 kills=0 lv=0 avgRtt=-1ms success=True
+RESULT ok=1/1 elapsed=7.6s mode=tcp
+
+# 재접속 resumeToken 회귀 (10회 연속, WebSocket)
+RedmoonM.ClientSim → ws 127.0.0.1:5756 clients=1 seconds=10
+[rcW01] RECONNECT cycle 1: fresh login via wss
+[rcW01] RECONNECT cycle 1/10: snapshot 75ms entity=113 pos=7,5 -> move 0,0 ok
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01] RECONNECT cycle 2/10: snapshot 23ms entity=114 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 3/10: snapshot 44ms entity=115 pos=1,1 -> move 0,0 ok
+[rcW01] RECONNECT cycle 4/10: snapshot 40ms entity=116 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 5/10: snapshot 38ms entity=117 pos=1,1 -> move 0,0 ok
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01] RECONNECT cycle 6/10: snapshot 348ms entity=118 pos=6,1 -> move 1,1 ok
+[rcW01] RECONNECT cycle 7/10: snapshot 40ms entity=119 pos=1,1 -> move 0,0 ok
+[rcW01] RECONNECT cycle 8/10: snapshot 44ms entity=120 pos=0,0 -> move 1,1 ok
+[rcW01] RECONNECT cycle 9/10: snapshot 37ms entity=121 pos=1,1 -> move 0,0 ok
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01]   (쓰러짐 → 부활 요청)
+[rcW01] RECONNECT cycle 10: move not reflected (wanted 1,1)
+[rcW01] RECONNECT DONE cycles=10 ok=10 failures=1 avgFirstSnapshot=72.8ms
+[rcW01] SUMMARY sent=0 recv=0 snapshots=0 errors=0 kills=0 lv=0 avgRtt=-1ms success=False
+RESULT ok=0/1 elapsed=7.3s mode=websocket

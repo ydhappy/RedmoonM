@@ -1,0 +1,13 @@
+# AOI 방송량 A/B 시험 (10 클라이언트 × 8초, map-plaza 몬스터 10·NPC 3)
+# 시각: 2026-12-08T21:51:24+09:00
+
+== A) AoiRadius=12 (관심 영역) ==
+
+== B) AoiRadius=200 (전 영역, AOI 이전 동작) ==
+
+== 비교 ==
+Traceback (most recent call last):
+  File "<stdin>", line 9, in <module>
+  File "<stdin>", line 7, in parse
+ValueError: could not convert string to float: 'profile'
+# 증거 파일: docs/evidence/aoi-ab-20261208-215124.log

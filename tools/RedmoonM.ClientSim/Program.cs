@@ -102,6 +102,8 @@ internal sealed class SimOptions
               --login-port <포트> 로그인 서버 포트 (기본 5554)
               --login-server      로그인 서버에서 티켓을 받아 접속 (비밀번호 로그인 대신)
               --scenario full     로그인→캐릭터→파티→길드→거래→전투→우편 시나리오 실행 (클라이언트 2명 이상)
+              --scenario mvp      MVP 슬라이스 스모크: 로그인→캐릭터→입장→이동→스킬→상점→퀘스트 (TCP/WS 공통)
+              --scenario verify   재시작 복원 검증: 로그인→캐릭터→입장 후 위치/재화/레벨/인벤 출력(상태 변경 없음)
               --gm "<명령>"       월드 진입 후 GM 명령 실행 (예: --gm "//who" --gm "//give simch01 wp_sword_01 1 검증")
               --scenario reconnect 끊기/재접속을 --reconnects 회 반복 (기본 10)해 스냅샷 수신 확인
               --reconnects <수>   reconnect 시나리오 반복 횟수
@@ -437,6 +439,20 @@ internal sealed partial class SimClient
         if (_options.GmCommands.Count > 0)
         {
             await RunGmCommandsAsync(ct);
+            await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
+
+        if (_options.Scenario == "verify")
+        {
+            await RunVerifyScenarioAsync(ct);
+            await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
+
+        if (_options.Scenario == "mvp")
+        {
+            await RunMvpScenarioAsync(ct);
             await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
             return;
         }

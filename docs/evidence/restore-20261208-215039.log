@@ -1,0 +1,51 @@
+# 서버 재시작 복원 시험 (kill -9 → 재기동)
+# 시각: 2026-12-08T21:50:39+09:00, DB: /tmp/redmoon-restore.db
+
+== 1) 서버 기동(빈 DB) ==
+seed profile mvp from /workspace/work/redmoon/repo-server/seed/mvp: classes=4 items=10 monsters=5 npcs=3 skills=12 maps=1 spawns=10
+TCP game listener on 0.0.0.0:5855 (RedmoonM v0.2.0)
+
+== 2) MVP 스모크: 캐릭터 생성·이동·상점·퀘스트 ==
+  [rst01] CHARACTER created name=rstch01 id=1 class=0
+  [rst01] ENTER_WORLD channel=0 entity=113 map=1 pos=7,5 hp=180/180 lv=1
+  [rst01]   bought potion_hp_s slot=4 qty=1 gold=970
+  [rst01]   ok  bought item is in the bag
+  [rst01]   sold slot=4 gold=981
+  [rst01]   quest 9001 (의뢰 #9001) 0/5 state=1
+  [rst01]   ok  quest 9001 accepted with goal 5
+  [rst01] MVP SCENARIO DONE steps=8 failures=0
+  RESULT ok=1/1 elapsed=7.8s mode=tcp
+
+== 3) 강제 종료 전 DB 상태(before) ==
+  dumped 1 character(s), 3 inventory row(s), 1 quest row(s), 2 idempotency key(s) -> /tmp/redmoon-restore-before.json
+
+== 4) 서버 kill -9 ==
+  server pid=13 killed -9
+  graceful shutdown lines: 0
+
+== 5) 같은 DB 로 재기동 ==
+schema upgrade applied: fresh schema created
+TCP game listener on 0.0.0.0:5855 (RedmoonM v0.2.0)
+
+== 6) 재기동 후 로그인·입장(verify) ==
+  RESULT ok=0/1 elapsed=0.0s mode=tcp
+
+== 7) 재기동 후 DB 상태(after) ==
+  dumped 1 character(s), 3 inventory row(s), 1 quest row(s), 2 idempotency key(s) -> /tmp/redmoon-restore-after.json
+
+== 8) before/after 비교 ==
+  [ok] 캐릭터 목록: before=['rstch01'] after=['rstch01']
+  [ok] rstch01.Name: before=rstch01 after=rstch01
+  [ok] rstch01.Class: before=0 after=0
+  [ok] rstch01.Level: before=1 after=1
+  [ok] rstch01.Exp: before=0 after=0
+  [ok] rstch01.Gold: before=981 after=981
+  [ok] rstch01.X: before=12 after=12
+  [ok] rstch01.Y: before=5 after=5
+  [ok] 소지품: before=[{'Character': 'rstch01', 'ItemCode': 'field_ration', 'Quantity': 5, 'EquipSlot': ''}, {'Character': 'rstch01', 'ItemCode': 'iron_sword', 'Quantity': 1, 'EquipSlot': ''}, {'Character': 'rstch01', 'ItemCode': 'round_shield', 'Quantity': 1, 'EquipSlot': ''}] after=[{'Character': 'rstch01', 'ItemCode': 'field_ration', 'Quantity': 5, 'EquipSlot': ''}, {'Character': 'rstch01', 'ItemCode': 'iron_sword', 'Quantity': 1, 'EquipSlot': ''}, {'Character': 'rstch01', 'ItemCode': 'round_shield', 'Quantity': 1, 'EquipSlot': ''}]
+  [ok] 퀘스트 진행: before=[{'Character': 'rstch01', 'QuestId': 9001, 'Progress': 0, 'State': 1}] after=[{'Character': 'rstch01', 'QuestId': 9001, 'Progress': 0, 'State': 1}]
+  [ok] 멱등성 키: before=[('sim-buy-rst01-79f10f484e7b4e428ad5dc2674', 'shop_buy'), ('sim-sell-rst01-85fa05a4e09b4462ba7abd0ea', 'shop_sell')] after=[('sim-buy-rst01-79f10f484e7b4e428ad5dc2674', 'shop_buy'), ('sim-sell-rst01-85fa05a4e09b4462ba7abd0ea', 'shop_sell')]
+  결과: PASS (불일치 0건)
+
+== 결과: smoke=0 verify=1 compare=0 ==
+# 증거 파일: docs/evidence/restore-20261208-215039.log

@@ -134,6 +134,23 @@ MVP 프로필(몬스터가 스폰 지대에 몰려 있음)에서도 10/10 이 �
 죽는 경우가 있어 시험 기준선은 `SeedProfile=legacy` 로 잡았다(재접속 회귀는 월드 데이터와 무관).
 이 상호작용은 결함 대장 `DEF-SV007` 로 접수했다.
 
+### 4.3 2026-12-09 — close 직후 resume 경합 (결함 5-1)
+
+소켓이 끊긴 직후 `resumeToken` 으로 재접속하면 `LoginResult` 는 성공인데 그 연결의 모든 요청이
+`SessionExpired` 로 거부되던 결함을 고쳤다. `OnTransportClosed` 가 "이 통지가 지금 링크의 것인가"
+확인한 뒤 `PersistBeforeLeaving`(수 ms) 을 거치는 사이 `TryResume` 이 같은 세션을 재부착해 성공을
+돌려주고, 이어서 진행된 close 처리가 그 세션을 다시 닫았다.
+
+- `GameSession.LifecycleGate` 를 두고 **확인부터 `Close()` 까지**를 한 임계 구역으로 만들었다
+  (`OnTransportClosed`, `TryResume`, `PruneExpiredSessions`, `KickAccount`, `Disconnect`).
+  잠금 순서는 `LifecycleGate → worldGate` 한 방향뿐이다.
+- `GameSession.BindLink` 는 새 전송을 먼저 설치하고 예전 링크 정리를 나중에 호출한다(close 통지가
+  동기로 돌아와도 "내 전송" 으로 보이지 않는다).
+- 두 순서 모두 "성공 = 바로 쓸 수 있음" 이 된다. resume 이 먼저면 close 통지가 무시되고,
+  close 가 먼저면 월드 퇴장·좌표 저장 뒤 재부착해 `EnterWorld` 재진입을 요구한다.
+- 회기: `ResumeRaceTests` 3건(경합 5회 반복 + 저장 중 경합 + 동기 close 통지), 전체 333건 통과.
+  재현·수정·증거 전문은 `docs/evidence/resume-race-fix-20261209.md`.
+
 ---
 
 ## 5. 이번 라운드에서 함께 고친 결함
@@ -166,6 +183,7 @@ MVP 프로필(몬스터가 스폰 지대에 몰려 있음)에서도 10/10 이 �
 | AOI A3 | 상한 32 / 재충전 하한 28 히스테리시스(`World:AoiRefillThreshold`) | `Aoi_SnapshotCap_UsesHysteresisAtTheBoundary` |
 | AOI A4 | 델타 본문 > 전체 스냅샷 본문이면 델타 생략(폴백), `redmoon_aoi_delta_skipped_total` | `Aoi_LargeLeaveDelta_FallsBackToTheFullSnapshot` |
 | 원장 B1~B5 | 잔액·소지품·원장 한 트랜잭션 커밋, 저장 실패 노출, 키 충돌 replay, `Direction`·`GoldDelta` 집계, 처치 보상 원자 증가 | `MvpEconomyLedgerTests` 12건 + `Concurrency_MeasurementTable` |
+| 재접속 5-1 | close 처리와 resume 재부착을 세션 수명 게이트로 직렬화 — "성공인데 모든 요청 SessionExpired" 제거 | `ResumeRaceTests` 3건 |
 
 실맵(256×192) AOI 절감 재측정: 대륙 전역 1,000마리에서 스냅샷 931 B vs 36,139 B(**−97.4%**),
 시작 마을에 모여 있을 때는 0%(14 vs 14). 수치·표·한계는 `docs/25-서버-보완-증거-20261209.md` 에 있다.
@@ -173,6 +191,5 @@ MVP 프로필(몬스터가 스폰 지대에 몰려 있음)에서도 10/10 이 �
 ## 7. 남은 한계 (정직 표기)
 - AOI 반경 12는 16×9 맵에서 거의 전 영역이다. 맵이 커지면 절감이 커진다 — 256×192 대륙 재측정은 `docs/25` §1.2
   (대륙 전역 인구 97.4%, 마을 인구 0%).
-- 재접속 시험은 legacy 프로필 기준선이다. MVP 프로필에서 몬스터 사망 간섭이 남아 있다(DEF-SV007).
-- `kill -9` 복원 시험은 마지막 영속화(5초 주기) 이후 상태를 검증한다. 그 사이 이동은 설계상 유실될 수 있다.
+- 재접속 시험은 legacy 프로필 기준선이다. MVP 프로필에서 몬스터 사망 간섭이 남아 있다(DEF-SV007).- `kill -9` 복원 시험은 마지막 영속화(5초 주기) 이후 상태를 검증한다. 그 사이 이동은 설계상 유실될 수 있다.
 - 멱등성 키 보관은 24시간이며, 그 뒤 같은 키는 새 요청으로 처리된다.

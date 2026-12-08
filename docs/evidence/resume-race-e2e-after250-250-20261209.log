@@ -1,0 +1,117 @@
+=== 두 클라이언트 E2E — close 직후 즉시 재접속(--resume-delay-ms 250) ===
+label: after250
+startedAt: 2026-12-09 08:17:12 +0900
+server: local RedmoonM.Host (4fffc43) ws://127.0.0.1:5798/ws seed=mvp
+sim: tools/RedmoonM.ClientSim --scenario two --resume-delay-ms 250
+
+--- simulator output ---
+[TWO] ===== 두 클라이언트 동시접속 E2E =====
+[TWO] endpoint=ws://127.0.0.1:5798/ws transport=websocket channel=0
+[TWO] A=rafter250a/rafter250chA B=rafter250b/rafter250chB startedAt=2026-12-09 08:17:13 +09:00
+[A] CONNECT ws://127.0.0.1:5798/ws
+[TWO] A LOGIN ok account=rafter250a token=e2a02705… chars=0 created=True
+[A] CHARACTER created name=rafter250chA id=1 class=0
+[A] ENTITY_ENTER ids=[113,100,102,101,108,112,103,104,106,105,107,109,111,110]
+[TWO] A ENTER_WORLD entity=113 character=1 map=1 ch=0 pos=128,140 hp=180/180
+[B] CONNECT ws://127.0.0.1:5798/ws
+[TWO] B LOGIN ok account=rafter250b token=5108fc96… chars=0 created=True
+[B] CHARACTER created name=rafter250chB id=2 class=0
+[B] ENTITY_ENTER ids=[114,104,106,113,100,101,102,103,105,108,107,109,112,111,110]
+[TWO] B ENTER_WORLD entity=114 character=2 map=1 ch=0 pos=128,140 hp=180/180
+[TWO][CHECK 1] PASS A·B 로그인→캐릭터→월드 진입 :: A entity=113 pos=128,140 snapshots=1; B entity=114 pos=128,140 snapshots=1; online(ch) A=1 B=2
+[A] ENTITY_ENTER ids=[114]
+[TWO][CHECK 2] PASS A 화면에 B, B 화면에 A (entityId·좌표) :: A sees B: id=114 kind=0 name=rafter250chB pos=128,140 hp=180/180; B sees A: id=113 kind=0 name=rafter250chA pos=128,140 hp=15/180; approach=none; A엔티티수=15 B엔티티수=15 A_snapshotBytes=646 B_snapshotBytes=646
+[A] DEATH
+[A] 사망 → 부활 요청
+[B] ENTITY_LEAVE ids=[113]
+[A] ENTITY_LEAVE ids=[104,106,114,100,101,102,103,105,107,108,109,112,111,110]
+[B] DEATH
+[B] 사망 → 부활 요청
+[B] ENTITY_ENTER ids=[113]
+[B] ENTITY_LEAVE ids=[100,101,102,103,104,105,106,107,108,109,112,111,110]
+[A] ENTITY_ENTER ids=[114]
+[TWO][CHECK 3] FAIL A 이동 → B 스냅샷에서 A 좌표 변경 :: 8방향 모두 이동 거절/미반영: 3,0:거절/미반영,-3,0:거절/미반영,0,3:거절/미반영,0,-3:거절/미반영,2,2:거절/미반영,-2,2:거절/미반영,2,-2:거절/미반영,-2,-2:거절/미반영
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 127,95 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,97 → 128,95
+[TWO] combat: 몬스터 없음 → A(130,95) 몬스터 들늑대#104 at 128,140 쪽으로 이동
+[TWO] combat: A 이동 실패(모든 후보 막힘)
+[TWO] B move 128,95 → 128,97
+[TWO][CHECK 4] FAIL A 공격 → B 화면에서 몬스터 HP 감소 :: 16회 시도에도 두 화면 공통 몬스터 공격 실패
+[TWO] A CHAT(channel) "TWO-CHAT-081951-A2B"
+[B] CHAT(채널) rafter250chA: TWO-CHAT-081951-A2B
+[TWO][CHECK 5] PASS A 채팅 → B 수신 :: B 수신 rafter250chA(scope=1):"TWO-CHAT-081951-A2B" 17ms; from==A(rafter250chA)=True; A가 받은 자기 채널 채팅=0건
+[A] CHAT(채널) rafter250chA: TWO-CHAT-081951-A2B
+[TWO] disconnect #1: A(130,95) hp=180 ~ B(128,97) 거리=4, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[114]
+[TWO] disconnect #1: #1: 거리=4 사라짐=95ms A안정=True(A 130,95 hp=180) EntityLeave=+104ms
+[TWO][CHECK 6] PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave) :: 시도 1회: #1: 거리=4 사라짐=95ms A안정=True(A 130,95 hp=180) EntityLeave=+104ms; 최종 A엔티티수=1 A_snapshotBytes=115
+[B] CONNECT ws://127.0.0.1:5798/ws
+[TWO] B RESUME login ok=True message=세션을 이어갑니다. 캐릭터를 다시 진입해 주세요 needsEnterWorld=True token=5108fc96…
+[B] ENTITY_ENTER ids=[115]
+[B] ENTITY_LEAVE ids=[114]
+[A] ENTITY_ENTER ids=[115]
+[TWO][CHECK 7] PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시 :: resume login=True (세션을 이어갑니다. 캐릭터를 다시 진입해 주세요); 세션 응답(ping)=True; 경로=캐릭터 재진입; enter pos=128,97 끊기 전 128,97 일치=True; B 새 연결 스냅샷=128,97 수신=True; entityId 114→115 (변경=True); 재접속 뒤 B 사망=0회 (현재 pos=128,97 hp=180); A 즉시 시야에 B=False (재배치 A(128,97)~B(130,95) 거리=4); A 재가시=0ms; A가 본 B=id=115 pos=128,97 hp=180; A pos=130,95
+[TWO] A: snapshots=1592 bytes=245539 errors=0 deaths=1
+[TWO] B: snapshots=1589 bytes=257083 errors=0 deaths=1 connects=2
+[TWO] ----- 결과 요약 -----
+[TWO] 1 PASS A·B 로그인→캐릭터→월드 진입
+[TWO] 2 PASS A 화면에 B, B 화면에 A (entityId·좌표)
+[TWO] 3 FAIL A 이동 → B 스냅샷에서 A 좌표 변경
+[TWO] 4 FAIL A 공격 → B 화면에서 몬스터 HP 감소
+[TWO] 5 PASS A 채팅 → B 수신
+[TWO] 6 PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave)
+[TWO] 7 PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시
+[TWO] RESULT pass=5/7 at 2026-12-09 08:19:52 +09:00
+
+--- sim exit=1 ---
+--- server /health (after) ---
+{"status":"ok","server":"RedmoonM","version":"0.2.0","uptimeSeconds":161,"connections":1,"onlinePlayers":1,"tps":20.06,"tickMs":0.13756,"tickCount":3228,"mode":"tcp+websocket","tcpPort":5796,"loginPort":5797,"loginTickets":0,"phase":"Online","snapshotsSent":3182,"packetErrors":0,"reconnects":1,"aoiRadius":12,"aoiEntities":1,"aoiSnapshotBytes":115,"aoiEntered":34,"aoiLeft":31,"aoiDeltaSkipped":0}
+--- server log: session resumed / transport closed (마지막 20줄) ---
+      transport closed account=rafter250b
+      session resumed account=rafter250b inWorld=False
+      transport closed account=rafter250a
+finishedAt: 2026-12-09 08:19:52 +0900

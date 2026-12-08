@@ -146,6 +146,16 @@ public sealed class GameSession
     /// </summary>
     public object AoiGate { get; } = new();
 
+    /// <summary>
+    /// 연결 수명 게이트(5-1). 전송 교체(<see cref="BindLink"/>)와 종료 처리
+    /// (<see cref="GameCore.OnTransportClosed(GameSession, ISessionTransport?)"/>)가 같은 세션에서
+    /// 겹치지 않게 한다.
+    /// 소켓이 끊긴 직후의 resume 이 close 처리와 경합하면, 재부착에 성공한 세션을 뒤이어
+    /// 진행된 close 처리가 다시 닫아 "성공 응답인데 모든 요청이 SessionExpired" 가 됐다.
+    /// 잠금 순서: 이 게이트 → worldGate. worldGate 를 잡은 채 이 게이트를 잡는 경로는 없다.
+    /// </summary>
+    public object LifecycleGate { get; } = new();
+
     /// <summary>Set while the session is resumed but the character is not in the world yet.</summary>
     public bool NeedsReenterWorld { get; set; }
 
@@ -172,29 +182,35 @@ public sealed class GameSession
     /// </summary>
     public void BindLink(Guid linkId, ISessionTransport transport, Action? cleanupOnReplace)
     {
-        if (LinkId != Guid.Empty && LinkId != linkId)
+        Action? previous;
+        lock (LifecycleGate)
         {
-            var previous = LinkCleanup;
-            LinkCleanup = null;
-            previous?.Invoke();
+            previous = LinkId != Guid.Empty && LinkId != linkId ? LinkCleanup : null;
+
+            // 새 전송을 먼저 설치한다. 예전 링크 정리(소켓 닫기)를 먼저 부르면, 그 close 통지가
+            // 동기로 돌아올 때 "아직 내 전송"으로 보여 이 세션을 월드에서 걷어낸다.
+            LinkId = linkId;
+            LinkCleanup = cleanupOnReplace;
+            Transport = transport;
+            LastSeen = DateTimeOffset.UtcNow;
+            IsClosed = false;
         }
 
-        LinkId = linkId;
-        LinkCleanup = cleanupOnReplace;
-        Transport = transport;
-        LastSeen = DateTimeOffset.UtcNow;
-        IsClosed = false;
+        previous?.Invoke();
     }
 
     /// <summary>Drops the link binding without touching the world state.</summary>
     public void UnbindLink(Guid linkId)
     {
-        if (LinkId != linkId)
+        lock (LifecycleGate)
         {
-            return;
-        }
+            if (LinkId != linkId)
+            {
+                return;
+            }
 
-        LinkId = Guid.Empty;
-        LinkCleanup = null;
+            LinkId = Guid.Empty;
+            LinkCleanup = null;
+        }
     }
 }

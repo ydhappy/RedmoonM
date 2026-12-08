@@ -259,30 +259,42 @@ public sealed partial class GameCore
             return null;
         }
 
-        var age = DateTime.UtcNow - resumed.LastSeen.UtcDateTime;
-        if (age > TimeSpan.FromSeconds(_options.ReconnectGraceSeconds))
+        // close 처리(OnTransportClosed)와 같은 게이트를 잡는다. close 처리가 이미 "내 전송" 확인을
+        // 통과했더라도 여기서 직렬화되므로, 재부착이 끝난 뒤에 그 close 처리가 세션을 다시 닫는 일은
+        // 없다(5-1). 반대로 close 처리가 먼저 끝났으면 닫힌 세션을 되살려 재입장을 요구한다.
+        lock (resumed.LifecycleGate)
         {
-            RemoveSession(resumed);
-            return null;
+            // 게이트를 기다리는 사이 만료 정리(PruneExpiredSessions)가 토큰을 회수했을 수 있다.
+            if (!_byToken.TryGetValue(resumeToken, out var current) || !ReferenceEquals(current, resumed))
+            {
+                return null;
+            }
+
+            var age = DateTime.UtcNow - resumed.LastSeen.UtcDateTime;
+            if (age > TimeSpan.FromSeconds(_options.ReconnectGraceSeconds))
+            {
+                RemoveSession(resumed);
+                return null;
+            }
+
+            resumed.Reattach(transport);
+
+            // A resumed session must be visible to the tick loop again: OnTransportClosed removed it
+            // from the account index, and without this the player never receives a snapshot.
+            _byAccount[resumed.AccountId] = resumed;
+            if (resumed.Player is not null)
+            {
+                _byCharacter[resumed.Player.CharacterId] = resumed;
+            }
+
+            resumed.NeedsReenterWorld = !resumed.InWorld && resumed.Player is not null;
+            Metrics.Login();
+            Metrics.Reconnect();
+            _logger?.LogInformation("session resumed account={Account} inWorld={InWorld}", resumed.AccountName, resumed.InWorld);
+            return new LoginResult(true, ErrorCode.None,
+                resumed.InWorld ? "세션을 이어갑니다" : "세션을 이어갑니다. 캐릭터를 다시 진입해 주세요",
+                resumed.Token, resumed.AccountName, resumed.Player is null ? 0 : 1, false);
         }
-
-        resumed.Reattach(transport);
-
-        // A resumed session must be visible to the tick loop again: OnTransportClosed removed it
-        // from the account index, and without this the player never receives a snapshot.
-        _byAccount[resumed.AccountId] = resumed;
-        if (resumed.Player is not null)
-        {
-            _byCharacter[resumed.Player.CharacterId] = resumed;
-        }
-
-        resumed.NeedsReenterWorld = !resumed.InWorld && resumed.Player is not null;
-        Metrics.Login();
-        Metrics.Reconnect();
-        _logger?.LogInformation("session resumed account={Account} inWorld={InWorld}", resumed.AccountName, resumed.InWorld);
-        return new LoginResult(true, ErrorCode.None,
-            resumed.InWorld ? "세션을 이어갑니다" : "세션을 이어갑니다. 캐릭터를 다시 진입해 주세요",
-            resumed.Token, resumed.AccountName, resumed.Player is null ? 0 : 1, false);
     }
 
 
@@ -933,13 +945,17 @@ public sealed partial class GameCore
             return false;
         }
 
-        Send(session, Opcode.ErrorResult, new ErrorResult(ErrorCode.AccountBanned, reason, Opcode.None).Encode());
-        PersistBeforeLeaving(session);
-        LeaveWorld(session);
-        RemoveSession(session);
-        session.Transport.Close(reason);
-        _logger?.LogInformation("kick account={Account} reason={Reason}", session.AccountName, reason);
-        return true;
+        // 강제 종료도 종료 처리다 — 재접속(resume)과 겹쳐 되살아나지 않게 같은 게이트를 잡는다(5-1).
+        lock (session.LifecycleGate)
+        {
+            Send(session, Opcode.ErrorResult, new ErrorResult(ErrorCode.AccountBanned, reason, Opcode.None).Encode());
+            PersistBeforeLeaving(session);
+            LeaveWorld(session);
+            RemoveSession(session);
+            session.Transport.Close(reason);
+            _logger?.LogInformation("kick account={Account} reason={Reason}", session.AccountName, reason);
+            return true;
+        }
     }
 
     public void BroadcastSystemMessage(string text)
@@ -954,10 +970,14 @@ public sealed partial class GameCore
 
     public void Disconnect(GameSession session, string reason)
     {
-        PersistBeforeLeaving(session);
-        LeaveWorld(session);
-        RemoveSession(session);
-        session.Transport.Close(reason);
+        // 운영자 종료도 종료 처리다 — 재접속과 겹쳐 되살아나지 않게 같은 게이트를 잡는다(5-1).
+        lock (session.LifecycleGate)
+        {
+            PersistBeforeLeaving(session);
+            LeaveWorld(session);
+            RemoveSession(session);
+            session.Transport.Close(reason);
+        }
     }
 
     /// <summary>
@@ -972,19 +992,25 @@ public sealed partial class GameCore
     /// </summary>
     public void OnTransportClosed(GameSession session, ISessionTransport? transport)
     {
-        if (transport is not null && !ReferenceEquals(session.Transport, transport))
+        // 확인부터 Close() 까지가 한 임계 구역이어야 한다. 예전에는 확인을 통과한 뒤 DB 저장(수 ms)을
+        // 하는 사이 새 연결이 resume 으로 세션을 재부착했고, 이어서 진행된 이 처리가 그 세션을
+        // _byAccount 에서 빼고 닫아 버렸다 — 성공 응답 뒤 모든 요청이 SessionExpired(5-1).
+        lock (session.LifecycleGate)
         {
-            _logger?.LogDebug("ignoring close from stale link account={Account}", session.AccountName);
-            return;
-        }
+            if (transport is not null && !ReferenceEquals(session.Transport, transport))
+            {
+                _logger?.LogDebug("ignoring close from stale link account={Account}", session.AccountName);
+                return;
+            }
 
-        // Persist position/HP/MP before the world entry disappears (defect: coordinates reset).
-        PersistBeforeLeaving(session);
-        LeaveWorld(session);
-        _byAccount.TryRemove(session.AccountId, out _);
-        session.LastSeen = DateTimeOffset.UtcNow;
-        session.Close();
-        _logger?.LogInformation("transport closed account={Account}", session.AccountName);
+            // Persist position/HP/MP before the world entry disappears (defect: coordinates reset).
+            PersistBeforeLeaving(session);
+            LeaveWorld(session);
+            _byAccount.TryRemove(session.AccountId, out _);
+            session.LastSeen = DateTimeOffset.UtcNow;
+            session.Close();
+            _logger?.LogInformation("transport closed account={Account}", session.AccountName);
+        }
     }
 
     /// <summary>Synchronously writes the live character row so a reconnect finds the same position.</summary>
@@ -1019,9 +1045,14 @@ public sealed partial class GameCore
         var graceMs = (long)(_options.ReconnectGraceSeconds * 1000);
         foreach (var session in _byToken.Values)
         {
-            if (session.IsClosed && nowMs - session.LastSeen.ToUnixTimeMilliseconds() > graceMs)
+            // 만료 판정과 회수를 원자로 한다 — 재접속이 그 사이에 세션을 되살리면
+            // 방금 성공한 resume 의 세션을 회수해 버린다.
+            lock (session.LifecycleGate)
             {
-                RemoveSession(session);
+                if (session.IsClosed && nowMs - session.LastSeen.ToUnixTimeMilliseconds() > graceMs)
+                {
+                    RemoveSession(session);
+                }
             }
         }
 

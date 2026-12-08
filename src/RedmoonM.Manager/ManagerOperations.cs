@@ -23,7 +23,7 @@ public sealed class ManagerOperations
 
     public ManagerPaths Paths => _paths;
 
-    public async Task<OperationResult> BanAsync(AdminPrincipal principal, long accountId, string reason, CancellationToken ct = default)
+    public async Task<OperationResult> BanAsync(AdminPrincipal principal, long accountId, string reason, int minutes = 0, string ipAddress = "", CancellationToken ct = default)
     {
         if (reason.Trim().Length < 2)
         {
@@ -39,12 +39,14 @@ public sealed class ManagerOperations
 
         account.IsBanned = true;
         account.BanReason = reason.Trim();
-        AddAudit(db, principal, "ban", "account", account.Id.ToString(), account.Username, reason.Trim(), "계정 차단");
+        account.BanUntilUtc = minutes <= 0 ? null : DateTime.UtcNow.AddMinutes(minutes);
+        var detail = minutes <= 0 ? "계정 차단(영구)" : $"계정 차단({minutes}분)";
+        AddAudit(db, principal, "ban", "account", account.Id.ToString(), account.Username, reason.Trim(), detail, ipAddress);
         await db.SaveChangesAsync(ct);
         return new OperationResult(true, $"{account.Username} 차단 완료", new { account = account.Username, accountId });
     }
 
-    public async Task<OperationResult> UnbanAsync(AdminPrincipal principal, long accountId, string reason, CancellationToken ct = default)
+    public async Task<OperationResult> UnbanAsync(AdminPrincipal principal, long accountId, string reason, string ipAddress = "", CancellationToken ct = default)
     {
         await using var db = new GameDbContext(_dbOptions);
         var account = await db.Accounts.FirstOrDefaultAsync(a => a.Id == accountId, ct);
@@ -55,8 +57,9 @@ public sealed class ManagerOperations
 
         account.IsBanned = false;
         account.BanReason = string.Empty;
+        account.BanUntilUtc = null;
         AddAudit(db, principal, "unban", "account", account.Id.ToString(), account.Username,
-            string.IsNullOrWhiteSpace(reason) ? "해제" : reason.Trim(), "계정 차단 해제");
+            string.IsNullOrWhiteSpace(reason) ? "해제" : reason.Trim(), "계정 차단 해제", ipAddress);
         await db.SaveChangesAsync(ct);
         return new OperationResult(true, $"{account.Username} 차단 해제", new { account = account.Username, accountId });
     }
@@ -69,6 +72,7 @@ public sealed class ManagerOperations
         int quantity,
         long gold,
         string reason,
+        string ipAddress = "",
         CancellationToken ct = default)
     {
         var name = (characterName ?? string.Empty).Trim();
@@ -138,7 +142,7 @@ public sealed class ManagerOperations
             details.Add($"{item.Name} x{count}");
         }
 
-        AddAudit(db, principal, "grant", "character", character.Id.ToString(), character.Name, why, string.Join(", ", details));
+        AddAudit(db, principal, "grant", "character", character.Id.ToString(), character.Name, why, string.Join(", ", details), ipAddress);
         await db.SaveChangesAsync(ct);
 
         return new OperationResult(true, $"{character.Name} 지급 완료", new
@@ -189,10 +193,11 @@ public sealed class ManagerOperations
             .ToList();
     }
 
+    /// <summary>Writes one row into the append-only hash chain shared with the in-game commands.</summary>
     public static void AddAudit(GameDbContext db, AdminPrincipal principal, string action, string targetType,
-        string targetId, string targetName, string reason, string detail)
+        string targetId, string targetName, string reason, string detail, string ipAddress = "", string result = "ok")
     {
-        db.AuditLogs.Add(new AuditLog
+        AuditChain.Append(db, new AuditLog
         {
             OperatorName = principal.Name,
             OperatorRole = principal.Role,
@@ -202,6 +207,8 @@ public sealed class ManagerOperations
             TargetName = targetName,
             Reason = reason,
             Detail = detail,
+            IpAddress = ipAddress,
+            Result = result,
             CreatedAtUtc = DateTime.UtcNow,
         });
     }

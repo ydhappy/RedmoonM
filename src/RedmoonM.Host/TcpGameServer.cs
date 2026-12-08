@@ -83,7 +83,7 @@ public sealed class TcpGameServer : BackgroundService
         {
             if (link.Session is not null)
             {
-                _core.OnTransportClosed(link.Session);
+                _core.OnTransportClosed(link.Session, transport);
             }
 
             transport.Abort();

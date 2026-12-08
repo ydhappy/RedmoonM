@@ -86,6 +86,10 @@
       <a href="#" data-page="notify">공지·우편</a>
       <a href="#" data-page="audit">감사 로그</a>
       <a href="#" data-page="backup">백업·복구</a>
+      <a href="#" data-page="online">접속자</a>
+      <a href="#" data-page="catalog">아이템 카탈로그</a>
+      <a href="#" data-page="spawn">몬스터·스폰</a>
+      <a href="#" data-page="ops">점검·운영자</a>
       <a href="#" data-page="status">서버 상태</a>
     </nav>
 
@@ -97,6 +101,10 @@
         <div class="card"><div class="k">틱 지연(ms)</div><div class="v" id="mTick">-</div></div>
         <div class="card"><div class="k">가동 시간</div><div class="v" id="mUptime">-</div></div>
         <div class="card"><div class="k">오류 누적</div><div class="v" id="mErr">-</div></div>
+        <div class="card"><div class="k">스냅샷 송신</div><div class="v" id="mSnap">-</div></div>
+        <div class="card"><div class="k">패킷 오류</div><div class="v" id="mPktErr">-</div></div>
+        <div class="card"><div class="k">재접속</div><div class="v" id="mRecon">-</div></div>
+        <div class="card"><div class="k">서버 상태</div><div class="v" id="mPhase">-</div></div>
       </div>
       <div class="panel">
         <h3>최근 5분 추이</h3>
@@ -124,7 +132,7 @@
           <div><label>이름</label><input id="charQ" placeholder="캐릭터 이름" onkeydown="if(event.key==='Enter')searchCharacters()" /></div>
           <div style="flex:0"><button class="primary" onclick="searchCharacters()">검색</button></div>
         </div>
-        <table id="charTable" style="margin-top:12px"><thead><tr><th>ID</th><th>이름</th><th>계정</th><th>Lv</th><th>HP</th><th>골드</th><th>채널</th><th>위치</th></tr></thead><tbody></tbody></table>
+        <table id="charTable" style="margin-top:12px"><thead><tr><th>ID</th><th>이름</th><th>계정</th><th>Lv</th><th>HP</th><th>골드</th><th>채널</th><th>위치</th><th>관리</th></tr></thead><tbody></tbody></table>
       </div>
     </section>
 
@@ -176,7 +184,7 @@
           <div><label>종료일</label><input id="aTo" type="date" /></div>
           <div style="flex:0"><button class="primary" onclick="searchAudit()">조회</button></div>
         </div>
-        <table id="auditTable" style="margin-top:12px"><thead><tr><th>시각</th><th>운영자</th><th>동작</th><th>대상</th><th>사유</th><th>상세</th></tr></thead><tbody></tbody></table>
+        <table id="auditTable" style="margin-top:12px"><thead><tr><th>시각</th><th>운영자</th><th>동작</th><th>대상</th><th>사유</th><th>결과</th><th>IP</th><th>상세</th></tr></thead><tbody></tbody></table>
       </div>
     </section>
 
@@ -196,6 +204,79 @@
       <div class="panel">
         <h3>서버 상태</h3>
         <table id="statusTable"><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section class="page" id="page-online">
+      <div class="panel">
+        <h3>온라인 접속자 <span class="hint" id="onlineHint"></span></h3>
+        <div class="row">
+          <div style="flex:0"><button class="primary" onclick="loadOnline()">새로고침</button></div>
+          <div><label>귓속말 내용</label><input id="whisperText" placeholder="접속자에게 보낼 짧은 메시지" /></div>
+        </div>
+        <table id="onlineTable" style="margin-top:12px"><thead><tr><th>이름</th><th>Lv</th><th>직업</th><th>좌표</th><th>HP</th><th>길드</th><th>접속(초)</th><th>IP</th><th>관리</th></tr></thead><tbody></tbody></table>
+        <div class="hint">버튼은 서버에서 권한을 다시 확인합니다. GM 미만이면 403이 돌아옵니다.</div>
+      </div>
+    </section>
+
+    <section class="page" id="page-catalog">
+      <div class="panel">
+        <h3>아이템 카탈로그</h3>
+        <div class="row">
+          <div><label>검색</label><input id="catQ" placeholder="코드/이름" onkeydown="if(event.key==='Enter')loadCatalog()" /></div>
+          <div><label>등급</label><input id="catGrade" placeholder="일반/고급/희귀/전설" /></div>
+          <div><label>부위</label><input id="catSlot" placeholder="weapon/chest/ring..." /></div>
+          <div style="flex:0"><button class="primary" onclick="loadCatalog()">조회</button></div>
+        </div>
+        <table id="catalogTable" style="margin-top:12px"><thead><tr><th>코드</th><th>이름</th><th>등급</th><th>부위</th><th>필요Lv</th><th>공격</th><th>방어</th><th>가격</th></tr></thead><tbody></tbody></table>
+      </div>
+      <div class="panel" id="catalogDetail" style="display:none">
+        <h3 id="catalogDetailTitle">상세</h3>
+        <div id="catalogDetailBody"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-spawn">
+      <div class="panel">
+        <h3>몬스터·스폰</h3>
+        <div class="row">
+          <div style="flex:0"><button class="primary" onclick="loadSpawns()">새로고침</button></div>
+          <div><label>몬스터 ID</label><input id="spawnId" type="number" value="1" /></div>
+          <div><label>수량</label><input id="spawnCount" type="number" value="1" min="1" max="10" /></div>
+          <div style="flex:0"><button onclick="spawnMonster()">소환</button></div>
+          <div style="flex:0"><button onclick="reloadCatalog('seed')">카탈로그 재적재</button></div>
+          <div style="flex:0"><button onclick="reloadCatalog('drops')">드랍 검증</button></div>
+        </div>
+        <table id="spawnTable" style="margin-top:12px"><thead><tr><th>ID</th><th>이름</th><th>Lv</th><th>HP</th><th>공격</th><th>방어</th><th>보스</th><th>스폰</th><th>리스폰(초)</th><th>현재</th><th>드랍</th></tr></thead><tbody></tbody></table>
+      </div>
+    </section>
+
+    <section class="page" id="page-ops">
+      <div class="panel">
+        <h3>점검 상태 <span class="hint" id="phaseHint"></span></h3>
+        <div class="row">
+          <div style="flex:0"><button onclick="setPhase('Online')">ONLINE</button></div>
+          <div style="flex:0"><button onclick="setPhase('Draining')">DRAINING</button></div>
+          <div style="flex:0"><button onclick="setPhase('Maintenance')">MAINTENANCE</button></div>
+        </div>
+        <div class="hint">DRAINING은 신규 로그인만 막고, MAINTENANCE는 접속자도 종료합니다. 모든 전환은 감사 로그에 남습니다.</div>
+      </div>
+      <div class="panel">
+        <h3>운영자·권한</h3>
+        <table id="operatorTable"><thead><tr><th>이름</th><th>역할</th><th>최근 로그인</th><th>IP</th><th>변경</th></tr></thead><tbody></tbody></table>
+        <div class="hint">자신의 역할은 바꿀 수 없고, 자신보다 높은 등급은 부여할 수 없습니다.</div>
+      </div>
+      <div class="panel">
+        <h3>감사 로그 무결성</h3>
+        <div style="margin-bottom:10px"><button onclick="verifyAudit()">해시 체인 검증</button></div>
+        <div id="auditVerify" class="hint"></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-character">
+      <div class="panel">
+        <h3 id="charDetailTitle">캐릭터 상세</h3>
+        <div id="charDetailBody" class="hint">검색 화면에서 [상세]를 누르세요.</div>
       </div>
     </section>
   </main>
@@ -263,6 +344,11 @@ async function startApp() {
   await searchAudit();
   await loadBackups();
   await loadStatus();
+  await loadOnline();
+  await loadCatalog();
+  await loadSpawns();
+  await loadPhase();
+  await loadOperators();
   if (state.timer) clearInterval(state.timer);
   state.timer = setInterval(refreshDashboard, 2000);
 }
@@ -294,6 +380,10 @@ async function refreshDashboard() {
     el('mTick').textContent = h.tickMs !== undefined ? h.tickMs : '-';
     el('mUptime').textContent = uptime(h.uptimeSeconds);
     el('mErr').textContent = fmt(h.totalErrors);
+    el('mSnap').textContent = fmt(d.extras && d.extras.snapshotsSent);
+    el('mPktErr').textContent = fmt(d.extras && d.extras.packetErrors);
+    el('mRecon').textContent = fmt(d.extras && d.extras.reconnects);
+    el('mPhase').textContent = (d.phase && (d.phase.phase || d.phase)) || '-';
     drawGraph(h.history || []);
     renderRecentAudit(d.recentAudit || []);
   } catch (e) { /* keep the last screen */ }
@@ -389,8 +479,9 @@ async function searchCharacters() {
   const tb = el('charTable').tBodies[0];
   tb.innerHTML = rows.length ? rows.map(c => `
     <tr><td>${c.id}</td><td>${c.name}</td><td>${c.account}</td><td>${c.level}</td>
-    <td>${c.hp}/${c.maxHp}</td><td>${fmt(c.gold)}</td><td>${c.channel}</td><td>${c.x},${c.y}</td></tr>`
-  ).join('') : '<tr><td colspan="8" class="muted">캐릭터가 없습니다</td></tr>';
+    <td>${c.hp}/${c.maxHp}</td><td>${fmt(c.gold)}</td><td>${c.channel}</td><td>${c.x},${c.y}</td>
+    <td><button class="small" onclick="loadCharacterDetail(${c.id})">상세</button></td></tr>`
+  ).join('') : '<tr><td colspan="9" class="muted">캐릭터가 없습니다</td></tr>';
 }
 
 async function grant() {
@@ -446,8 +537,9 @@ async function searchAudit() {
   tb.innerHTML = rows.length ? rows.map(a => `
     <tr><td>${new Date(a.createdAtUtc).toLocaleString('ko-KR')}</td><td>${a.operatorName}<div class="muted">${a.operatorRole}</div></td>
     <td>${a.action}</td><td>${a.targetName || '-'}<div class="muted">${a.targetType} ${a.targetId}</div></td>
-    <td>${a.reason || '-'}</td><td class="muted">${a.detail || '-'}</td></tr>`).join('')
-    : '<tr><td colspan="6" class="muted">기록이 없습니다</td></tr>';
+    <td>${a.reason || '-'}</td><td>${a.result || 'ok'}</td><td class="muted">${a.ipAddress || '-'}</td>
+    <td class="muted">${a.detail || '-'}</td></tr>`).join('')
+    : '<tr><td colspan="8" class="muted">기록이 없습니다</td></tr>';
 }
 
 async function backup() {
@@ -488,6 +580,181 @@ async function loadStatus() {
     ['누적 로그인', s.game ? fmt(s.game.totalLogins) : '-']
   ];
   el('statusTable').tBodies[0].innerHTML = rows.map(r => `<tr><th style="width:180px">${r[0]}</th><td>${r[1]}</td></tr>`).join('');
+}
+
+
+// ---------------------------------------------------------------- 0.2.0 운영 화면
+
+async function loadOnline() {
+  try {
+    const d = await api('/api/online');
+    const rows = Array.isArray(d.online) ? d.online : [];
+    el('onlineHint').textContent = rows.length + '명 · 서버 상태 ' + ((d.phase && (d.phase.phase || d.phase)) || '-');
+    const tb = el('onlineTable').tBodies[0];
+    tb.innerHTML = rows.length ? rows.map(p => `
+      <tr><td>${p.name}</td><td>${p.level}</td><td>${p.className}</td><td>${p.x},${p.y}</td>
+      <td>${p.hp}/${p.maxHp}</td><td>${p.guild || '-'}</td><td>${p.connectedSeconds}</td><td>${p.remoteAddress || '-'}</td>
+      <td>
+        <button class="small" onclick="onlineAction('summon','${p.name}')">소환</button>
+        <button class="small" onclick="onlineAction('teleport','${p.name}')">이동</button>
+        <button class="small" onclick="onlineAction('whisper','${p.name}')">귓속말</button>
+        <button class="small" onclick="onlineAction('kick','${p.name}')">강제종료</button>
+      </td></tr>`).join('') : '<tr><td colspan="9" class="muted">접속자가 없습니다</td></tr>';
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function onlineAction(action, name) {
+  const body = { action, character: name, x: 128, y: 128 };
+  if (action === 'whisper') { body.text = el('whisperText').value.trim(); if (!body.text) return showToast('귓속말 내용을 입력하세요', 'bad'); }
+  if (action === 'teleport') {
+    const input = prompt('이동 좌표 x,y', '128,128');
+    if (!input) return;
+    const parts = input.split(',').map(v => parseInt(v.trim(), 10));
+    if (parts.length !== 2 || parts.some(isNaN)) return showToast('x,y 형식으로 입력하세요', 'bad');
+    body.x = parts[0]; body.y = parts[1];
+  }
+  if (action === 'kick' && !confirm(name + ' 접속을 종료할까요?')) return;
+  try {
+    const r = await api('/api/online/action', { method: 'POST', body: JSON.stringify(body) });
+    showToast(r.message, r.ok ? 'ok' : 'bad');
+    loadOnline();
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function loadCharacterDetail(id) {
+  try {
+    const d = await api('/api/characters/' + id);
+    const c = d.character;
+    go('character');
+    el('charDetailTitle').textContent = c.name + ' (Lv' + c.level + ' ' + c.className + ')';
+    const inv = d.inventory.map(i => `<tr><td>${i.code}</td><td>${i.name}</td><td>+${i.enhance}</td><td>${i.quantity}</td><td>${i.slot || '-'}</td><td>${i.attack}/${i.defense}</td></tr>`).join('');
+    const skills = d.skills.map(s => `<tr><td>${s.name}</td><td>${s.skillId}</td><td>${s.level}</td></tr>`).join('');
+    const quests = d.quests.map(q => `<tr><td>${q.title}</td><td>${q.progress}</td><td>${q.state}</td></tr>`).join('');
+    const audits = d.audits.map(a => `<tr><td>${new Date(a.createdAtUtc).toLocaleString('ko-KR')}</td><td>${a.operatorName}</td><td>${a.action}</td><td>${a.result}</td><td>${a.reason || '-'}</td></tr>`).join('');
+    el('charDetailBody').innerHTML = `
+      <div class="cards">
+        <div class="card"><div class="k">골드</div><div class="v">${fmt(c.gold)}</div></div>
+        <div class="card"><div class="k">명성</div><div class="v">${c.honor}</div></div>
+        <div class="card"><div class="k">스탯(근/정/민/기)</div><div class="v">${c.str}/${c.spr}/${c.dex}/${c.pow}</div></div>
+        <div class="card"><div class="k">HP / MP</div><div class="v">${c.hp}/${c.maxHp} · ${c.mp}/${c.maxMp}</div></div>
+        <div class="card"><div class="k">PvP</div><div class="v">${c.pvpKills}승 ${c.pvpDeaths}패</div></div>
+        <div class="card"><div class="k">상태</div><div class="v">${c.online ? '온라인' : '오프라인'}${c.deletedAtUtc ? ' · 삭제대기' : ''}</div></div>
+      </div>
+      <p>길드 ${c.guild || '-'} · 채널 ${c.channel} · 좌표 ${c.x},${c.y} · 미수령 우편 ${d.unclaimedMail} · 길드 직위 ${d.guildRank}</p>
+      <h4>장비·소지품</h4><table><thead><tr><th>코드</th><th>이름</th><th>강화</th><th>수량</th><th>부위</th><th>공/방</th></tr></thead><tbody>${inv || '<tr><td colspan="6" class="muted">없음</td></tr>'}</tbody></table>
+      <h4>스킬</h4><table><thead><tr><th>이름</th><th>ID</th><th>레벨</th></tr></thead><tbody>${skills || '<tr><td colspan="3" class="muted">없음</td></tr>'}</tbody></table>
+      <h4>퀘스트</h4><table><thead><tr><th>제목</th><th>진행</th><th>상태</th></tr></thead><tbody>${quests || '<tr><td colspan="3" class="muted">없음</td></tr>'}</tbody></table>
+      <h4>최근 감사 기록</h4><table><thead><tr><th>시각</th><th>운영자</th><th>동작</th><th>결과</th><th>사유</th></tr></thead><tbody>${audits || '<tr><td colspan="5" class="muted">없음</td></tr>'}</tbody></table>`;
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function loadCatalog() {
+  try {
+    const q = encodeURIComponent(el('catQ').value.trim());
+    const grade = encodeURIComponent(el('catGrade').value.trim());
+    const slot = encodeURIComponent(el('catSlot').value.trim());
+    const d = await api(`/api/catalog/items?q=${q}&grade=${grade}&slot=${slot}`);
+    const tb = el('catalogTable').tBodies[0];
+    tb.innerHTML = d.items.length ? d.items.map(i => `
+      <tr onclick="showCatalogItem('${i.code}')" style="cursor:pointer"><td>${i.code}</td><td>${i.name}</td><td>${i.grade}</td>
+      <td>${i.slot}</td><td>${i.requiredLevel}</td><td>${i.attack}</td><td>${i.defense}</td><td>${fmt(i.price)}</td></tr>`
+    ).join('') : '<tr><td colspan="8" class="muted">조건에 맞는 아이템이 없습니다</td></tr>';
+    el('catalogDetail').style.display = 'none';
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function showCatalogItem(code) {
+  try {
+    const d = await api('/api/catalog/items/' + encodeURIComponent(code));
+    el('catalogDetail').style.display = 'block';
+    el('catalogDetailTitle').textContent = d.item.name + ' (' + d.item.code + ')';
+    const drops = d.dropSources.map(x => `${x.name}(Lv${x.level}) ${(x.chance * 100).toFixed(1)}%`).join(', ') || '드랍 없음';
+    const enhance = d.enhanceTable.slice(0, 6).map(e => `+${e.level} ${e.successRate}% (실패 ${e.failEffect}, 파괴 ${e.breakRate}%, ${fmt(e.cost)}G)`).join('<br>');
+    el('catalogDetailBody').innerHTML = `
+      <p>${d.item.grade} · ${d.item.slot} · 필요 Lv${d.item.requiredLevel} · 공격 ${d.item.attack} · 방어 ${d.item.defense} · 가격 ${fmt(d.item.price)} · 판매 ${fmt(d.item.sellPrice)}</p>
+      <p>드랍: ${drops}</p><p>분해: ${d.refine.code} x${d.refine.quantity}</p>
+      <p><b>강화표(앞 6단계)</b><br>${enhance}</p>`;
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function loadSpawns() {
+  try {
+    const d = await api('/api/monsters');
+    const rows = (d.host && d.host.templates) ? d.host.templates : [];
+    const tb = el('spawnTable').tBodies[0];
+    tb.innerHTML = rows.length ? rows.map(t => `
+      <tr><td>${t.templateId}</td><td>${t.name}</td><td>${t.level}</td><td>${t.maxHp}</td><td>${t.attack}</td>
+      <td>${t.defense}</td><td>${t.isBoss ? '보스' : '-'}</td><td>${t.spawnCount}</td><td>${t.respawnSeconds}</td>
+      <td>${t.aliveNow}</td><td>${t.dropItemCode || '-'} ${(t.dropChance * 100).toFixed(0)}%</td></tr>`).join('')
+      : '<tr><td colspan="11" class="muted">게임 서버 상태를 읽을 수 없습니다</td></tr>';
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function spawnMonster() {
+  try {
+    const r = await api('/api/monsters/spawn', { method: 'POST', body: JSON.stringify({ templateId: parseInt(el('spawnId').value, 10), count: parseInt(el('spawnCount').value, 10) }) });
+    showToast(r.message, r.ok ? 'ok' : 'bad');
+    loadSpawns();
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function reloadCatalog(what) {
+  try {
+    const r = await api('/api/reload', { method: 'POST', body: JSON.stringify({ what }) });
+    showToast(r.message, r.ok ? 'ok' : 'bad');
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function setPhase(phase) {
+  if (phase === 'Maintenance' && !confirm('MAINTENANCE로 전환하면 접속자가 모두 종료됩니다. 계속할까요?')) return;
+  try {
+    const r = await api('/api/phase', { method: 'POST', body: JSON.stringify({ phase }) });
+    showToast(r.message, r.ok ? 'ok' : 'bad');
+    loadPhase();
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function loadPhase() {
+  try {
+    const d = await api('/api/phase');
+    const phase = d.host && (d.host.phase || d.host);
+    el('phaseHint').textContent = '현재 ' + phase + (d.canChange ? '' : ' · 변경 권한 없음(ADMIN)');
+  } catch (e) { /* ignore */ }
+}
+
+async function loadOperators() {
+  try {
+    const d = await api('/api/operators');
+    const tb = el('operatorTable').tBodies[0];
+    tb.innerHTML = d.operators.map(o => `
+      <tr><td>${o.name}</td><td>${o.role}</td><td>${o.lastLoginAtUtc ? new Date(o.lastLoginAtUtc).toLocaleString('ko-KR') : '-'}</td>
+      <td>${o.lastLoginIp || '-'}</td>
+      <td><select id="role-${o.id}">${d.roles.map(r => `<option ${r === o.role ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <button class="small" onclick="changeRole('${o.name}', ${o.id})">변경</button></td></tr>`).join('');
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function changeRole(name, id) {
+  const role = el('role-' + id).value;
+  if (!confirm(name + ' 역할을 ' + role + ' 로 바꿀까요?')) return;
+  try {
+    const r = await api('/api/operators/' + encodeURIComponent(name) + '/role', { method: 'POST', body: JSON.stringify({ role, reason: '운영자 역할 변경' }) });
+    showToast(name + ' → ' + r.role, 'ok');
+    loadOperators();
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function verifyAudit() {
+  try {
+    const d = await api('/api/audit/verify');
+    el('auditVerify').textContent = d.ok
+      ? `체인 정상 · 검증 ${d.checkedRows}행 (해시 이전 ${d.legacyRows}행) · head ${String(d.headHash).slice(0, 16)}…`
+      : `체인 끊김 · 첫 파손 id=${d.brokenId} (검증 ${d.checkedRows}행)`;
+  } catch (e) { showToast(e.message, 'bad'); }
+}
+
+async function loadAuditRows() {
+  await searchAudit();
 }
 
 if (state.token) { startApp().catch(() => logout()); }

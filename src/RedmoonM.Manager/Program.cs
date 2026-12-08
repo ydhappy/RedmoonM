@@ -49,6 +49,8 @@ var tokens = app.Services.GetRequiredService<AdminTokenStore>();
 var host = app.Services.GetRequiredService<HostControlClient>();
 var paths = app.Services.GetRequiredService<ManagerPaths>();
 var ops = app.Services.GetRequiredService<ManagerOperations>();
+
+app.MapAdminTools(dbOptions, tokens, host, ops);
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
 var version = typeof(Program).Assembly.GetName().Version?.ToString(3) ?? "0.1.0";
 var startedAt = DateTimeOffset.UtcNow;
@@ -74,6 +76,7 @@ app.MapPost("/api/login", async (HttpContext ctx) =>
     }
 
     op.LastLoginAtUtc = DateTime.UtcNow;
+    op.LastLoginIp = ctx.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
     await db.SaveChangesAsync();
 
     var principal = tokens.Issue(op.Name, op.Role);
@@ -122,12 +125,25 @@ app.MapGet("/api/dashboard", async (HttpContext ctx) =>
         .Select(a => new { a.OperatorName, a.Action, a.TargetName, a.Reason, a.CreatedAtUtc })
         .ToListAsync();
 
+    // /internal/state carries { status, phase, snapshotsSent, ... }; flatten it for the screen.
+    System.Text.Json.JsonElement? hostStatus = state;
+    System.Text.Json.JsonElement? phase = null;
+    System.Text.Json.JsonElement? extras = null;
+    if (state is { ValueKind: System.Text.Json.JsonValueKind.Object } element)
+    {
+        hostStatus = element.TryGetProperty("status", out var statusElement) ? statusElement : element;
+        phase = element.TryGetProperty("phase", out var phaseElement) ? phaseElement : null;
+        extras = element;
+    }
+
     return Results.Json(new
     {
         operatorName = principal!.Name,
         role = principal.Role,
         hostOnline = state is not null,
-        host = state,
+        host = hostStatus,
+        phase,
+        extras,
         database = new { accounts, characters, banned, unclaimedMail, path = paths.DatabasePath },
         recentAudit,
         serverTime = DateTimeOffset.UtcNow,
@@ -262,8 +278,8 @@ app.MapPost("/api/accounts/{id:long}/ban", async (long id, HttpContext ctx) =>
         return fail!;
     }
 
-    var body = await ctx.Request.ReadFromJsonAsync<ReasonBody>();
-    var result = await ops.BanAsync(principal!, id, body?.Reason ?? string.Empty);
+    var body = await ctx.Request.ReadFromJsonAsync<BanBody>();
+    var result = await ops.BanAsync(principal!, id, body?.Reason ?? string.Empty, body?.Minutes ?? 0, Ip(ctx));
     if (!result.Ok)
     {
         return result.Message.Contains("찾을 수 없습니다")
@@ -284,7 +300,7 @@ app.MapPost("/api/accounts/{id:long}/unban", async (long id, HttpContext ctx) =>
     }
 
     var body = await ctx.Request.ReadFromJsonAsync<ReasonBody>();
-    var result = await ops.UnbanAsync(principal!, id, body?.Reason ?? "해제");
+    var result = await ops.UnbanAsync(principal!, id, body?.Reason ?? "해제", ipAddress: Ip(ctx));
     return MapResult(result);
 });
 
@@ -328,7 +344,7 @@ app.MapPost("/api/grant", async (HttpContext ctx) =>
         return Results.BadRequest(new { error = "요청 본문이 없습니다" });
     }
 
-    var result = await ops.GrantAsync(principal!, body.CharacterName, body.ItemCode, body.Quantity, body.Gold, body.Reason ?? string.Empty);
+    var result = await ops.GrantAsync(principal!, body.CharacterName, body.ItemCode, body.Quantity, body.Gold, body.Reason ?? string.Empty, Ip(ctx));
     if (result.Ok)
     {
         logger.LogInformation("grant character={Character} by={Operator}", body.CharacterName, principal!.Name);
@@ -353,7 +369,7 @@ app.MapPost("/api/announce", async (HttpContext ctx) =>
 
     await using var db = new GameDbContext(dbOptions);
     db.Announcements.Add(new Announcement { Text = text, CreatedBy = principal!.Name, CreatedAtUtc = DateTime.UtcNow });
-    await AuditAsync(db, principal!, "announce", "server", "0", "전체", "-", text);
+    await AuditAsync(db, principal!, "announce", "server", "0", "전체", "-", text, Ip(ctx));
     await db.SaveChangesAsync();
 
     var broadcast = await host.AnnounceAsync(text);
@@ -406,7 +422,7 @@ app.MapPost("/api/mail", async (HttpContext ctx) =>
 
     db.Mail.Add(mail);
     await AuditAsync(db, principal!, "mail", "character", character.Id.ToString(), character.Name,
-        body.Subject.Trim(), $"우편 발송 · 아이템={body.ItemCode ?? "-"} · 골드={mail.Gold}");
+        body.Subject.Trim(), $"우편 발송 · 아이템={body.ItemCode ?? "-"} · 골드={mail.Gold}", Ip(ctx));
     await db.SaveChangesAsync();
     return Results.Json(new { ok = true, mailId = mail.Id, character = character.Name });
 });
@@ -465,6 +481,8 @@ app.MapGet("/api/audit", async (HttpContext ctx) =>
             a.Reason,
             a.Detail,
             a.CreatedAtUtc,
+            a.IpAddress,
+            a.Result,
         })
         .ToListAsync();
 
@@ -520,7 +538,7 @@ app.MapPost("/api/restore", async (HttpContext ctx) =>
 
     await using var db = new GameDbContext(dbOptions);
     GameDatabase.ApplyPragmas(db);
-    await AuditAsync(db, principal!, "restore", "database", "0", file, body?.Reason ?? "복구", file);
+    await AuditAsync(db, principal!, "restore", "database", "0", file, body?.Reason ?? "복구", file, Ip(ctx));
     await db.SaveChangesAsync();
 
     logger.LogWarning("database restored from {File} by {Operator}", file, principal!.Name);
@@ -574,27 +592,19 @@ IResult MapResult(OperationResult result)
 }
 
 async Task AuditAsync(GameDbContext db, AdminPrincipal principal, string action, string targetType, string targetId,
-    string targetName, string reason, string detail)
+    string targetName, string reason, string detail, string ip = "")
 {
-    db.AuditLogs.Add(new AuditLog
-    {
-        OperatorName = principal.Name,
-        OperatorRole = principal.Role,
-        Action = action,
-        TargetType = targetType,
-        TargetId = targetId,
-        TargetName = targetName,
-        Reason = reason,
-        Detail = detail,
-        CreatedAtUtc = DateTime.UtcNow,
-    });
-
+    ManagerOperations.AddAudit(db, principal, action, targetType, targetId, targetName, reason, detail, ip);
     await Task.CompletedTask;
 }
+
+string Ip(HttpContext ctx) => ctx.Connection.RemoteIpAddress?.ToString() ?? string.Empty;
 
 internal sealed record LoginBody(string Name, string Password);
 
 internal sealed record ReasonBody(string? Reason);
+
+internal sealed record BanBody(string? Reason, int? Minutes);
 
 internal sealed record KickBody(long AccountId, string? Reason);
 

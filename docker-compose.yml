@@ -10,10 +10,12 @@ services:
       ASPNETCORE_ENVIRONMENT: Production
       Game__BindAddress: 0.0.0.0
       Game__Port: "5555"
+      Game__LoginPort: "5554"
       Game__DatabasePath: /data/redmoon.db
       Game__InternalKey: ${REDMOON_INTERNAL_KEY:-dev-internal-key-change-me}
       Urls: http://0.0.0.0:5556
     ports:
+      - "5554:5554"   # 로그인 TCP
       - "5555:5555"   # 게임 TCP
       - "5556:5556"   # WebSocket(/ws), /health, /metrics
     volumes:

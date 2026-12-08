@@ -2,8 +2,13 @@ using System.Net;
 using System.Net.WebSockets;
 using RedmoonM.Host;
 using RedmoonM.Persistence;
+using RedmoonM.Persistence.Entities;
 using RedmoonM.Server;
+using RedmoonM.Server.Admin;
+using RedmoonM.Server.Auth;
+using RedmoonM.Server.Catalogs;
 using RedmoonM.Server.World;
+using RedmoonM.Server.Gm;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -24,10 +29,17 @@ if (!string.IsNullOrEmpty(databaseDirectory))
 }
 
 var dbOptions = GameDatabase.BuildOptions(options.DatabasePath);
-GameDatabase.Initialize(dbOptions);
+
+// The item catalog is generated from seed/items.json; the manager sees the same rows.
+var catalog = ItemCatalog.ToItemRows().Concat(GameDatabase.DefaultItems()).ToList();
+
+var schemaChanges = GameDatabase.Initialize(dbOptions, itemCatalog: catalog);
 
 builder.Services.AddSingleton(options);
 builder.Services.AddSingleton(dbOptions);
+builder.Services.AddSingleton(new LoginTicketStore());
+builder.Services.AddSingleton<AuthService>();
+builder.Services.AddSingleton<GameServerAdmin>();
 // Constructed explicitly: DI would otherwise inject an empty IEnumerable<MonsterTemplate>
 // and the world would start without a single monster.
 builder.Services.AddSingleton(sp => new GameCore(
@@ -35,9 +47,11 @@ builder.Services.AddSingleton(sp => new GameCore(
     options,
     SharedRandom.Instance,
     sp.GetRequiredService<ILogger<GameCore>>(),
-    MonsterTemplate.Default));
+    MonsterTemplate.Default,
+    sp.GetRequiredService<LoginTicketStore>()));
 builder.Services.AddSingleton<TcpGameServer>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<TcpGameServer>());
+builder.Services.AddHostedService<TcpLoginServer>();
 builder.Services.AddHostedService<TickService>();
 
 var app = builder.Build();
@@ -45,6 +59,43 @@ app.UseWebSockets();
 
 var core = app.Services.GetRequiredService<GameCore>();
 var logger = app.Services.GetRequiredService<ILogger<Program>>();
+var auth = app.Services.GetRequiredService<AuthService>();
+var admin = app.Services.GetRequiredService<GameServerAdmin>();
+
+// A fresh login on the login server ends the session the account still holds here.
+auth.OnDuplicateLogin = (accountId, reason) => core.KickAccount(accountId, reason);
+// Draining/maintenance closes the login server too, not just the game listener.
+auth.LoginAllowed = () => core.LoginAllowed;
+
+// //reload items|skills reads the seed files; the path is configuration so a deployment can point elsewhere.
+var seedDirectory = options.SeedDirectory;
+if (!Path.IsPathRooted(seedDirectory))
+{
+    // Look for items.json in the content root and up to two parents (src/<Project> → repo root).
+    var candidates = new[]
+    {
+        Path.Combine(builder.Environment.ContentRootPath, seedDirectory),
+        Path.Combine(builder.Environment.ContentRootPath, "..", seedDirectory),
+        Path.Combine(builder.Environment.ContentRootPath, "..", "..", seedDirectory),
+        Path.Combine(AppContext.BaseDirectory, seedDirectory),
+    };
+    seedDirectory = candidates.FirstOrDefault(c => File.Exists(Path.Combine(c, "items.json")))
+                    ?? candidates[0];
+}
+
+core.ConfigureSeedDirectory(seedDirectory);
+logger.LogInformation("seed directory for //reload: {Directory}", seedDirectory);
+
+if (schemaChanges.Count > 0)
+{
+    logger.LogInformation("schema upgrade applied: {Changes}", string.Join(", ", schemaChanges));
+}
+
+var purged = await core.PurgeExpiredCharactersAsync();
+if (purged > 0)
+{
+    logger.LogInformation("purged {Count} characters past their deletion grace period", purged);
+}
 
 bool InternalAllowed(HttpContext context)
 {
@@ -76,6 +127,12 @@ app.MapGet("/health", () =>
         tickCount = status.TickCount,
         mode = "tcp+websocket",
         tcpPort = status.Port,
+        loginPort = status.LoginPort,
+        loginTickets = core.Tickets.TicketCount,
+        phase = core.Phase.ToString(),
+        snapshotsSent = core.Metrics.TotalSnapshots,
+        packetErrors = core.Metrics.TotalPacketErrors,
+        reconnects = core.Metrics.TotalReconnects,
     });
 });
 
@@ -158,7 +215,7 @@ app.Map("/ws", async context =>
     {
         if (link.Session is not null)
         {
-            core.OnTransportClosed(link.Session);
+            core.OnTransportClosed(link.Session, transport);
         }
 
         core.Metrics.ConnectionClosed();
@@ -167,7 +224,19 @@ app.Map("/ws", async context =>
 });
 
 app.MapGet("/internal/state", (HttpContext context) =>
-    InternalAllowed(context) ? Results.Json(core.GetStatus()) : Results.Unauthorized());
+    InternalAllowed(context)
+        ? Results.Json(new
+        {
+            status = core.GetStatus(),
+            phase = core.Phase.ToString(),
+            snapshotsSent = core.Metrics.TotalSnapshots,
+            packetErrors = core.Metrics.TotalPacketErrors,
+            reconnects = core.Metrics.TotalReconnects,
+            online = admin.Players(),
+        })
+        : Results.Unauthorized());
+
+app.MapInternalApi(core, admin, options, MonsterTemplate.Default);
 
 app.MapPost("/internal/kick", async (HttpContext context) =>
 {

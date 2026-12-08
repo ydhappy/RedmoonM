@@ -5,4 +5,7 @@
   <ItemGroup>
     <ProjectReference Include="..\RedmoonM.Persistence\RedmoonM.Persistence.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\RedmoonM.Server\RedmoonM.Server.csproj" />
+  </ItemGroup>
 </Project>

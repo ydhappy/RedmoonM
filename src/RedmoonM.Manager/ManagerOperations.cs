@@ -157,9 +157,13 @@ public sealed class ManagerOperations
         var target = Path.Combine(_paths.BackupDirectory, fileName);
         Directory.CreateDirectory(_paths.BackupDirectory);
 
+        // SQLite does not allow a bound parameter in VACUUM INTO, so the file name is inlined.
+        // It is generated here (timestamp + fixed prefix) and single quotes are doubled.
         var escaped = target.Replace("'", "''");
         await using var db = new GameDbContext(_dbOptions);
+#pragma warning disable EF1002
         await db.Database.ExecuteSqlRawAsync($"VACUUM INTO '{escaped}'", ct);
+#pragma warning restore EF1002
 
         var info = new FileInfo(target);
         var size = info.Exists ? info.Length : 0;

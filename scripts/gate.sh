@@ -85,6 +85,27 @@ else
   fail "seed 또는 CatalogData.g.cs 없음"
 fi
 
+# 3-1) 월드 매칭 — 몬스터·맵이 시드 로더로 연결됐는지 (미적용이면 WARN)
+if [ -f seed/monsters.json ] && [ -f seed/maps.json ]; then
+  w=$(python3 - <<'PY'
+import glob, json, sys
+def n(path):
+    d = json.load(open(path))
+    for k, v in d.items():
+        if isinstance(v, list):
+            return len(v)
+    return 0
+sm, smap = n('seed/monsters.json'), n('seed/maps.json')
+loader = bool(glob.glob('src/RedmoonM.Server/Seeding/*.cs')) or any(
+    'monsters.json' in open(p, encoding='utf-8', errors='ignore').read()
+    for p in glob.glob('src/RedmoonM.Server/**/*.cs', recursive=True))
+print(f"monsters seed={sm} loader={'yes' if loader else 'no'} maps seed={smap}")
+sys.exit(0 if loader else 1)
+PY
+)
+  if [ $? -eq 0 ]; then ok "월드: $w"; else say "[warn] 월드 미연결: $w (몬스터·맵 시드 로더 적용 전)"; fi
+fi
+
 if [ "$QUICK" -eq 1 ]; then
   say "== quick 종료 =="
   exit $FAILED

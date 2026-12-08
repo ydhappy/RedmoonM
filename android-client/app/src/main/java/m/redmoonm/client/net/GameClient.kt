@@ -556,6 +556,9 @@ class GameClient(private val prefs: Prefs) {
             }
 
             else -> {
+                if (code == ServerError.RATE_LIMITED) {
+                    state.markRateLimited(System.currentTimeMillis())
+                }
                 listener?.onNotice(text)
                 state.appendSystem(text)
             }

@@ -105,6 +105,15 @@ class GameState {
     var pingMs: Long = -1
         private set
 
+    /** 서버 RateLimited(9) 를 받은 뒤 입력을 막는 시각. */
+    @Volatile
+    var rateLimitedUntilMs: Long = 0
+        private set
+
+    fun markRateLimited(nowMs: Long, cooldownMs: Long = 1_000L) {
+        rateLimitedUntilMs = nowMs + cooldownMs
+    }
+
     @Volatile
     var notice: String? = null
         private set

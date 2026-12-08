@@ -32,7 +32,4 @@ object Classes {
     fun nameOf(id: Int): String = of(id)?.name ?: "직업 $id"
 
     fun colorOf(id: Int): Int = of(id)?.color ?: 0xFF8B96AD.toInt()
-
-    /** v1에서 고를 수 있는 직업만. */
-    val SELECTABLE: List<CharacterClass> = ALL.filter { it.unlocked }
 }

@@ -1,0 +1,13 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+  Eldarn.Protocol -> /workspace/work/redmoon/repo-server/src/Eldarn.Protocol/bin/Release/net8.0/Eldarn.Protocol.dll
+  Eldarn.Persistence -> /workspace/work/redmoon/repo-server/src/Eldarn.Persistence/bin/Release/net8.0/Eldarn.Persistence.dll
+  Eldarn.Server -> /workspace/work/redmoon/repo-server/src/Eldarn.Server/bin/Release/net8.0/Eldarn.Server.dll
+  Eldarn.Host -> /workspace/work/redmoon/repo-server/src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll
+  Eldarn.Manager -> /workspace/work/redmoon/repo-server/src/Eldarn.Manager/bin/Release/net8.0/Eldarn.Manager.dll
+  Eldarn.Tests -> /workspace/work/redmoon/repo-server/tests/Eldarn.Tests/bin/Release/net8.0/Eldarn.Tests.dll
+Test run for /workspace/work/redmoon/repo-server/tests/Eldarn.Tests/bin/Release/net8.0/Eldarn.Tests.dll (.NETCoreApp,Version=v8.0)
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   337, Skipped:     0, Total:   337, Duration: 18 s - Eldarn.Tests.dll (net8.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

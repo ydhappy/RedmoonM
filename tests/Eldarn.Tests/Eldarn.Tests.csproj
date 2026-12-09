@@ -16,5 +16,6 @@
     <ProjectReference Include="..\..\src\Eldarn.Server\Eldarn.Server.csproj" />
     <ProjectReference Include="..\..\src\Eldarn.Persistence\Eldarn.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Eldarn.Manager\Eldarn.Manager.csproj" />
+    <ProjectReference Include="..\..\src\Eldarn.Host\Eldarn.Host.csproj" />
   </ItemGroup>
 </Project>

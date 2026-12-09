@@ -342,6 +342,17 @@ public sealed class ClientLink
                 break;
             }
 
+            case Opcode.PartySettings:
+            {
+                if (!RequireSession(Opcode.PartySettings, out var session))
+                {
+                    return;
+                }
+
+                _core.PartySettings(session!, PartySettingsRequest.Parse(frame.Body));
+                break;
+            }
+
             // ------------------------------------------------------------ guild
             case Opcode.GuildCreate:
                 await WithSession(Opcode.GuildCreate, session => _core.GuildCreateAsync(session, GuildCreateRequest.Parse(frame.Body), cancellationToken));
@@ -428,16 +439,9 @@ public sealed class ClientLink
             }
 
             case Opcode.ShopList:
-            {
-                if (!RequireSession(Opcode.ShopList, out var session))
-                {
-                    return;
-                }
-
-                var request = frame.Body.Length >= 4 ? ShopBuyRequest.Parse(frame.Body) : new ShopBuyRequest(1, string.Empty, 0);
-                await _core.SendShopAsync(session!, request.ShopId, cancellationToken);
+                await WithSession(Opcode.ShopList,
+                    session => _core.ShopListAsync(session, ShopListRequest.Parse(frame.Body), cancellationToken));
                 break;
-            }
 
             case Opcode.ShopBuy:
                 await WithSession(Opcode.ShopBuy, session => _core.ShopBuyAsync(session, ShopBuyRequest.Parse(frame.Body), cancellationToken));

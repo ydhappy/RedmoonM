@@ -3,7 +3,8 @@ namespace Eldarn.Protocol;
 /// <summary>
 /// Message identifiers. Client to server values are 1..99, server to client 101..199.
 /// The login server (5554) and the game server (5555) share the frame format; opcodes 70..79
-/// belong to the login server and 150..159 to its replies.
+/// stay reserved for the login server. Values are grouped by area, not by adjacency: when an
+/// area runs out of numbers a new one is taken from the free space and noted in the canonical doc.
 /// </summary>
 public enum Opcode : ushort
 {
@@ -41,6 +42,9 @@ public enum Opcode : ushort
     PartyRespond = 25,
     PartyLeave = 26,
     PartyKick = 27,
+
+    /// <summary>파티 설정 변경 `{string lootRule, int32 shareRadius}` — 파티장만(§7.12).</summary>
+    PartySettings = 80,
 
     GuildCreate = 28,
     GuildInvite = 29,
@@ -187,6 +191,9 @@ public enum Opcode : ushort
 
     /// <summary>AOI 이탈 델타: 관심 영역에서 빠진 엔티티 id 목록(SV-05).</summary>
     EntityLeave = 154,
+
+    /// <summary>우편 본문(`MailContent`) — `MailRead(38)` 응답으로 `MailResult(128)` 뒤에 이어진다.</summary>
+    MailContent = 155,
 }
 
 /// <summary>How a frame violated the protocol.</summary>

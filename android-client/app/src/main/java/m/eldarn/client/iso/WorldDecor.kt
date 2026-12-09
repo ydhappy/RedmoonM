@@ -334,6 +334,8 @@ object WorldDecor {
             }
         }
         // 2층 외벽(앞면 한 줄) — 벽을 그대로 30px 위에 한 겹 더 쌓아 2.5D 높이를 만든다.
+        // (오른쪽 면까지 ㄱ자로 올리는 안은 벽 p50 이 0.44 → 0.48 로 올라가 김유담 님 기준
+        //  0.451 을 벗어나므로 쓰지 않는다. 그 면의 1층 벽 꼭대기 띠는 남는 대신 지붕이 벽에 앉는다.)
         for (i in 0 until wide) {
             val tile = if (i == wide / 2) WALL_BUILDING[3] else wall
             addObj(out, tile, u0 + i, v0 + deep - 1, 0f, 0xFFFF, 0f, 0f, STORY_LIFT)

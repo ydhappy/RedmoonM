@@ -461,7 +461,8 @@ class GameRenderer(
                     }
                 }
                 rec.lastHp = entity.hp
-                // 발소리: 걷기·달리기 중 스텝 두 번에 한 번(초당 4.5회 — 리니지1 실측 간격 0.22초)
+                // 발소리: 걷기·달리기 중 스텝 두 번에 한 번(초당 4.5회 ≈ 보폭 2타일당 1회).
+                // 원작 영상은 BGM이 지배적이어서 발소리 간격을 분리 계측하지 못했다 — 계측값이 아니라 설정값이다.
                 if (isSelf && (rec.motion.motion == Motion.WALK || rec.motion.motion == Motion.RUN)) {
                     val seq = rec.motion.stepSeq
                     if (seq != lastStepSeq) {

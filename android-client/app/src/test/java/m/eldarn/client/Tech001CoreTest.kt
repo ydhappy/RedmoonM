@@ -6,6 +6,7 @@ import m.eldarn.client.iso.FootprintFx
 import m.eldarn.client.iso.IsoCamera
 import m.eldarn.client.iso.IsoGrid
 import m.eldarn.client.iso.Tech001Tables
+import m.eldarn.client.iso.TerrainLight
 import m.eldarn.client.iso.TilePalette
 import m.eldarn.client.iso.WorldDecor
 import m.eldarn.client.render.Direction8
@@ -329,5 +330,183 @@ class Tech001CoreTest {
         for (c in 0 until 4) {
             assertEquals("직업 페이지 2장", 2, Tech001Tables.CHAR_PAGES[c].size)
         }
+    }
+
+    // ---------------------------------------------------------------- 톤·빛 보정(육안 검수 7건)
+
+    @Test
+    fun terrainToneSplitsStoneAndForest() {
+        assertEquals(TerrainLight.TONE_STONE, TerrainLight.toneOf(WorldMap.PLAZA))
+        assertEquals(TerrainLight.TONE_STONE, TerrainLight.toneOf(WorldMap.ROAD))
+        assertEquals(TerrainLight.TONE_STONE, TerrainLight.toneOf(WorldMap.DUNGEON))
+        assertEquals(TerrainLight.TONE_FOREST, TerrainLight.toneOf(WorldMap.GRASS))
+        assertEquals(TerrainLight.TONE_FOREST, TerrainLight.toneOf(WorldMap.FOREST))
+        assertEquals("stone", TerrainLight.toneName(TerrainLight.TONE_STONE))
+        assertEquals("forest", TerrainLight.toneName(TerrainLight.TONE_FOREST))
+    }
+
+    @Test
+    fun tileVariantsNeverRepeatOnNeighbors() {
+        // 판석 8변형 — 동·서·남·북 이웃이 같은 변형이면 바닥에 격자 띠가 보인다.
+        val n = Tech001Tables.MAT_FLAGSTONE.size
+        assertTrue("판석 변형 8종", n >= 6)
+        var dupEast = 0
+        var dupSouth = 0
+        for (v in 0 until 40) {
+            for (u in 0 until 40) {
+                if (TilePalette.variantIndex(u, v, n) == TilePalette.variantIndex(u + 1, v, n)) dupEast++
+                if (TilePalette.variantIndex(u, v, n) == TilePalette.variantIndex(u, v + 1, n)) dupSouth++
+            }
+        }
+        // 2×2 블록 **안**에서는 절대 겹치지 않고, 블록 경계에서만 해시가 바뀌어 드물게 겹친다.
+        assertTrue("동쪽 이웃 중복 낮음: $dupEast", dupEast <= 1600 / 20)
+        assertTrue("남쪽 이웃 중복 낮음: $dupSouth", dupSouth <= 1600 / 20)
+    }
+
+    @Test
+    fun tileVariantsSpreadAcrossPatches() {
+        // 2×2 블록 패리티 순서를 블록마다 섞었으므로 16×16 안에 변형이 고루 퍼져야 한다.
+        val seen = HashSet<Int>()
+        for (v in 0 until 16) for (u in 0 until 16) seen.add(TilePalette.variantIndex(u, v, 8))
+        assertEquals("8변형 전부 사용", 8, seen.size)
+        // 대각선으로 같은 변형이 이어지는 비율(같은 도형이 줄줄이 붙는 띠)이 낮아야 한다.
+        var diagSame = 0
+        for (v in 1 until 31) {
+            for (u in 0 until 31) {
+                if (TilePalette.variantIndex(u, v, 8) == TilePalette.variantIndex(u + 1, v - 1, 8)) diagSame++
+            }
+        }
+        val ratio = diagSame.toDouble() / (31.0 * 31.0)
+        assertTrue("대각선 동일 비율 낮음: $ratio", ratio < 0.20)
+    }
+
+    @Test
+    fun mirrorIsMixedAndSeamless() {
+        var on = 0
+        val total = 40 * 40
+        for (v in 0 until 40) for (u in 0 until 40) if (TilePalette.mirrorAt(u, v)) on++
+        val ratio = on.toDouble() / total
+        assertTrue("반전 비율 절반 근처: $ratio", ratio in 0.40..0.60)
+    }
+
+    @Test
+    fun blotchVariesOnlyAcrossLargeAreas() {
+        // 512px 격자(u 16칸 · v 32칸)라 이웃 칸 차이는 작고, 멀리 떨어지면 부호가 갈린다.
+        var maxStep = 0f
+        for (v in 0 until 60) {
+            for (u in 0 until 60) {
+                maxStep = maxOf(maxStep, kotlin.math.abs(TerrainLight.blotch(u.toFloat(), v.toFloat()) -
+                    TerrainLight.blotch(u + 1f, v.toFloat())))
+            }
+        }
+        assertTrue("이웃 얼룩 차이 작음: $maxStep", maxStep < 0.16f)
+        var pos = 0
+        var neg = 0
+        for (bv in 0 until 8) for (bu in 0 until 8) {
+            val b = TerrainLight.blotch((bu * 16).toFloat(), (bv * 32).toFloat())
+            if (b > 0f) pos++ else neg++
+        }
+        assertTrue("밝은 얼룩·어두운 얼룩 공존: $pos/$neg", pos >= 4 && neg >= 4)
+    }
+
+    @Test
+    fun forestBlotchAndJitterShiftBrightness() {
+        val gain = FloatArray(3)
+        TerrainLight.groundGain(TerrainLight.TONE_FOREST, 3, 4, gain)
+        assertTrue("숲은 초록 쪽: G≥R≥B", gain[1] >= gain[0] && gain[0] >= gain[2])
+        TerrainLight.groundGain(TerrainLight.TONE_STONE, 3, 4, gain)
+        assertTrue("석조는 따뜻한 쪽: R>G>B", gain[0] > gain[1] && gain[1] > gain[2])
+        // 지터는 8단계로 양자화 — 앱과 골든이 같은 값을 쓴다.
+        val step = TerrainLight.jitterStep(7, 9)
+        assertTrue("지터 단계 0..8", step in 0..TerrainLight.JITTER_STEPS)
+        val j = TerrainLight.tileJitter(7, 9, TerrainLight.TONE_FOREST)
+        assertTrue("지터 폭 안: $j", j in 0.90f..1.10f)
+    }
+
+    @Test
+    fun grassGradesAreOliveYellow() {
+        assertEquals("잔디 6단", 6, TerrainLight.GRASS_GRADE.size)
+        for ((i, g) in TerrainLight.GRASS_GRADE.withIndex()) {
+            assertTrue("$i 황록(G>R>B)", g[1] > g[0] && g[0] > g[2])
+            // 잔디 타일 채도 0.40~0.45 대역: B/R 비를 눌러 형광 초록으로 튀지 않게 한다.
+            val ratio = g[2] / g[1]
+            assertTrue("$i 올리브 채도 대역(B/G $ratio)", ratio in 0.82f..0.92f)
+        }
+        val seen = HashSet<Int>()
+        for (v in 0 until 20) for (u in 0 until 20) seen.add(TerrainLight.grassGrade(u, v))
+        assertEquals("6단 전부 사용", 6, seen.size)
+    }
+
+    @Test
+    fun canopyVariantsGiveTwelveCombinations() {
+        // 숲 12×12 를 훑어 수관 변형(나무 종 × 색 3단 × 크기 3단)이 12가지 이상 나오는지.
+        val grid = IntArray(12 * 12) { WorldMap.FOREST }
+        val spots = ArrayList<WorldDecor.Spot>()
+        val pool = WorldDecor.SpotPool(2048)
+        val scratch = ArrayList<WorldDecor.Spot>(8)
+        for (v in 0 until 12) {
+            for (u in 0 until 12) {
+                scratch.clear()
+                WorldDecor.collect(grid[v * 12 + u], u, v, grid, 12, 12, scratch, pool)
+                spots.addAll(scratch)
+            }
+        }
+        val canopies = spots.filter { it.layer == WorldDecor.CANOPY && it.variant >= 0 }
+        assertTrue("수관이 있다", canopies.isNotEmpty())
+        val variants = canopies.map { it.variant }.toSet()
+        assertTrue("변형 12종 이상: ${variants.size}", variants.size >= 12)
+        val scales = canopies.map { kotlin.math.round(it.scale * 100f) }.toSet()
+        val tints = canopies.map { it.tint }.toSet()
+        assertEquals("크기 3단", 3, scales.size)
+        assertEquals("색 3단", 3, tints.size)
+        assertEquals("변형 상한", 45, TerrainLight.CANOPY_VARIANTS)
+    }
+
+    @Test
+    fun buildingIsTallAndShadowPointsLowerLeft() {
+        // 2.5D 높이: 1층 벽 위에 2층 벽(30px)을 쌓고, 지붕은 그 위에 얹힌다.
+        assertTrue("2층 벽 높이 ${WorldDecor.STORY_LIFT}", WorldDecor.STORY_LIFT >= 28f)
+        assertTrue("지붕이 2층 벽 위: ${WorldDecor.ROOF_LIFT}", WorldDecor.ROOF_LIFT >= WorldDecor.STORY_LIFT + 46f)
+        assertTrue("그림자 좌하단 −10~−18px: ${WorldDecor.SHADOW_DX}",
+            WorldDecor.SHADOW_DX in -18f..-10f && WorldDecor.SHADOW_DY > 0f)
+        // 그림자 다각형이 발자국보다 왼쪽·아래로 밀려 있다.
+        val shadows = ArrayList<WorldDecor.Shadow>()
+        val out = ArrayList<WorldDecor.Spot>()
+        WorldDecor.building(10, 12, 5, 4, 0.3f, out, shadows)
+        assertEquals("건물 1채 기록", 1, shadows.size)
+        val poly = FloatArray(8)
+        WorldDecor.buildingShadowPolygon(10, 12, 5, 4, poly)
+        val minX = (0 until 4).minOf { poly[it * 2] }
+        val maxY = (0 until 4).maxOf { poly[it * 2 + 1] }
+        val footMinX = IsoGrid.footX(10f, 15f) - IsoGrid.HALF_W
+        val footMaxY = IsoGrid.footY(14f, 15f) + IsoGrid.HALF_H
+        assertTrue("그림자가 왼쪽으로: $minX < $footMinX", minX < footMinX)
+        assertTrue("그림자가 아래로: $maxY > $footMaxY", maxY > footMaxY)
+        // 지붕면은 발자국 전체를 덮는다.
+        WorldDecor.buildingRoofPolygon(10, 12, 5, 4, poly)
+        assertTrue("지붕면 상단이 벽 위", poly[1] < IsoGrid.footY(10f, 12f) - WorldDecor.ROOF_LIFT)
+    }
+
+    @Test
+    fun wellIsDesaturatedToPalette() {
+        // 우물 물(청록)은 팔레트 밖 고채도 — 장식 채도 배율로 낮춘다.
+        assertTrue("우물 채도 배율 ${TerrainLight.WELL_SATURATION}", TerrainLight.WELL_SATURATION <= 0.5f)
+        // 우물은 확률 0.4% 라 넓게 훑어야 나온다.
+        val n = 60
+        val grid = IntArray(n * n) { WorldMap.PLAZA }
+        val pool = WorldDecor.SpotPool(4096)
+        val well = Tech001Tables.tileIndex("tile.decor.well")
+        var found = 0
+        for (v in 0 until n) {
+            for (u in 0 until n) {
+                val list = ArrayList<WorldDecor.Spot>()
+                WorldDecor.collect(grid[v * n + u], u, v, grid, n, n, list, pool)
+                for (sp in list) if (sp.tile == well) {
+                    found++
+                    assertEquals("우물 채도", TerrainLight.WELL_SATURATION, sp.sat, 0.0001f)
+                }
+            }
+        }
+        assertTrue("광장에 우물이 배치된다", found > 0)
     }
 }

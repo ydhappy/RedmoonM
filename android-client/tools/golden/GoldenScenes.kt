@@ -16,6 +16,7 @@ import m.eldarn.client.iso.FootprintFx
 import m.eldarn.client.iso.IsoCamera
 import m.eldarn.client.iso.IsoGrid
 import m.eldarn.client.iso.Tech001Tables
+import m.eldarn.client.iso.TerrainLight
 import m.eldarn.client.iso.TilePalette
 import m.eldarn.client.iso.WorldDecor
 import m.eldarn.client.render.Direction8
@@ -37,6 +38,9 @@ import m.eldarn.client.render.MotionState
 object GoldenScenes {
     const val W = 1920
     const val H = 1080
+
+    /** 지붕 타일 이음매 덮기 배율(1.5px 겹짐). */
+    const val ROOF_SEAM_SCALE = 1.04f
 
     private lateinit var assets: File
     private val cache = HashMap<String, BufferedImage?>()
@@ -65,10 +69,84 @@ object GoldenScenes {
     private fun tileImg(index: Int): BufferedImage? =
         if (index < 0 || index >= Tech001Tables.TILE_COUNT) null else img(Tech001Tables.TILE_FILES[index])
 
+    // ------------------------------------------------------------------ 톤 보정 이미지(캐시)
+
+    /** 채널 배율을 곱한 사본. 잔디 6단·석조 보정이 같은 그림을 여러 번 쓰므로 캐시한다. */
+    private fun graded(path: String, gain: FloatArray?): BufferedImage? {
+        if (gain == null) return img(path)
+        val key = "g|" + path + "|" + gain[0] + "," + gain[1] + "," + gain[2]
+        if (cache.containsKey(key)) return cache[key]
+        val src = img(path) ?: return null
+        val out = BufferedImage(src.width, src.height, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until src.height) {
+            for (x in 0 until src.width) {
+                val p = src.getRGB(x, y)
+                val a = (p ushr 24) and 0xff
+                if (a == 0) {
+                    out.setRGB(x, y, 0)
+                    continue
+                }
+                val r = (((p ushr 16) and 0xff) * gain[0]).toInt().coerceIn(0, 255)
+                val gg = (((p ushr 8) and 0xff) * gain[1]).toInt().coerceIn(0, 255)
+                val b = ((p and 0xff) * gain[2]).toInt().coerceIn(0, 255)
+                out.setRGB(x, y, (a shl 24) or (r shl 16) or (gg shl 8) or b)
+            }
+        }
+        cache[key] = out
+        return out
+    }
+
+    /** 채도를 [sat] 배로 당긴 사본 — 우물 물(청록 원판)을 팔레트 안으로 넣는다. */
+    private fun desaturated(path: String, sat: Float): BufferedImage? {
+        if (sat >= 0.999f) return img(path)
+        val key = "s|" + path + "|" + sat
+        if (cache.containsKey(key)) return cache[key]
+        val src = img(path) ?: return null
+        val out = BufferedImage(src.width, src.height, BufferedImage.TYPE_INT_ARGB)
+        for (y in 0 until src.height) {
+            for (x in 0 until src.width) {
+                val p = src.getRGB(x, y)
+                val a = (p ushr 24) and 0xff
+                if (a == 0) {
+                    out.setRGB(x, y, 0)
+                    continue
+                }
+                val r = (p ushr 16) and 0xff
+                val gg = (p ushr 8) and 0xff
+                val b = p and 0xff
+                val lum = 0.30f * r + 0.59f * gg + 0.11f * b
+                val nr = (lum + (r - lum) * sat).toInt().coerceIn(0, 255)
+                val ng = (lum + (gg - lum) * sat).toInt().coerceIn(0, 255)
+                val nb = (lum + (b - lum) * sat).toInt().coerceIn(0, 255)
+                out.setRGB(x, y, (a shl 24) or (nr shl 16) or (ng shl 8) or nb)
+            }
+        }
+        cache[key] = out
+        return out
+    }
+
+    /** 부드러운 빛/그림자 한 점 — 512px 얼룩과 틈새 빛을 이 반지름으로 겹쳐 그린다. */
+    private fun softSpot(g: Graphics2D, cx: Float, cy: Float, r: Float, color: Color, alpha: Float) {
+        if (alpha <= 0.004f || r <= 1f) return
+        val a = (alpha * 255f).toInt().coerceIn(0, 255)
+        val core = Color(color.red, color.green, color.blue, a)
+        val edge = Color(color.red, color.green, color.blue, 0)
+        val paint = java.awt.RadialGradientPaint(
+            java.awt.geom.Point2D.Float(cx, cy), r,
+            floatArrayOf(0f, 1f), arrayOf(core, edge),
+        )
+        val old = g.paint
+        g.paint = paint
+        g.fill(Ellipse2D.Float(cx - r, cy - r, r * 2f, r * 2f))
+        g.paint = old
+    }
+
     private fun newCanvas(): BufferedImage = BufferedImage(W, H, BufferedImage.TYPE_INT_ARGB)
         .also { canv ->
             val g = canv.createGraphics()
-            g.color = Color(18, 20, 26)
+            // 캔버스 바탕은 **순수 마젠타** — 미피복 픽셀이 자산의 어두운 색과 우연히 같아
+            // '검정 여백'으로 오탐되던 것을 없앤다(게이트 G2).
+            g.color = Color(255, 0, 255)
             g.fillRect(0, 0, W, H)
             g.dispose()
         }
@@ -94,6 +172,21 @@ object GoldenScenes {
         g.composite = old
     }
 
+    /** 수평 반전 그리기 — 지면 타일의 대각선 결 반복을 깨는 데만 쓴다. */
+    private fun blitMirrored(g: Graphics2D, src: BufferedImage, x: Float, y: Float, scale: Float) {
+        val w = (src.width * scale).toInt().coerceAtLeast(1)
+        val h = (src.height * scale).toInt().coerceAtLeast(1)
+        if (x + w < 0 || y + h < 0 || x > W || y > H) return
+        // 픽셀 정수 좌표로 맞춰 그린다 — 소수점을 그대로 쓰면 반전 타일이 1px 밀려 이음매가 벌어진다.
+        val xi = x.toInt()
+        val yi = y.toInt()
+        val old = g.transform
+        g.translate(xi.toDouble() + w, yi.toDouble())
+        g.scale(-1.0, 1.0)
+        g.drawImage(src, 0, 0, w, h, null)
+        g.transform = old
+    }
+
     // ------------------------------------------------------------------ 지면
 
     private fun drawGround(g: Graphics2D, s: Scene, cam: IsoCamera, report: MutableMap<String, Any>) {
@@ -107,10 +200,14 @@ object GoldenScenes {
             val u2 = key % 10000 - 2000
             val v2 = q - u2
             val index = TilePalette.tileIndexAt(u2, v2, s.grid, s.w, s.h)
-            val b = tileImg(index) ?: continue
+            // 지형 톤에 따른 타일 색 보정(잔디 6단 · 석조 채도 · 기타 중립) — 앱 렌더러와 같은 표.
+            val terrain = if (u2 in 0 until s.w && v2 in 0 until s.h) s.grid[v2 * s.w + u2] else -1
+            val tone = if (terrain < 0) TerrainLight.TONE_FOREST else TerrainLight.toneOf(terrain)
+            val b = graded(Tech001Tables.TILE_FILES.getOrNull(index) ?: "", groundGain(tone, u2, v2))
+                ?: continue
             val x = cam.cornerX(u2.toFloat(), v2.toFloat())
             val y = cam.cornerY(u2.toFloat(), v2.toFloat())
-            blit(g, b, x, y, cam.scale)
+            if (TilePalette.mirrorAt(u2, v2)) blitMirrored(g, b, x, y, cam.scale) else blit(g, b, x, y, cam.scale)
             tiles++
         }
         // 물: 8프레임 루프 첫 프레임을 덧그린다.
@@ -127,6 +224,193 @@ object GoldenScenes {
             }
         }
         report["groundTiles"] = tiles
+    }
+
+    /** 지형 톤 → 타일 채널 배율. 잔디는 좌표 해시로 6단을 고른다. */
+    private val gainScratch = FloatArray(3)
+
+    private fun groundGain(tone: Int, u: Int, v: Int): FloatArray {
+        // 톤 보정 × 타일 지터 — 앱 렌더러와 같은 순수 Kotlin 식([TerrainLight.groundGain]).
+        return TerrainLight.groundGain(tone, u, v, gainScratch)
+    }
+
+    private fun toneAt(s: Scene, u: Int, v: Int): Int {
+        if (u < 0 || v < 0 || u >= s.w || v >= s.h) return TerrainLight.TONE_FOREST
+        return TerrainLight.toneOf(s.grid[v * s.w + u])
+    }
+
+    /**
+     * **512px 대면적 명도·색 얼룩** — 판석의 대각선 반복 띠와 평평한 잔디를 깨다.
+     * 얼룩 격자는 타일 u 16칸 · v 32칸(= 512px)이고, 톤에 따라 볕 색이 다르다.
+     */
+    private fun drawBlotch(g: Graphics2D, s: Scene, cam: IsoCamera, report: MutableMap<String, Any>) {
+        val r = cam.visibleRange(W, H)
+        val range = TerrainLight.blotchRange(r[0], r[1], r[2], r[3])
+        val warm = Color(255, 236, 198)
+        val leaf = Color(216, 228, 160)
+        val rad = TerrainLight.BLOTCH_RADIUS_PX
+        var drawn = 0
+        for (bv in range[2]..range[3]) {
+            for (bu in range[0]..range[1]) {
+                val cu = (bu * TerrainLight.BLOTCH_CELL_U).toFloat()
+                val cv = (bv * TerrainLight.BLOTCH_CELL_V).toFloat()
+                val b = TerrainLight.blotch(cu, cv)
+                if (kotlin.math.abs(b) < 0.12f) continue
+                val x = cam.footX(cu, cv)
+                val y = cam.footY(cu, cv)
+                if (x < -2f * rad || x > W + 2f * rad || y < -2f * rad || y > H + 2f * rad) continue
+                if (b > 0f) {
+                    val color = if (toneAt(s, cu.toInt(), cv.toInt()) == TerrainLight.TONE_STONE) warm else leaf
+                    softSpot(g, x, y, rad, color, 0.075f * b)
+                } else {
+                    softSpot(g, x, y, rad, Color(26, 24, 20), 0.105f * -b)
+                }
+                drawn++
+            }
+        }
+        report["blotches"] = drawn
+    }
+
+    /**
+     * **틈새 빛(dappled light)** — 수관 틈으로 떨어지는 볕. 숲 장면 명도를 균일하게 올리지 않고
+     * 이것으로 올린다(육안 검수 1번). 잔디·숲 칸 위에만 떨어뜨린다.
+     */
+    private fun drawDapple(g: Graphics2D, s: Scene, cam: IsoCamera, report: MutableMap<String, Any>) {
+        val r = cam.visibleRange(W, H)
+        val range = TerrainLight.dappleRange(r[0], r[1], r[2], r[3])
+        val spots = ArrayList<FloatArray>(128)
+        TerrainLight.dappleSpots(range[0], range[1], range[2], range[3], spots)
+        val light = Color(238, 250, 186)
+        var drawn = 0
+        for (sp in spots) {
+            val tone = toneAt(s, sp[0].toInt(), sp[1].toInt())
+            if (tone != TerrainLight.TONE_FOREST) continue
+            softSpot(g, cam.footX(sp[0], sp[1]), cam.footY(sp[0], sp[1]), sp[2], light, 0.200f * sp[3])
+            drawn++
+        }
+        report["dapples"] = drawn
+    }
+
+    /** 지붕 타일 평균색(캐시) — 지붕면을 메우는 덩어리 색으로 쓴다. */    private fun averageColor(path: String): Color {
+        val key = "avg|" + path
+        val hit = cache[key] as BufferedImage?
+        if (hit != null) return avgCache[path] ?: Color(52, 41, 33)
+        val src = img(path) ?: return Color(52, 41, 33)
+        var r = 0L
+        var g0 = 0L
+        var b = 0L
+        var n = 0L
+        for (y in 0 until src.height) {
+            for (x in 0 until src.width) {
+                val p = src.getRGB(x, y)
+                if (((p ushr 24) and 0xff) < 200) continue
+                r += (p ushr 16) and 0xff
+                g0 += (p ushr 8) and 0xff
+                b += p and 0xff
+                n++
+            }
+        }
+        if (n == 0L) return Color(52, 41, 33)
+        val c = Color((r / n).toInt(), (g0 / n).toInt(), (b / n).toInt())
+        avgCache[path] = c
+        return c
+    }
+
+    private val avgCache = HashMap<String, Color>()
+
+    /**
+     * 건물 방향성 그림자 — 발자국을 좌하단(−14px, +8px)으로 밀어 그린다(육안 검수 4번).
+     * 2.5D 높이감을 만들려 벽면 아래에 어두운 띠가 깔리고, 그 위에 지붕 덩어리 면을 깐다.
+     */
+    private fun drawBuildingShadows(
+        g: Graphics2D,
+        shadows: List<WorldDecor.Shadow>,
+        extra: List<WorldDecor.Spot>,
+        cam: IsoCamera,
+        report: MutableMap<String, Any>,
+    ) {
+        if (shadows.isEmpty()) return
+        val poly = FloatArray(8)
+        val xs = IntArray(4)
+        val ys = IntArray(4)
+        val ox = cam.footX(0f, 0f)
+        val oy = cam.footY(0f, 0f)
+        val old = g.color
+        for ((i, sh) in shadows.withIndex()) {
+            WorldDecor.buildingFootPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
+            if (i == 0) {
+                var fx0 = Int.MAX_VALUE
+                var fy0 = Int.MAX_VALUE
+                var fx1 = Int.MIN_VALUE
+                var fy1 = Int.MIN_VALUE
+                for (k in 0 until 4) {
+                    val px = (ox + poly[k * 2] * cam.scale).toInt()
+                    val py = (oy + poly[k * 2 + 1] * cam.scale).toInt()
+                    fx0 = minOf(fx0, px); fy0 = minOf(fy0, py)
+                    fx1 = maxOf(fx1, px); fy1 = maxOf(fy1, py)
+                }
+                report["buildingFootRect"] = listOf(fx0, fy0, fx1, fy1)
+                report["buildingFootQuad"] = (0 until 4).flatMap {
+                    listOf((ox + poly[it * 2] * cam.scale).toInt(), (oy + poly[it * 2 + 1] * cam.scale).toInt())
+                }
+            }
+            WorldDecor.buildingShadowPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
+            for (k in 0 until 4) {
+                xs[k] = (ox + poly[k * 2] * cam.scale).toInt()
+                ys[k] = (oy + poly[k * 2 + 1] * cam.scale).toInt()
+            }
+            // 지붕 덩어리 — 타일 이음매 틈으로 바닥이 비치지 않도록 지붕면을 먼저 채운다.
+            val roofColor = if (sh.roof >= 0) averageColor(Tech001Tables.TILE_FILES[sh.roof]) else Color(52, 41, 33)
+            WorldDecor.buildingRoofPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
+            for (k in 0 until 4) {
+                xs[k] = (ox + poly[k * 2] * cam.scale).toInt()
+                ys[k] = (oy + poly[k * 2 + 1] * cam.scale).toInt()
+            }
+            g.color = Color((roofColor.red * 0.86f).toInt(), (roofColor.green * 0.86f).toInt(),
+                (roofColor.blue * 0.86f).toInt())
+            g.fillPolygon(xs, ys, 4)
+            // 처마 테 — 지붕 덩어리의 외곽을 어둡게 그어 판이 아니라 두께로 읽히게 한다.
+            g.color = Color(
+                (roofColor.red * 0.62f).toInt(),
+                (roofColor.green * 0.62f).toInt(),
+                (roofColor.blue * 0.62f).toInt(),
+            )
+            g.stroke = BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)
+            g.drawPolygon(xs, ys, 4)
+            WorldDecor.buildingShadowPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
+            for (k in 0 until 4) {
+                xs[k] = (ox + poly[k * 2] * cam.scale).toInt()
+                ys[k] = (oy + poly[k * 2 + 1] * cam.scale).toInt()
+            }
+            // 부드러운 테: 조금 키운 마름모를 옅게 한 번 더.
+            val cx = xs.average().toFloat()
+            val cy = ys.average().toFloat()
+            val bx = IntArray(4) { (cx + (xs[it] - cx) * 1.07f).toInt() }
+            val by = IntArray(4) { (cy + (ys[it] - cy) * 1.07f).toInt() }
+            g.color = Color(22, 20, 16, 26)
+            g.fillPolygon(bx, by, 4)
+            g.color = Color(22, 20, 16, 92)
+            g.fillPolygon(xs, ys, 4)
+            if (i == 0) {
+                var x0 = Int.MAX_VALUE
+                var y0 = Int.MAX_VALUE
+                var x1 = Int.MIN_VALUE
+                var y1 = Int.MIN_VALUE
+                for (k in 0 until 4) {
+                    x0 = minOf(x0, xs[k])
+                    y0 = minOf(y0, ys[k])
+                    x1 = maxOf(x1, xs[k])
+                    y1 = maxOf(y1, ys[k])
+                }
+                report["buildingShadowDx"] = WorldDecor.SHADOW_DX.toDouble()
+                report["buildingShadowDy"] = WorldDecor.SHADOW_DY.toDouble()
+                report["buildingShadowRect"] = listOf(x0, y0, x1, y1)
+                report["buildingShadowQuad"] = (0 until 4).flatMap {
+                    listOf((ox + poly[it * 2] * cam.scale).toInt(), (oy + poly[it * 2 + 1] * cam.scale).toInt())
+                }
+            }
+        }
+        g.color = old
     }
 
     // ------------------------------------------------------------------ 장식
@@ -156,11 +440,19 @@ object GoldenScenes {
     }
 
     private fun drawAnchored(g: Graphics2D, src: BufferedImage, sp: WorldDecor.Spot, cam: IsoCamera, alpha: Float = 1f) {
+        val ss = cam.scale * sp.scale
         val ax = if (sp.tile >= 0) Tech001Tables.TILE_AX[sp.tile] else IsoGrid.ANCHOR_X
         val ay = if (sp.tile >= 0) Tech001Tables.TILE_AY[sp.tile] else IsoGrid.ANCHOR_Y
-        val x = cam.footX(sp.u + sp.du, sp.v + sp.dv) - ax * cam.scale
-        val y = cam.footY(sp.u + sp.du, sp.v + sp.dv) - ay * cam.scale - sp.z * cam.scale
-        blit(g, src, x, y, cam.scale, alpha)
+        val x = cam.footX(sp.u + sp.du, sp.v + sp.dv) - ax * ss
+        val y = cam.footY(sp.u + sp.du, sp.v + sp.dv) - ay * ss - sp.z * cam.scale
+        blit(g, src, x, y, ss, alpha)
+    }
+
+    /** 오브젝트 하나 — 채도 보정(우물 물)을 적용해 그린다. */
+    private fun drawObject(g: Graphics2D, sp: WorldDecor.Spot, cam: IsoCamera) {
+        val path = Tech001Tables.TILE_FILES.getOrNull(sp.tile) ?: return
+        val src = if (sp.sat < 0.999f) desaturated(path, sp.sat) else img(path)
+        if (src != null) drawAnchored(g, src, sp, cam)
     }
 
     private fun spotKey(sp: WorldDecor.Spot): Int = (sp.u + sp.v + 2000) * 10000 + (sp.u + 2000)
@@ -321,7 +613,7 @@ object GoldenScenes {
         return Scene("3-canopy", w, h, g, 26f, 22f)
     }
 
-    private fun buildExtra(name: String): ArrayList<WorldDecor.Spot> {
+    private fun buildExtra(name: String, shadows: ArrayList<WorldDecor.Shadow>): ArrayList<WorldDecor.Spot> {
         val extra = ArrayList<WorldDecor.Spot>()
         fun spot(u: Int, v: Int, tileId: String, layer: Int, z: Float = 0f, loop: Int = -1): WorldDecor.Spot {
             val s = WorldDecor.Spot()
@@ -337,10 +629,10 @@ object GoldenScenes {
         }
         when (name) {
             "1-plaza" -> {
-                // 광장을 감싸는 집 3채(남향 벽 + 지붕)
-                WorldDecor.building(36, 40, 6, 4, 0.30f, extra)
-                WorldDecor.building(52, 40, 5, 4, 0.62f, extra)
-                WorldDecor.building(38, 54, 5, 3, 0.18f, extra)
+                // 광장을 감싸는 집 3채(남향 벽 + 지붕). 벽 높이 58px + 좌하단 그림자로 2.5D.
+                WorldDecor.building(36, 40, 6, 4, 0.30f, extra, shadows)
+                WorldDecor.building(52, 40, 5, 4, 0.62f, extra, shadows)
+                WorldDecor.building(38, 54, 5, 3, 0.18f, extra, shadows)
                 // 중앙 우물 + 시장 노점
                 spot(46, 47, "tile.decor.well", WorldDecor.OBJECT)
                 spot(43, 50, "tile.building.awning", WorldDecor.OBJECT)
@@ -387,7 +679,13 @@ object GoldenScenes {
 
     // ------------------------------------------------------------------ 장면 렌더
 
-    private fun render(scene: Scene, actors: List<Actor>, extra: ArrayList<WorldDecor.Spot>): Pair<BufferedImage, Map<String, Any>> {
+    private fun render(
+        scene: Scene,
+        actors: List<Actor>,
+        extra: ArrayList<WorldDecor.Spot>,
+        shadows: ArrayList<WorldDecor.Shadow> = ArrayList(),
+        tone: Int = TerrainLight.TONE_FOREST,
+    ): Pair<BufferedImage, LinkedHashMap<String, Any>> {
         val canvas = newCanvas()
         val g = g2(canvas)
         val cam = IsoCamera(W / 2f, H * 0.56f, 1f, scene.camU, scene.camV)
@@ -396,8 +694,16 @@ object GoldenScenes {
         report["width"] = W
         report["height"] = H
         report["camera"] = listOf(scene.camU, scene.camV)
+        report["tone"] = TerrainLight.toneName(tone)
+        report["stepBlotchU"] = TerrainLight.BLOTCH_CELL_U
+        report["stepBlotchV"] = TerrainLight.BLOTCH_CELL_V
+        report["dappleRadius"] = TerrainLight.DAPPLE_RADIUS_PX.toDouble()
+        report["canopyVariantsAvailable"] = TerrainLight.CANOPY_VARIANTS
 
         drawGround(g, scene, cam, report)
+        drawBlotch(g, scene, cam, report)
+        if (tone == TerrainLight.TONE_FOREST) drawDapple(g, scene, cam, report)
+        drawBuildingShadows(g, shadows, extra, cam, report)
         val spots = collectSpots(scene, cam, extra)
         drawDecals(g, spots, cam)
 
@@ -437,14 +743,27 @@ object GoldenScenes {
         val objs = spots.filter { it.layer == WorldDecor.OBJECT }.sortedBy { spotKey(it) }
         val canopies = spots.filter { it.layer == WorldDecor.CANOPY }
         val glows = spots.filter { it.layer == WorldDecor.GLOW }
+        val wellIndex = Tech001Tables.tileIndex("tile.decor.well")
+        val wellSpot = objs.firstOrNull { it.tile == wellIndex }
+        if (wellSpot != null) {
+            val b = tileImg(wellIndex)
+            if (b != null) {
+                val ax = Tech001Tables.TILE_AX[wellIndex] * cam.scale
+                val ay = Tech001Tables.TILE_AY[wellIndex] * cam.scale
+                val x = cam.footX(wellSpot.u + wellSpot.du, wellSpot.v + wellSpot.dv) - ax
+                val y = cam.footY(wellSpot.u + wellSpot.du, wellSpot.v + wellSpot.dv) - ay
+                report["wellRect"] = listOf(x.toInt(), y.toInt(), (x + b.width * cam.scale).toInt(),
+                    (y + b.height * cam.scale).toInt())
+            }
+        }
+        report["wellSaturation"] = TerrainLight.WELL_SATURATION.toDouble()
         var op = 0
         val sorted = actors.sortedBy { ((it.u + it.v + 2000) * 10000 + (it.u + 2000)).toLong() }
         for (a in sorted) {
             val depth = a.u + a.v
             while (op < objs.size && objs[op].u + objs[op].v <= depth) {
                 val sp = objs[op++]
-                val b = tileImg(sp.tile) ?: continue
-                drawAnchored(g, b, sp, cam)
+                drawObject(g, sp, cam)
             }
             if (a.kind == 0) {
                 drawChar(g, cam, a, report)
@@ -465,8 +784,7 @@ object GoldenScenes {
         }
         while (op < objs.size) {
             val sp = objs[op++]
-            val b = tileImg(sp.tile) ?: continue
-            drawAnchored(g, b, sp, cam)
+            drawObject(g, sp, cam)
         }
 
         // 수관 — 플레이어를 가리면 페이드(앱과 같은 판정).
@@ -487,29 +805,35 @@ object GoldenScenes {
         }
         var minAlpha = 1f
         var faded = 0
+        val variants = HashSet<Int>()
         val cf = CanopyFade()
+        val bx = IntArray(4)
+        val byy = IntArray(4)
         for (sp in canopies.sortedBy { spotKey(it) }) {
-            val alpha = if (sp.loopGroup >= 0) {
+            if (sp.loopGroup >= 0) {
                 val b = img(Tech001Tables.LOOP_FILES[sp.loopGroup][0]) ?: continue
                 drawAnchored(g, b, sp, cam, 1f)
-                1f
-            } else {
-                val b = tileImg(sp.tile) ?: continue
-                val ax = Tech001Tables.TILE_AX[sp.tile]
-                val ay = Tech001Tables.TILE_AY[sp.tile]
-                val left = cam.footX(sp.u + sp.du, sp.v + sp.dv) - ax * cam.scale
-                val top = cam.footY(sp.u + sp.du, sp.v + sp.dv) - ay * cam.scale - sp.z * cam.scale
-                val right = left + b.width * cam.scale
-                val bottom = top + b.height * cam.scale
-                val occludes = CanopyFade.occludes(left, top, right, bottom, playerL, playerT, playerR, playerF)
-                var a = 1f
-                if (occludes) repeat(30) { a = cf.update(sp.key, true, 16f) }  // 480ms → 정상상태(0.42)
-                if (a < 0.999f) faded++
-                minAlpha = minOf(minAlpha, a)
-                drawAnchored(g, b, sp, cam, a)
-                a
+                continue
             }
-            if (alpha < 0.999f) faded++
+            val path = Tech001Tables.TILE_FILES.getOrNull(sp.tile) ?: continue
+            val gain = if (sp.tint in 0..2) TerrainLight.CANOPY_GAIN[sp.tint] else null
+            val b = graded(path, gain) ?: continue
+            if (sp.variant >= 0) variants.add(sp.variant)
+            // 지붕 타일은 다이아몬드 사이에 1px 틈이 생겨 바닥이 비친다 — 살짝 키워 이음매를 덮는다.
+            val seam = if (sp.tint < 0) ROOF_SEAM_SCALE else 1f
+            val ss = cam.scale * sp.scale * seam
+            val ax = Tech001Tables.TILE_AX[sp.tile]
+            val ay = Tech001Tables.TILE_AY[sp.tile]
+            val left = cam.footX(sp.u + sp.du, sp.v + sp.dv) - ax * ss
+            val top = cam.footY(sp.u + sp.du, sp.v + sp.dv) - ay * ss - sp.z * cam.scale
+            val right = left + b.width * ss
+            val bottom = top + b.height * ss
+            val occludes = CanopyFade.occludes(left, top, right, bottom, playerL, playerT, playerR, playerF)
+            var a = 1f
+            if (occludes) repeat(30) { a = cf.update(sp.key, true, 16f) }  // 480ms → 정상상태(0.42)
+            if (a < 0.999f) faded++
+            minAlpha = minOf(minAlpha, a)
+            drawAnchored(g, b, sp, cam, a)
         }
         for (sp in glows) {
             val b = img(Tech001Tables.LOOP_FILES[sp.loopGroup][0]) ?: continue
@@ -517,6 +841,7 @@ object GoldenScenes {
         }
         report["canopyCount"] = canopies.size
         report["canopyFaded"] = faded
+        report["canopyVariants"] = variants.size
         report["canopyMinAlpha"] = minAlpha.toDouble()
 
         // 앱의 drawAmbience 와 같은 따뜻한 틴트 + 안개 두 겹(비네트는 화면 장치라 제외).
@@ -567,7 +892,9 @@ object GoldenScenes {
             Actor(1, 2, Motion.IDLE, Direction8.DOWN, 1_200, 45.5f, 52f, "해골 병사"),
             Actor(1, 1, Motion.IDLE, Direction8.DOWN_LEFT, 300, 50.5f, 52.4f, "들늑대"),
         )
-        val (img1, rep1) = render(plaza, plazaActors, buildExtra(plaza.name))
+        val plazaShadows = ArrayList<WorldDecor.Shadow>()
+        val (img1, rep1) = render(plaza, plazaActors, buildExtra(plaza.name, plazaShadows), plazaShadows,
+            TerrainLight.TONE_STONE)
         ImageIO.write(img1, "png", File(out, "scene-1-plaza.png"))
         reports.add(rep1)
 
@@ -580,10 +907,10 @@ object GoldenScenes {
             Actor(1, 3, Motion.ATTACK, Direction8.LEFT, 180, 30.4f, 29.4f, "오크 투사"),
             Actor(1, 4, Motion.WALK, Direction8.UP, 300, 20.2f, 24.2f, "돌 골렘"),
         )
-        val (img2, rep2) = render(combat, combatActors, buildExtra(combat.name))
+        val (img2, rep2) = render(combat, combatActors, buildExtra(combat.name, ArrayList()))
         drawDamage(img2, listOf(
             Triple(1120f, 560f, "-128"), Triple(842f, 616f, "-96"), Triple(1286f, 642f, "-72"),
-        ))
+        ), rep2)
         ImageIO.write(img2, "png", File(out, "scene-2-combat.png"))
         reports.add(rep2)
 
@@ -594,7 +921,7 @@ object GoldenScenes {
             Actor(0, 0, Motion.WALK, Direction8.DOWN_LEFT, 520, 22.5f, 19.5f, "검무사"),
             Actor(1, 4, Motion.IDLE, Direction8.DOWN, 100, 31f, 25f, "돌 골렘"),
         )
-        val (img3, rep3) = render(canopy, canopyActors, buildExtra(canopy.name))
+        val (img3, rep3) = render(canopy, canopyActors, buildExtra(canopy.name, ArrayList()))
         ImageIO.write(img3, "png", File(out, "scene-3-canopy.png"))
         reports.add(rep3)
 
@@ -621,18 +948,37 @@ object GoldenScenes {
         else -> "\"" + v.toString().replace("\"", "\\\"") + "\""
     }
 
-    /** 데미지 수치(간판체 없이 굵은 산세리프). */
-    private fun drawDamage(img: BufferedImage, items: List<Triple<Float, Float, String>>) {
+    /**
+     * 데미지 수치 — **1px 진한 외곽선**을 둘러 가독성을 확보한다(육안 검수 7번).
+     * 외곽선은 8방향 1px, 본문은 밝은 모래색. 박스는 검사용으로 report 에 남긴다.
+     */
+    private fun drawDamage(
+        img: BufferedImage,
+        items: List<Triple<Float, Float, String>>,
+        report: MutableMap<String, Any>,
+    ) {
         val g = img.createGraphics()
         g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON)
         g.font = Font(Font.SANS_SERIF, Font.BOLD, 40)
+        val outline = Color(16, 12, 8, 235)
+        val boxes = ArrayList<Any>()
         for ((x, y, t) in items) {
-            g.color = Color(20, 16, 12, 210)
-            g.drawString(t, x + 2f, y + 2f)
-            g.color = Color(255, 226, 150)
+            for (dy in -1..1) {
+                for (dx in -1..1) {
+                    if (dx == 0 && dy == 0) continue
+                    g.color = outline
+                    g.drawString(t, x + dx, y + dy)
+                }
+            }
+            g.color = Color(255, 236, 158)
             g.drawString(t, x, y)
+            val fm = g.fontMetrics
+            val w = fm.stringWidth(t)
+            boxes.add(listOf((x - 4).toInt(), (y - fm.ascent - 4).toInt(), w + 8, fm.height + 8))
         }
         g.dispose()
+        report["damageOutlinePx"] = 1
+        report["damageBoxes"] = boxes
     }
 }
 

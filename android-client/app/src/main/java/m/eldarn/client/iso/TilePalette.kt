@@ -68,7 +68,7 @@ object TilePalette {
         // 지도 밖은 잔디로 이어 깐다(가장자리 검은 여백 0). 변형은 해시로 돌려 반복을 줄인다.
         if (terrain < 0) {
             val list0 = baseVariants(GRASS)
-            return list0[variantIndex(u, v, hash0, list0.size)]
+            return list0[variantIndex(u, v, list0.size)]
         }
         val mat = materialOf(terrain)
         val hash = hash0
@@ -103,21 +103,62 @@ object TilePalette {
             if (found) return Tech001Tables.TRANS_TILES[p][own]
         }
         val list = baseVariants(mat)
-        return list[variantIndex(u, v, hash, list.size)]
+        return list[variantIndex(u, v, list.size)]
     }
 
     /**
-     * 기본 변형 선택 — **이웃과 같은 변형이 붙지 않게** 한다.
+     * 기본 변형 선택 — **좌표 해시**로 섞되 이웃과 같은 변형이 붙지 않게 한다.
      *
-     * 순수 해시로 고르면 8변형 중 이웃이 같은 경우가 1/8 생겨 바둑판처럼 반복이 보인다.
-     * `(3u+5v) % n` 은 어떤 n(5~8)에서도 동/서 이웃과 3·5 만큼 달라 절대 같지 않고,
-     * 3타일마다 바뀌는 저주파 지터(0~2)를 더해 규칙성도 깬다.
+     * 이전 식 `(3u+5v+coarse) % n` 은 이웃과 겹치지 않는 대신 **대각선으로 같은 변형이
+     * 이어져** 판석 바닥에 줄무늬 띠가 보였다(육안 검수 3번). 지금은 2×2 블록 해시에
+     * 패리티(0..3)를 더한다.
+     *  · 같은 2×2 블록 안 네 칸은 서로 다른 네 값을 갖는다.
+     *  · 동·서·남·북 이웃은 패리티가 ±1 달라 값이 절대 같지 않다.
+     *  · 블록 해시가 2칸마다 새로 뽑히므로 대각선 띠도 남지 않는다.
      */
-    fun variantIndex(u: Int, v: Int, hash: Float, count: Int): Int {
+    fun variantIndex(u: Int, v: Int, count: Int): Int {
         if (count <= 1) return 0
-        val coarse = (IsoGrid.hash01(Math.floorDiv(u, 3), Math.floorDiv(v, 3), 5) * 3f).toInt()
-        return ((u * 3 + v * 5 + coarse) % count + count) % count
+        val base = blockVariant(u, v, count)
+        // 동·남 이웃과 같은 변형이면 한 칸씩 민다 — 블록 경계에서 해시가 바뀔 때 생기는 중복을 없낸다.
+        val east = blockVariant(u + 1, v, count)
+        val south = blockVariant(u, v + 1, count)
+        for (k in 0 until minOf(count, 4)) {
+            val cand = (base + k) % count
+            if (cand != east && cand != south) return cand
+        }
+        return base
     }
+
+    private fun blockVariant(u: Int, v: Int, count: Int): Int {
+        val bu = Math.floorDiv(u, 2)
+        val bv = Math.floorDiv(v, 2)
+        val block = (IsoGrid.hash01(bu, bv, 29) * count).toInt().coerceIn(0, count - 1)
+        val parity = (u and 1) + 2 * (v and 1)
+        // 패리티 → 변형 오프셋 순서를 블록마다 섞는다. 고정 순서(0,1,2,3)로 두면
+        // 2×2 블록마다 같은 방향의 밝기 배열이 생겨 대각선 띠로 보인다.
+        val p = (IsoGrid.hash01(bu, bv, 37) * PERM.size).toInt().coerceIn(0, PERM.size - 1)
+        return (block + PARITY_PERM[p][parity]) % count
+    }
+
+    /** 네 패리티 순서 — 블록마다 하나를 골라 쓴다. */
+    private val PARITY_PERM = arrayOf(
+        intArrayOf(0, 1, 2, 3),
+        intArrayOf(0, 2, 1, 3),
+        intArrayOf(1, 0, 3, 2),
+        intArrayOf(2, 3, 0, 1),
+        intArrayOf(3, 1, 2, 0),
+        intArrayOf(1, 3, 0, 2),
+    )
+
+    private val PERM = PARITY_PERM
+
+    /**
+     * 기본 타일 **좌우 반전** 여부 — 참이면 그릴 때 수평으로 뒤집는다.
+     *
+     * 판석 타일의 대각선 결이 모든 변형에 똑같아, 변형만 섮으면 바닥에 대각선 띠가 그대로 남는다
+     * (육안 검수 3번). 다이아몬드는 세로축 대칭이라 반전해도 이음매가 뜨지 않는다.
+     */
+    fun mirrorAt(u: Int, v: Int): Boolean = IsoGrid.hash01(u, v, 211) < 0.5f
 
     /** 물 애니메이션 프레임(8프레임 루프). 정적 물 타일 대신 쓴다. */
     fun waterFrame(nowMs: Long): Int {

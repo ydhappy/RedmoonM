@@ -43,6 +43,9 @@ object WorldDecor {
             s.z = 0f
             s.scale = 1f
             s.alpha = 1f
+            s.variant = -1
+            s.tint = 1
+            s.sat = 1f
             s.key = 0L
             s.active = true
             return s
@@ -62,10 +65,19 @@ object WorldDecor {
         var z = 0f
         var scale = 1f
         var alpha = 1f
+        /** 수관 변형 번호([TerrainLight.canopyVariant]) — 크기·색 3단 혼합. -1 이면 해당 없음. */
+        var variant = -1
+        /** 색 단 0..2 (그늘·기준·볕). 수관 하이라이트. */
+        var tint = 1
+        /** 색 채도 배율. 1.0 이면 그대로, 작을수록 회색 쪽(우물 물). */
+        var sat = 1f
         /** 수관 페이드 키(타일 하나가 여러 수관을 가질 수 있어 u,v 로 만든다). */
         var key = 0L
         var active = false
     }
+
+    /** 건물 하나의 발자국 — 방향성 그림자·지붕면을 그릴 때 쓴다. */
+    class Shadow(val u0: Int, val v0: Int, val wide: Int, val deep: Int, val roof: Int = -1)
 
     private fun id(name: String): Int = Tech001Tables.tileIndex(name)
 
@@ -188,7 +200,7 @@ object WorldDecor {
                         val du = (h3 - 0.5f) * 0.25f
                         val dv = (IsoGrid.hash01(u, v, 91) - 0.5f) * 0.25f
                         addObj(out, trunk, u, v, h3, 0xFFFF, du, dv)
-                        addCanopy(out, canopy, u, v, h3, du, dv)
+                        addCanopy(out, canopy, u, v, h3, du, dv, shape = i)
                     }
                     h1 < 0.55f -> addObj(out, pick(BUSH, h2), u, v, h3, 0xFFFF)
                     h1 < 0.60f -> addObj(out, pick(ROCK, h2), u, v, h3, 0xFFFF)
@@ -205,7 +217,7 @@ object WorldDecor {
                 if ((u + v) % 23 == 0 && h3 < 0.35f) addObj(out, LAMP_POST, u, v, h2, 0xFFFF)
             }
             14 -> { // 광장
-                if (h1 < 0.004f) addObj(out, WELL, u, v, h3, 0xFFFF)
+                if (h1 < 0.004f) addObj(out, WELL, u, v, h3, 0xFFFF, sat = TerrainLight.WELL_SATURATION)
                 else if (h1 < 0.012f) addObj(out, pick(BARREL, h2), u, v, h3, 0xFFFF)
                 else if (h1 < 0.018f) addObj(out, pick(CRATE, h2), u, v, h3, 0xFFFF)
                 else if (h1 < 0.022f) addObj(out, CART, u, v, h3, 0xFFFF)
@@ -266,31 +278,93 @@ object WorldDecor {
     }
 
     /**
-     * 건물 한 채 — 벽(오브젝트) + 지붕(수관) + 굴뚝.
-     * 지붕은 벽 높이(≈34px @1080)만큼 띄워 **벽 위에 얹히게** 한다. 지붕은 가림 레이어라
-     * 플레이어가 뒤로 들어가면 페이드된다(§7).
+     * 건물 한 채 — 벽(오브젝트) + 지붕(수관) + 굴뚝 + **방향성 그림자**.
+     *
+     * 지붕은 벽 높이만큼 띄워 **벽 위에 얹히게** 한다. 낮은 판처럼 보이던 문제(육안 검수 4번)를
+     * 고치려 벽 높이를 58px 로 키우고, 발자국을 좌하단으로 14px 밀어 놓은 그림자를 [shadows] 에
+     * 기록한다(그리기는 렌더러가 같은 규칙으로 한다).
      */
-    fun building(u0: Int, v0: Int, wide: Int, deep: Int, h: Float, out: ArrayList<Spot>) {
+    fun building(
+        u0: Int,
+        v0: Int,
+        wide: Int,
+        deep: Int,
+        h: Float,
+        out: ArrayList<Spot>,
+        shadows: ArrayList<Shadow>? = null,
+    ) {
         val wall = pick(WALL_BUILDING, h)
         val roof = pick(ROOF, h)
+        shadows?.add(Shadow(u0, v0, wide, deep, roof))
+        // 1층 외벽(전체 footprint)
         for (j in 0 until deep) {
             for (i in 0 until wide) {
                 val front = j == deep - 1
                 val tile = if (front && i == wide / 2) WALL_BUILDING[3] else wall
-                addObj(out, tile, u0 + i, v0 + j, 0f, 0xFFFF)
+                addObj(out, tile, 
+                    u0 + i, v0 + j, 0f, 0xFFFF)
             }
         }
-        // 지붕은 뒤쪽 rows 에만 얹어 앞면 벽(문·창)이 보이게 한다.
-        for (j in 0 until deep - 1) {
-            for (i in 0 until wide) {
-                addCanopy(out, roof, u0 + i, v0 + j, h, 0f, 0f, ROOF_LIFT)
-            }
+        // 2층 외벽(앞면 한 줄) — 벽을 그대로 30px 위에 한 겹 더 쌓아 2.5D 높이를 만든다.
+        for (i in 0 until wide) {
+            val tile = if (i == wide / 2) WALL_BUILDING[3] else wall
+            addObj(out, tile, u0 + i, v0 + deep - 1, 0f, 0xFFFF, 0f, 0f, STORY_LIFT)
         }
+        // 지붕면은 렌더러가 [Shadow.roof] 타일 평균색으로 한 덩어리로 칠한다.
+        // 납품 지붕 타일은 평면 판이 아니라 용마루 정상 조각이라, 바둑판처럼 깔면 작은 피라미드
+        // 장판처럼 보인다(육안 검수 4번) — 그래서 타일을 깔지 않고 지붕"덩어리"로 그린다.
         addObj(out, CHIMNEY, u0 + wide - 1, v0 - 1, 0f, 0xFFFF, 0f, 0f, ROOF_LIFT + 8f)
     }
 
-    /** 벽 높이(px @1080) — 지붕을 이만큼 띄운다. */
-    const val ROOF_LIFT = 34f
+    /** 2층 벽 높이 — 1층 벽 위에 한 겹 더 쌓는다(px @1080). */
+    const val STORY_LIFT = 30f
+
+    /** 지붕 높이 — 2층 벽 꼭대기(30+50)에 처마가 18px 걸치도록 80px. */
+    const val ROOF_LIFT = 80f
+
+    /** 건물 그림자 오프셋 — 좌하단 방향 −10~18px. */
+    const val SHADOW_DX = -14f
+
+    /** 건물 그림자 오프셋( 아래로 ). */
+    const val SHADOW_DY = 8f
+
+    /**
+     * 건물 발자국 다각형 — 화면 좌표(배율 1, 아이소 원점 기준) 4점 × (x,y). 오프셋 없음.
+     */
+    fun buildingShadowPolygon(u0: Int, v0: Int, wide: Int, deep: Int, out: FloatArray) {
+        rectPolygon(u0, v0, u0 + wide, v0 + deep, 0f, SHADOW_DX, SHADOW_DY, out)
+    }
+
+    /** 건물 발자국(오프셋 없음) — 그림자와 대조해 그림자 띠 폭을 재는 데 쓴다. */
+    fun buildingFootPolygon(u0: Int, v0: Int, wide: Int, deep: Int, out: FloatArray) {
+        rectPolygon(u0, v0, u0 + wide, v0 + deep, 0f, 0f, 0f, out)
+    }
+
+    /**
+     * 지붕 덮개 다각형 — 발자국 전체를 [ROOF_LIFT] 만큼 띄운 면(처마 여유 6px).
+     * 납품 지붕 타일은 평면 판이 아니라 용마루 조각이라 바둑판처럼 깔면 피라미드 장판이 된다 —
+     * 그래서 지붕은 타일 평균색의 **한 덩어리 면**으로 그리고, 용마루 쪽만 밝게 준다.
+     */
+    fun buildingRoofPolygon(u0: Int, v0: Int, wide: Int, deep: Int, out: FloatArray) {
+        rectPolygon(u0, v0, u0 + wide, v0 + deep, ROOF_LIFT, 0f, -6f, out)
+    }
+
+    /** 지붕 뒷동(용마루 쪽) 면 — 지붕 경사를 읽히게 하는 밝은 부분. */
+    fun buildingRoofUpper(u0: Int, v0: Int, wide: Int, deep: Int, out: FloatArray) {
+        rectPolygon(u0, v0, u0 + wide, v0 + kotlin.math.max(1, (deep + 1) / 2), ROOF_LIFT, 0f, -6f, out)
+    }
+
+    /** 타일 사각형 (u0,v0)-(u1,v1) 의 네 모서리를 화면 좌표로 — 위 → 오른쪽 → 아래 → 왼쪽. */
+    private fun rectPolygon(
+        u0: Int, v0: Int, u1: Int, v1: Int, z: Float, dx: Float, dy: Float, out: FloatArray,
+    ) {
+        val us = intArrayOf(u0, u1, u1, u0)
+        val vs = intArrayOf(v0, v0, v1, v1)
+        for (k in 0 until 4) {
+            out[k * 2] = IsoGrid.footX(us[k].toFloat(), vs[k].toFloat()) + dx
+            out[k * 2 + 1] = IsoGrid.footY(us[k].toFloat(), vs[k].toFloat()) - IsoGrid.HALF_H - z + dy
+        }
+    }
 
     private fun neighborIsland(grid: IntArray, w: Int, h: Int, u: Int, v: Int): Boolean {
         if (u <= 0 || v <= 0 || u >= w - 1 || v >= h - 1) return true
@@ -314,7 +388,7 @@ object WorldDecor {
 
     private fun addObj(
         out: ArrayList<Spot>, tile: Int, u: Int, v: Int, h: Float, alpha: Int,
-        du: Float = 0f, dv: Float = 0f, z: Float = 0f,
+        du: Float = 0f, dv: Float = 0f, z: Float = 0f, sat: Float = 1f,
     ) {
         if (tile < 0) return
         val s = spot(out, u, v)
@@ -325,11 +399,17 @@ object WorldDecor {
         s.du = du
         s.dv = dv
         s.z = z
+        s.sat = sat
         s.key = keyOf(u, v, 1)
     }
 
+    /**
+     * 수관 하나. [shape] >= 0 이면 나무 종(0..4)으로 보고 **크기·색 3단 변형**을 준다.
+     * 지붕처럼 반복이 문제되지 않는 것은 shape = -1 로 두어 기준 배율을 쓴다.
+     */
     private fun addCanopy(
-        out: ArrayList<Spot>, tile: Int, u: Int, v: Int, h: Float, du: Float, dv: Float, z: Float = 0f,
+        out: ArrayList<Spot>, tile: Int, u: Int, v: Int, h: Float, du: Float, dv: Float,
+        z: Float = 0f, shape: Int = -1,
     ) {
         if (tile < 0) return
         val s = spot(out, u, v)
@@ -340,6 +420,15 @@ object WorldDecor {
         s.du = du
         s.dv = dv
         s.z = z
+        if (shape >= 0) {
+            val variant = TerrainLight.canopyVariant(u, v, shape)
+            s.variant = variant
+            s.tint = TerrainLight.canopyTint(variant)
+            s.scale = TerrainLight.canopyScale(variant)
+        } else {
+            // 지붕은 반복 문제가 없고 색 단을 주면 벽과 톤이 뜨므로 원본 색을 쓴다.
+            s.tint = -1
+        }
         s.key = keyOf(u, v, 2)
     }
 

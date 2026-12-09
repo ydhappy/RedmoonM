@@ -2,15 +2,21 @@ package m.eldarn.client.render
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.RadialGradient
 import android.graphics.Rect
 import android.graphics.RectF
+import android.graphics.Shader
 import m.eldarn.client.iso.CanopyFade
 import m.eldarn.client.iso.IsoCamera
 import m.eldarn.client.iso.IsoGrid
 import m.eldarn.client.iso.Tech001Tables
+import m.eldarn.client.iso.TerrainLight
 import m.eldarn.client.iso.TilePalette
 import m.eldarn.client.iso.WorldDecor
 
@@ -75,6 +81,51 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         return b
     }
 
+    // ------------------------------------------------------------------ 톤 보정
+
+    /** 지면 타일 색 필터 — (보정 인덱스 × 지터 단계) 조합만큼만 만든다. */
+    private val gradeFilters = HashMap<Int, ColorMatrixColorFilter>(64)
+    private val gradePaint = Paint().apply {
+        isAntiAlias = false
+        isFilterBitmap = false
+        isDither = false
+    }
+    private val gain = FloatArray(3)
+
+    /** 지면 타일 하나의 페인트(동일 규칙: [TerrainLight.groundGain]). */
+    private fun gradePaintFor(tone: Int, u: Int, v: Int): Paint {
+        val idx = TerrainLight.groundGradeIndex(tone, u, v)
+        val step = TerrainLight.jitterStep(u, v)
+        val key = idx * 16 + step
+        var f = gradeFilters[key]
+        if (f == null) {
+            TerrainLight.groundGain(tone, u, v, gain)
+            val m = ColorMatrix()
+            m.set(floatArrayOf(
+                gain[0], 0f, 0f, 0f, 0f,
+                0f, gain[1], 0f, 0f, 0f,
+                0f, 0f, gain[2], 0f, 0f,
+                0f, 0f, 0f, 1f, 0f,
+            ))
+            f = ColorMatrixColorFilter(m)
+            gradeFilters[key] = f
+        }
+        gradePaint.colorFilter = f
+        return gradePaint
+    }
+
+    /** 채도 배율 필터(장식 — 우물 물). */
+    private val satFilters = HashMap<Float, ColorMatrixColorFilter>(4)
+
+    private fun satPaint(sat: Float): ColorMatrixColorFilter {
+        satFilters[sat]?.let { return it }
+        val m = ColorMatrix()
+        m.setSaturation(sat)
+        val f = ColorMatrixColorFilter(m)
+        satFilters[sat] = f
+        return f
+    }
+
     // ------------------------------------------------------------------ 지면
 
     fun drawGround(
@@ -106,7 +157,7 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         drawnTiles = 0
         for (cy in cy0..cy1) {
             for (cx in cx0..cx1) {
-                val bmp = chunk(grid, w, h, cx, cy, scale) ?: continue
+                val bmp = chunk(grid, w, h, cx, cy, scale, cam) ?: continue
                 val cornerX = cam.cornerX((cx * CHUNK).toFloat(), (cy * CHUNK).toFloat())
                 val cornerY = cam.cornerY((cx * CHUNK).toFloat(), (cy * CHUNK).toFloat())
                 dst.set(cornerX - CHUNK_PAD * IsoGrid.HALF_W * scale, cornerY,
@@ -136,7 +187,7 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
     }
 
     /** 8×8 타일 청크를 굽는다(지면만). 물은 정적 기본 타일로 깔고 위에 루프를 덧그린다. */
-    private fun chunk(grid: IntArray, w: Int, h: Int, cx: Int, cy: Int, scale: Float): Bitmap? {
+    private fun chunk(grid: IntArray, w: Int, h: Int, cx: Int, cy: Int, scale: Float, cam: IsoCamera): Bitmap? {
         if (gridRef !== grid) {
             gridRef = grid
             gridHash = grid.contentHashCode()
@@ -159,7 +210,8 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
             for (i in 0 until CHUNK) {
                 val u = u0 + i
                 val v = v0 + j
-                val tile = if (u in 0 until w && v in 0 until h) {
+                val inside = u in 0 until w && v in 0 until h
+                val tile = if (inside) {
                     TilePalette.tileIndexAt(u, v, grid, w, h)
                 } else {
                     Tech001Tables.MAT_GRASS[0]
@@ -170,12 +222,104 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
                 val py = (i + j) * IsoGrid.HALF_H * scale
                 val bmpScale = b.width / IsoGrid.TILE_W.toFloat()
                 dst.set(px, py, px + IsoGrid.TILE_W * bmpScale * scale, py + IsoGrid.TILE_H * bmpScale * scale)
-                c.drawBitmap(b, null, dst, paint)
+                // 지형 톤 보정 + 타일 지터(좌표 해시) — 골든 씬 렌더러와 같은 식.
+                val tone = if (inside) TerrainLight.toneOf(grid[v * w + u]) else TerrainLight.TONE_FOREST
+                val p = gradePaintFor(tone, u, v)
+                if (TilePalette.mirrorAt(u, v)) {
+                    // 다이아몬드는 세로축 대칭이라 반전해도 이음새가 뜨지 않는다(판석 대각선 띠 깨기).
+                    // 정수 픽셀에 맞춰 그려야 반전 타일과 이웃 타일 사이에 1px 틈이 생기지 않는다.
+                    val xi = dst.left.toInt()
+                    val yi = dst.top.toInt()
+                    val wi = kotlin.math.round(dst.width()).toInt()
+                    val hi = kotlin.math.round(dst.height()).toInt()
+                    val cs = c.save()
+                    c.translate((xi + wi).toFloat(), yi.toFloat())
+                    c.scale(-1f, 1f)
+                    c.drawBitmap(b, null, RectF(0f, 0f, wi.toFloat(), hi.toFloat()), p)
+                    c.restoreToCount(cs)
+                } else {
+                    c.drawBitmap(b, null, dst, p)
+                }
                 drawnTiles++
             }
         }
+        // 512px 대면적 얼룩 + 틈새 빛 — 청크에 구워 두므로 프레임 비용이 없다.
+        val originX = cam.cornerX(u0.toFloat(), v0.toFloat()) - CHUNK_PAD * IsoGrid.HALF_W * scale
+        val originY = cam.cornerY(u0.toFloat(), v0.toFloat())
+        drawToneOverlays(c, grid, w, h, u0, v0, scale, originX, originY)
         chunks[key] = bmp
         return bmp
+    }
+
+    /**
+     * 대면적 얼룩과 틈새 빛을 청크 캔버스에 굽는다.
+     * 좌표·세기·반지름은 모두 [TerrainLight] 의 같은 규칙을 쓰고, 청크 원점만큼 이동해 그린다.
+     */
+    private fun drawToneOverlays(
+        c: Canvas,
+        grid: IntArray,
+        w: Int,
+        h: Int,
+        u0: Int,
+        v0: Int,
+        scale: Float,
+        originX: Float,
+        originY: Float,
+    ) {
+        val u1 = u0 + CHUNK - 1
+        val v1 = v0 + CHUNK - 1
+        val blotch = TerrainLight.blotchRange(u0, u1, v0, v1)
+        val rad = TerrainLight.BLOTCH_RADIUS_PX * scale
+        for (bv in blotch[2]..blotch[3]) {
+            for (bu in blotch[0]..blotch[1]) {
+                val cu = (bu * TerrainLight.BLOTCH_CELL_U).toFloat()
+                val cv = (bv * TerrainLight.BLOTCH_CELL_V).toFloat()
+                val b = TerrainLight.blotch(cu, cv)
+                if (kotlin.math.abs(b) < 0.12f) continue
+                val x = IsoGrid.footX(cu, cv) * scale - originX
+                val y = IsoGrid.footY(cu, cv) * scale - originY
+                if (x < -2f * rad || x > CHUNK * 2f * IsoGrid.HALF_W * scale + 2f * rad) continue
+                if (y < -2f * rad || y > CHUNK * 2f * IsoGrid.HALF_H * scale + 2f * rad) continue
+                val tone = toneAt(grid, w, h, cu.toInt(), cv.toInt())
+                val light = when (tone) {
+                    TerrainLight.TONE_STONE -> 0xFFFFECC6.toInt()
+                    else -> 0xFFD8E4A0.toInt()
+                }
+                if (b > 0f) softSpot(c, x, y, rad, light, 0.075f * b) else
+                    softSpot(c, x, y, rad, 0xFF1A1814.toInt(), 0.105f * -b)
+            }
+        }
+        val dap = TerrainLight.dappleRange(u0, u1, v0, v1)
+        val spots = ArrayList<FloatArray>(64)
+        TerrainLight.dappleSpots(dap[0], dap[1], dap[2], dap[3], spots)
+        for (sp in spots) {
+            if (toneAt(grid, w, h, sp[0].toInt(), sp[1].toInt()) != TerrainLight.TONE_FOREST) continue
+            val x = IsoGrid.footX(sp[0], sp[1]) * scale - originX
+            val y = IsoGrid.footY(sp[0], sp[1]) * scale - originY
+            softSpot(c, x, y, sp[2] * scale, 0xFFEEFABA.toInt(), 0.200f * sp[3])
+        }
+    }
+
+    private fun toneAt(grid: IntArray, w: Int, h: Int, u: Int, v: Int): Int {
+        if (u < 0 || v < 0 || u >= w || v >= h) return TerrainLight.TONE_FOREST
+        return TerrainLight.toneOf(grid[v * w + u])
+    }
+
+    /** 부드러운 빛/그림자 한 점 — RadialGradient 한 번. */
+    private fun softSpot(c: Canvas, cx: Float, cy: Float, r: Float, color: Int, alpha: Float) {
+        if (alpha <= 0.004f || r <= 1f) return
+        val a = (alpha * 255f).toInt().coerceIn(0, 255)
+        val core = (color and 0x00FFFFFF) or (a shl 24)
+        val edge = color and 0x00FFFFFF
+        val p = softPaint
+        p.shader = RadialGradient(cx, cy, r, core, edge, Shader.TileMode.CLAMP)
+        c.drawCircle(cx, cy, r, p)
+        p.shader = null
+    }
+
+    private val softPaint = Paint().apply {
+        isAntiAlias = true
+        isFilterBitmap = true
     }
 
     // ------------------------------------------------------------------ 오브젝트·수관 수집
@@ -267,11 +411,13 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
             } else {
                 tileBmp(s.tile)
             } ?: continue
-            val scale = cam.scale
-            val x = cam.footX(s.u.toFloat(), s.v.toFloat()) + s.du * IsoGrid.HALF_W * scale
-            val y = cam.footY(s.u.toFloat(), s.v.toFloat()) + s.dv * IsoGrid.HALF_H * scale - s.z * scale
-            val left = x - IsoGrid.ANCHOR_X * scale
-            val top = y - IsoGrid.ANCHOR_Y * scale
+            val scale = cam.scale * s.scale
+            val ax = if (s.tile >= 0) Tech001Tables.TILE_AX[s.tile] else IsoGrid.ANCHOR_X
+            val ay = if (s.tile >= 0) Tech001Tables.TILE_AY[s.tile] else IsoGrid.ANCHOR_Y
+            val x = cam.footX(s.u.toFloat(), s.v.toFloat()) + s.du * IsoGrid.HALF_W * cam.scale - ax * scale
+            val y = cam.footY(s.u.toFloat(), s.v.toFloat()) + s.dv * IsoGrid.HALF_H * cam.scale - ay * scale - s.z * cam.scale
+            val left = x
+            val top = y
             val right = left + b.width * scale
             val bottom = top + b.height * scale
             val occluding = CanopyFade.occludes(left, top, right, bottom, playerLeft, playerTop, playerRight, playerFeetY)
@@ -287,16 +433,68 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
     }
 
     private fun drawAnchored(canvas: Canvas, b: Bitmap, s: WorldDecor.Spot, cam: IsoCamera, alpha: Int, p: Paint) {
-        val scale = cam.scale
+        val ss = cam.scale * s.scale
         val index = s.tile
         val ax = if (index >= 0) Tech001Tables.TILE_AX[index] else 32
         val ay = if (index >= 0) Tech001Tables.TILE_AY[index] else 16
-        val x = cam.footX(s.u.toFloat(), s.v.toFloat()) + s.du * IsoGrid.HALF_W * scale - ax * scale
-        val y = cam.footY(s.u.toFloat(), s.v.toFloat()) + s.dv * IsoGrid.HALF_H * scale - ay * scale - s.z * scale
-        dst.set(x, y, x + b.width * scale, y + b.height * scale)
-        p.alpha = alpha
-        canvas.drawBitmap(b, null, dst, p)
-        p.alpha = 255
+        val x = cam.footX(s.u.toFloat(), s.v.toFloat()) + s.du * IsoGrid.HALF_W * cam.scale - ax * ss
+        val y = cam.footY(s.u.toFloat(), s.v.toFloat()) + s.dv * IsoGrid.HALF_H * cam.scale - ay * ss - s.z * cam.scale
+        dst.set(x, y, x + b.width * ss, y + b.height * ss)
+        val used = paintFor(s, p)
+        val oldAlpha = used.alpha
+        used.alpha = alpha
+        canvas.drawBitmap(b, null, dst, used)
+        used.alpha = oldAlpha
+    }
+
+    /** 장식별 페인트 — 수관 색 단(하이라이트)과 우물 물 저채도는 같은 규칙([TerrainLight]). */
+    private fun paintFor(s: WorldDecor.Spot, p: Paint): Paint {
+        if (p !== paint) return p
+        if (s.sat < 0.999f) {
+            satObj.colorFilter = satFilter(s.sat)
+            return satObj
+        }
+        if (s.variant >= 0 && s.tint in 0..2) return canopyPaint(s.tint)
+        return p
+    }
+
+    private val satObj = Paint().apply {
+        isAntiAlias = false
+        isFilterBitmap = false
+        isDither = false
+    }
+
+    private val satFilterCache = HashMap<Float, ColorMatrixColorFilter>(4)
+
+    private fun satFilter(sat: Float): ColorMatrixColorFilter {
+        satFilterCache[sat]?.let { return it }
+        val m = ColorMatrix()
+        m.setSaturation(sat)
+        val f = ColorMatrixColorFilter(m)
+        satFilterCache[sat] = f
+        return f
+    }
+
+    private val canopyPaints = arrayOfNulls<Paint>(3)
+
+    private fun canopyPaint(tint: Int): Paint {
+        canopyPaints[tint]?.let { return it }
+        val g = TerrainLight.CANOPY_GAIN[tint]
+        val m = ColorMatrix()
+        m.set(floatArrayOf(
+            g[0], 0f, 0f, 0f, 0f,
+            0f, g[1], 0f, 0f, 0f,
+            0f, 0f, g[2], 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ))
+        val p = Paint().apply {
+            isAntiAlias = false
+            isFilterBitmap = false
+            isDither = false
+            colorFilter = ColorMatrixColorFilter(m)
+        }
+        canopyPaints[tint] = p
+        return p
     }
 
     fun resetFade() = fade.clear()

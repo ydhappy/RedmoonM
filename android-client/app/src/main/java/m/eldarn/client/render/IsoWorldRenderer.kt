@@ -246,7 +246,7 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         // 512px 대면적 얼룩 + 틈새 빛 — 청크에 구워 두므로 프레임 비용이 없다.
         val originX = cam.cornerX(u0.toFloat(), v0.toFloat()) - CHUNK_PAD * IsoGrid.HALF_W * scale
         val originY = cam.cornerY(u0.toFloat(), v0.toFloat())
-        drawToneOverlays(c, grid, w, h, u0, v0, scale, originX, originY)
+        drawToneOverlays(c, grid, w, h, u0, v0, scale, originX, originY, cam)
         chunks[key] = bmp
         return bmp
     }
@@ -265,6 +265,7 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         scale: Float,
         originX: Float,
         originY: Float,
+        cam: IsoCamera,
     ) {
         val u1 = u0 + CHUNK - 1
         val v1 = v0 + CHUNK - 1
@@ -276,8 +277,8 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
                 val cv = (bv * TerrainLight.BLOTCH_CELL_V).toFloat()
                 val b = TerrainLight.blotch(cu, cv)
                 if (kotlin.math.abs(b) < 0.12f) continue
-                val x = IsoGrid.footX(cu, cv) * scale - originX
-                val y = IsoGrid.footY(cu, cv) * scale - originY
+                val x = cam.footX(cu, cv) - originX
+                val y = cam.footY(cu, cv) - originY
                 if (x < -2f * rad || x > CHUNK * 2f * IsoGrid.HALF_W * scale + 2f * rad) continue
                 if (y < -2f * rad || y > CHUNK * 2f * IsoGrid.HALF_H * scale + 2f * rad) continue
                 val tone = toneAt(grid, w, h, cu.toInt(), cv.toInt())
@@ -294,8 +295,8 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         TerrainLight.dappleSpots(dap[0], dap[1], dap[2], dap[3], spots)
         for (sp in spots) {
             if (toneAt(grid, w, h, sp[0].toInt(), sp[1].toInt()) != TerrainLight.TONE_FOREST) continue
-            val x = IsoGrid.footX(sp[0], sp[1]) * scale - originX
-            val y = IsoGrid.footY(sp[0], sp[1]) * scale - originY
+            val x = cam.footX(sp[0], sp[1]) - originX
+            val y = cam.footY(sp[0], sp[1]) - originY
             softSpot(c, x, y, sp[2] * scale, 0xFFEEFABA.toInt(), 0.200f * sp[3])
         }
     }

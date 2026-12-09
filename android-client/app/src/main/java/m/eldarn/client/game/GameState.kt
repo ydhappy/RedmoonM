@@ -3,6 +3,10 @@ package m.eldarn.client.game
 import m.eldarn.client.protocol.ChatBroadcastMsg
 import m.eldarn.client.protocol.EntitySnapshotMsg
 import m.eldarn.client.protocol.InventoryItemMsg
+import m.eldarn.client.protocol.MvpInventoryItemMsg
+import m.eldarn.client.protocol.MvpInventoryResultMsg
+import m.eldarn.client.protocol.MvpNpcDialogMsg
+import m.eldarn.client.protocol.MvpShopListMsg
 import m.eldarn.client.protocol.WorldSnapshotMsg
 import kotlin.math.abs
 import kotlin.math.max
@@ -119,6 +123,26 @@ class GameState {
     var inventoryGold: Long = 0
         private set
 
+    /** 하단 아이템 퀵슬롯 — 소지품(111·112)의 소모품으로 다시 묶인다. */
+    @Volatile
+    var quickSlots: QuickSlotBar = QuickSlotBar.empty()
+        private set
+
+    /** MVP 소지품(148). 상점 판매 목록의 정본이며 entryId 가 없다(슬롯 번호만). */
+    @Volatile
+    var mvpInventory: List<MvpInventoryItemMsg> = emptyList()
+        private set
+
+    /** 열려 있는 NPC 대화 팝업(146). null 이면 닫힘. */
+    @Volatile
+    var npcDialog: NpcDialogState? = null
+        private set
+
+    /** 열려 있는 상점 팝업(147). null 이면 닫힘. */
+    @Volatile
+    var shop: ShopState? = null
+        private set
+
     @Volatile
     var targetId: Int? = null
 
@@ -208,6 +232,10 @@ class GameState {
             inWorld = false
             inventory = emptyList()
             inventoryGold = 0
+            quickSlots = QuickSlotBar.empty()
+            mvpInventory = emptyList()
+            npcDialog = null
+            shop = null
             combatQueue.clear()
             gainQueue.clear()
             cooldownReadyAt.clear()
@@ -525,6 +553,123 @@ class GameState {
         synchronized(lock) {
             inventory = items
             inventoryGold = gold
+            // 소모품이 바뀌었으면 퀵슬롯도 다시 묶는다(수량 0 이 된 칸은 빈 칸이 된다).
+            quickSlots = QuickSlotBar.bind(items)
+        }
+    }
+
+    // ------------------------------------------------------------ NPC 대화 · 상점 · 아이템
+
+    /** `MvpNpcDialog(146)` — 대화 팝업을 연다. 상점 목록(147)은 곧 이어서 온다. */
+    fun openNpcDialog(msg: MvpNpcDialogMsg) {
+        synchronized(lock) {
+            npcDialog = NpcDialogState.of(msg)
+            // 다른 NPC 의 상점이 열려 있었다면 닫는다(대화와 상점은 한 흐름이다).
+            if (shop != null && shop?.npcId != msg.npcId) shop = null
+        }
+    }
+
+    fun closeNpcDialog() {
+        synchronized(lock) {
+            npcDialog = null
+            shop = null
+        }
+    }
+
+    /** 대화 팝업은 그대로 두고 상점만 닫는다(선택지로 돌아간다). */
+    fun closeShop() {
+        synchronized(lock) {
+            shop = null
+        }
+    }
+
+    /**
+     * `MvpShopList(147)` — 상점 진열. 대화를 거치지 않고 목록이 먼저 와도 연다.
+     * 판매 목록은 이미 받은 148(소지품)에서 만들고, 없으면 빈 목록으로 시작한다(MvpInventory(67)로 채운다).
+     */
+    fun openShop(msg: MvpShopListMsg) {
+        synchronized(lock) {
+            val previous = shop
+            val gold = self?.gold ?: previous?.gold ?: 0L
+            val fresh = ShopState.fromShopList(msg, gold).copy(
+                sellRows = previous?.takeIf { it.npcId == msg.npcId }?.sellRows
+                    ?: ShopState.sellRowsFrom(mvpInventory),
+            )
+            shop = fresh
+            // 대화(146)가 먼저 오지 않은 경우에도 팝업 뒤에 NPC 를 그려 둔다.
+            npcDialog = npcDialog?.takeIf { it.npcId == msg.npcId }
+                ?: NpcDialogState(
+                    npcId = msg.npcId,
+                    kind = NpcKind.SHOP,
+                    name = msg.title.ifBlank { NpcCatalog.byId(msg.npcId)?.name ?: "상점" },
+                    text = NpcCatalog.byId(msg.npcId)?.dialog ?: "무엇을 사시겠습니까?",
+                    options = listOf("닫기"),
+                )
+        }
+    }
+
+    /** `MvpInventoryResult(148)` — 골드·소지품이 확정된다(상점 구매·판매의 결과). */
+    fun applyMvpInventory(result: MvpInventoryResultMsg) {
+        synchronized(lock) {
+            mvpInventory = result.items
+            shop = shop?.withInventory(result)
+            // 상점을 거치지 않은 148(소지품 조회)도 골드를 갱신한다.
+            val previous = self
+            if (previous != null && previous.gold != result.gold) {
+                self = previous.copy(gold = result.gold)
+            }
+        }
+    }
+
+    /** 골드만 갱신(서버 148 을 받은 직후 화면 표시용). */
+    fun applyGold(gold: Long) {
+        synchronized(lock) {
+            val previous = self ?: return
+            self = previous.copy(gold = gold)
+        }
+    }
+
+    /** 퀵슬롯 한 칸을 쓸 수 있는가 — 빈 칸·사망·대기 중이면 안 된다. */
+    fun quickSlotRequest(index: Int): ItemUseRequest? {
+        if (dead) return null
+        return quickSlots.useRequest(index)
+    }
+
+    /** 상점 팝업의 선택·탭·스크롤·수량을 화면에서 바꾼다(서버 응답 전의 로컬 조작). */
+    fun mutateShop(block: (ShopState) -> ShopState) {
+        synchronized(lock) {
+            val current = shop ?: return
+            shop = block(current)
+        }
+    }
+
+    /** 상점 요청이 거절되었을 때 잠금을 풀어 다시 누를 수 있게 한다. */
+    fun failShopPending() {
+        synchronized(lock) {
+            shop = shop?.withPending(false)
+        }
+    }
+
+    /** 상점 요청을 보냈을 때 버튼 잠금. */
+    fun markShopPending() {
+        synchronized(lock) {
+            shop = shop?.withPending(true)
+        }
+    }
+
+    /** 아이템 사용 뒤 퀵슬롯 수량만 먼저 줄인다(112 가 오면 통째로 다시 묶인다). */
+    fun consumeQuickSlot(index: Int, count: Int) {
+        synchronized(lock) {
+            val current = quickSlots.slot(index) ?: return
+            if (!current.filled) return
+            val left = (current.quantity - count).coerceAtLeast(0)
+            val next = quickSlots.slots.toMutableList()
+            next[index] = if (left <= 0) {
+                QuickSlot.empty(index)
+            } else {
+                current.copy(quantity = left)
+            }
+            quickSlots = QuickSlotBar(next)
         }
     }
 

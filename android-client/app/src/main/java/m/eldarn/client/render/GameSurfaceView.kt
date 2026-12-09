@@ -13,6 +13,10 @@ import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
 import m.eldarn.client.game.MoveSpeed
+import m.eldarn.client.game.NpcCatalog
+import m.eldarn.client.game.NpcDialogAction
+import m.eldarn.client.game.ShopState
+import m.eldarn.client.game.ShopTab
 import m.eldarn.client.game.chebyshev
 import m.eldarn.client.game.manhattan
 import m.eldarn.client.net.GameClient
@@ -469,6 +473,12 @@ class GameSurfaceView @JvmOverloads constructor(
             return
         }
 
+        // ---------------- NPC 대화·상점: 모달(팝업 밖 터치는 무시한다)
+        if (client?.state?.npcDialog != null) {
+            handlePopupDown(x, y, geometry)
+            return
+        }
+
         // ---------------- HUD
         val hit = geometry.hitTest(x, y, input.chatExpanded)
         if (hit != null) {
@@ -502,7 +512,7 @@ class GameSurfaceView @JvmOverloads constructor(
                 HudTarget.QUICKSLOT -> {
                     input.pressedTarget = HudTarget.QUICKSLOT
                     input.pressedIndex = hit.index
-                    actions?.onNotice("퀵슬롯 ${hit.index + 1} — 아이템 사용은 v2에서 지원 예정입니다")
+                    useQuickSlot(hit.index)
                 }
 
                 HudTarget.CHAT -> {
@@ -522,6 +532,142 @@ class GameSurfaceView @JvmOverloads constructor(
             joystickOriginX = x
             joystickOriginY = y
             joystickArmed = false
+        }
+    }
+
+    /**
+     * 하단 퀵슬롯 — 소모품이면 `UseItem(14)` 를 보낸다(수량·HP 는 112 가 확정).
+     * 빈 칸은 안내만 한다. 연타는 [GameClient] 의 0.5초 가드가 막는다.
+     */
+    private fun useQuickSlot(index: Int) {
+        val state = client?.state ?: return
+        val slot = state.quickSlots.slot(index)
+        if (slot == null || !slot.filled) {
+            actions?.onNotice("퀵슬롯 ${index + 1} 은(는) 비어 있다")
+            return
+        }
+        if (client?.useQuickSlot(index) == true) {
+            onSfx?.invoke("sfx-09-potion", 0.9f)
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        }
+    }
+
+    /** NPC 대화·상점 팝업 터치. 팝업이 모달이므로 바깥 터치는 아무 것도 하지 않는다. */
+    private fun handlePopupDown(x: Float, y: Float, geometry: HudGeometry) {
+        val state = client?.state ?: return
+        val dialog = state.npcDialog ?: return
+        val shop = state.shop
+        if (shop != null) {
+            val hit = geometry.shopHitTest(x, y) ?: return
+            when (hit.target) {
+                PopupTarget.SHOP_CLOSE -> {
+                    client?.closeDialog()
+                    onSfx?.invoke("sfx-05-ui-tap", 0.9f)
+                }
+
+                PopupTarget.SHOP_TAB_BUY -> {
+                    state.mutateShop { it.withTab(ShopTab.BUY) }
+                    onSfx?.invoke("sfx-05-ui-tap", 0.8f)
+                }
+
+                PopupTarget.SHOP_TAB_SELL -> {
+                    state.mutateShop { it.withTab(ShopTab.SELL) }
+                    onSfx?.invoke("sfx-05-ui-tap", 0.8f)
+                }
+
+                PopupTarget.SHOP_SCROLL_UP -> {
+                    state.mutateShop { it.withScroll(-1) }
+                    onSfx?.invoke("sfx-05-ui-tap", 0.7f)
+                }
+
+                PopupTarget.SHOP_SCROLL_DOWN -> {
+                    state.mutateShop { it.withScroll(1) }
+                    onSfx?.invoke("sfx-05-ui-tap", 0.7f)
+                }
+
+                PopupTarget.SHOP_ROW -> {
+                    val index = shop.scroll + hit.index
+                    if (index in 0 until shop.rowCount) {
+                        state.mutateShop { it.withSelection(index) }
+                        onSfx?.invoke("sfx-05-ui-tap", 0.8f)
+                    }
+                }
+
+                PopupTarget.SHOP_MINUS -> {
+                    state.mutateShop { it.withCount(-1) }
+                    onSfx?.invoke("sfx-05-ui-tap", 0.6f)
+                }
+
+                PopupTarget.SHOP_PLUS -> {
+                    state.mutateShop { it.withCount(1) }
+                    onSfx?.invoke("sfx-05-ui-tap", 0.6f)
+                }
+
+                PopupTarget.SHOP_CONFIRM -> confirmShop(shop)
+                PopupTarget.NONE -> Unit
+                else -> Unit
+            }
+            return
+        }
+
+        val hit = geometry.dialogHitTest(x, y, dialog.options.size) ?: return
+        when (hit.target) {
+            PopupTarget.DIALOG_CLOSE -> {
+                client?.closeDialog()
+                onSfx?.invoke("sfx-05-ui-tap", 0.9f)
+            }
+
+            PopupTarget.DIALOG_OPTION -> when (dialog.actionAt(hit.index)) {
+                NpcDialogAction.SHOP_OPEN -> {
+                    onSfx?.invoke("sfx-16-npc-talk", 0.8f)
+                    if (state.shop == null) {
+                        // 서버는 MvpInteract(64) 에 상점 목록(147)을 이어 보낸다 — 아직이면 다시 부른다.
+                        actions?.onNotice("상점 진열을 받는 중…")
+                        client?.interactNpc(dialog.npcId)
+                    }
+                }
+
+                NpcDialogAction.QUEST_ACCEPT -> {
+                    val questId = NpcCatalog.byId(dialog.npcId)?.questId ?: 0
+                    if (questId > 0 && client?.acceptQuest(questId) == true) {
+                        onSfx?.invoke("sfx-15-quest", 0.9f)
+                    } else {
+                        actions?.onNotice("지금은 임무를 받을 수 없다")
+                    }
+                }
+
+                NpcDialogAction.CLOSE, NpcDialogAction.NONE -> {
+                    client?.closeDialog()
+                    onSfx?.invoke("sfx-05-ui-tap", 0.9f)
+                }
+            }
+
+            else -> Unit
+        }
+    }
+
+    /** 상점 실행 단추 — 구매(65)·판매(66)를 보낸다. 결과는 148 이 정본이다. */
+    private fun confirmShop(shop: ShopState) {
+        if (shop.pending) return
+        if (!shop.canConfirm()) {
+            actions?.onNotice(
+                when {
+                    shop.tab == ShopTab.BUY && shop.gold < shop.total() -> "골드가 모자란다"
+                    shop.selectedRow == null -> "물품을 고른다"
+                    else -> "지금은 거래할 수 없다"
+                },
+            )
+            return
+        }
+        val sent = when (shop.tab) {
+            ShopTab.BUY -> shop.buyOrder()?.let { client?.buyItem(it.key, it.count) } == true
+            ShopTab.SELL -> shop.sellOrder()?.let { client?.sellItem(it.key, it.count) } == true
+        }
+        if (sent) {
+            onSfx?.invoke("sfx-05-ui-tap", 1f)
+            performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+        } else {
+            actions?.onNotice("지금은 보낼 수 없다")
         }
     }
 
@@ -598,7 +744,7 @@ class GameSurfaceView @JvmOverloads constructor(
             6 -> actions?.onNotice("파티는 v2에서 지원 예정입니다")
             7 -> actions?.onNotice("우편함이 비어 있습니다")
             8 -> actions?.onNotice("거래는 v2에서 지원 예정입니다")
-            9 -> actions?.onNotice("상점은 v2에서 지원 예정입니다")
+            9 -> actions?.onNotice("상점은 마을 NPC(상점 상인)와 이야기해 연다")
             10 -> actions?.onNotice("도감은 v2에서 지원 예정입니다")
             11 -> actions?.onOpenSettings()
             else -> actions?.onNotice("준비 중입니다")
@@ -615,6 +761,9 @@ class GameSurfaceView @JvmOverloads constructor(
 
         // 쓰러진 동안에는 탭으로 이동·대상을 고르지 않는다(부활이 먼저다).
         if (client?.state?.dead == true) return
+
+        // NPC 대화·상점 팝업이 떠 있으면 월드 탭을 받지 않는다(모달).
+        if (client?.state?.npcDialog != null) return
 
         if (pointerId == attackPointer) {
             main.removeCallbacks(attackRepeat)

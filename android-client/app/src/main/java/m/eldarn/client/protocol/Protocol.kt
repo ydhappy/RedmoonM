@@ -38,6 +38,9 @@ object Op {
     const val PING = 7
     const val INVENTORY_LIST = 11
 
+    /** 정본 14 — 소모품 사용(int64 entryId, int32 count). 응답 InventoryUpdate(112). */
+    const val USE_ITEM = 14
+
     /** 정본 22 — 스킬 시전(문자열 skillId). 습득한 스킬만 받는다(레거시 경로). */
     const val SKILL_CAST = 22
     const val MAIL_READ = 38
@@ -46,8 +49,23 @@ object Op {
     /** 정본 60 — 부활 요청(빈 바디). */
     const val RESPAWN = 60
 
+    /** 정본 64 — MVP NPC 상호작용(int npcId). 응답 MvpNpcDialog(146), 상점이면 MvpShopList(147)가 이어진다. */
+    const val MVP_INTERACT = 64
+
+    /** 정본 65 — MVP 상점 구매(int itemId, int count, string requestId(멱등 키)). 응답 MvpInventoryResult(148). */
+    const val MVP_SHOP_BUY = 65
+
+    /** 정본 66 — MVP 상점 판매(int slot(1부터), int count, string requestId). 응답 MvpInventoryResult(148). */
+    const val MVP_SHOP_SELL = 66
+
+    /** 정본 67 — MVP 소지품 조회(빈 바디). 응답 MvpInventoryResult(148). */
+    const val MVP_INVENTORY = 67
+
     /** 정본 68 — MVP 스킬 사용(int skillId, int targetId(0=자기 자신)). MVP 프로필의 주 경로. */
     const val MVP_USE_SKILL = 68
+
+    /** 정본 69 — MVP 퀘스트 수락(int questId). 응답 MvpQuestUpdate(152). */
+    const val MVP_QUEST_ACCEPT = 69
 
     /** 파티 룻 규칙·공유 반경 변경(파티장만). 70~79는 로그인 서버 예약이라 80을 쓴다. */
     const val PARTY_SETTINGS = 80
@@ -61,6 +79,9 @@ object Op {
     const val ERROR_RESULT = 106
     const val PONG = 107
     const val INVENTORY_LIST_RESULT = 111
+
+    /** 정본 112 — 소지품 갱신(uint16 code, string notice, int64 gold, items[]). UseItem(14) 응답. */
+    const val INVENTORY_UPDATE = 112
     const val SKILL_CAST_RESULT = 119
     const val MAIL_RESULT = 128
     const val EFFECTS_UPDATE = 120
@@ -69,8 +90,20 @@ object Op {
     const val STAT_UPDATE = 142
     const val MAP_CHANGE_RESULT = 145
 
+    /** 정본 146 — MVP NPC 대화(int npcId, uint8 kind, string name, string text, options[]). */
+    const val MVP_NPC_DIALOG = 146
+
+    /** 정본 147 — MVP 상점 목록(uint16 code, int npcId, string codeText, string title, items[]). */
+    const val MVP_SHOP_LIST = 147
+
+    /** 정본 148 — MVP 소지품 결과(uint16 code, string codeText, int64 gold, items[]). */
+    const val MVP_INVENTORY_RESULT = 148
+
     /** 정본 149 — MVP 스킬 결과(대상별 피해·치명타·처치·남은 HP, 남은 MP, 쿨다운). */
     const val MVP_EFFECT = 149
+
+    /** 정본 152 — MVP 퀘스트 진행(int questId, int progress, int goal, uint8 state, string title). */
+    const val MVP_QUEST_UPDATE = 152
 
     /** 관심 영역에 들어온/나간 엔티티(델타). 정본 프로토콜 §7.3. */
     const val ENTITY_ENTER = 153
@@ -81,11 +114,13 @@ object Op {
 
     private val DISPATCHABLE = setOf(
         NONE, LOGIN, CREATE_CHARACTER, ENTER_WORLD, MOVE, ATTACK, CHAT, PING, INVENTORY_LIST,
-        SKILL_CAST, RESPAWN, MVP_USE_SKILL,
+        USE_ITEM, SKILL_CAST, RESPAWN, MVP_INTERACT, MVP_SHOP_BUY, MVP_SHOP_SELL, MVP_INVENTORY,
+        MVP_USE_SKILL, MVP_QUEST_ACCEPT,
         LOGIN_RESULT, CHARACTER_LIST, ENTER_WORLD_RESULT, WORLD_SNAPSHOT, CHAT_BROADCAST,
-        ERROR_RESULT, PONG, INVENTORY_LIST_RESULT, EFFECTS_UPDATE, MAP_CHANGE_RESULT,
+        ERROR_RESULT, PONG, INVENTORY_LIST_RESULT, INVENTORY_UPDATE, EFFECTS_UPDATE, MAP_CHANGE_RESULT,
         ENTITY_ENTER, ENTITY_LEAVE, MAIL_RESULT, MAIL_CONTENT,
-        SKILL_CAST_RESULT, COMBAT_EVENT, DEATH_NOTICE, STAT_UPDATE, MVP_EFFECT,
+        SKILL_CAST_RESULT, COMBAT_EVENT, DEATH_NOTICE, STAT_UPDATE,
+        MVP_NPC_DIALOG, MVP_SHOP_LIST, MVP_INVENTORY_RESULT, MVP_EFFECT, MVP_QUEST_UPDATE,
     )
 
     /**

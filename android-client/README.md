@@ -21,6 +21,9 @@ WebView 웹 게임이 아닙니다. 월드는 `SurfaceView` + 전용 렌더 스�
 - 엔티티 델타(153/154)·맵 전환(145)·효과(120)도 받아 반영한다(스냅샷이 정본).
 - 정본 개정 `85bf8d1` 반영: 우편 본문 `MailContent(155)` 파서·`MailResult(128)`, 상점 목록 `ShopList(47)`(shopId 4바이트),
   파티 설정 `PartySettings(80)`(순차·자유, 반경 1~40) 전송 함수를 프로토콜 계층에 두었다. 화면은 2단계다.
+- MVP 슬라이스(2026-12-10): NPC 대화 `MvpNpcDialog(146)`·상점 `MvpShopList(147)`·소지품 `MvpInventoryResult(148)`·
+  소지품 갱신 `InventoryUpdate(112)`·퀘스트 진행 `MvpQuestUpdate(152)` 파서와 `MvpInteract(64)`·`MvpShopBuy(65)`·
+  `MvpShopSell(66)`·`MvpInventory(67)`·`MvpQuestAccept(69)`·`UseItem(14)` 인코더를 더했다(`docs/evidence/npc-shop-quickslot-20261210.md`).
 - 버튼·패널은 UI 킷 v2의 9-slice(`res/drawable-nodpi/*.9.png`, 원본 사본은 `assets/art/ui/`)로 그린다.
   리소스 재생성: `python3 tools/build_stage1_assets.py` (브랜드·UI 킷이 `work/` 에 있을 때).
 
@@ -58,7 +61,9 @@ JDK/Gradle/Android SDK 가 없어 APK 컴파일과 실기기 실행은 하지 �
 | 대상 | 몬스터 탭 → 대상 카드(이름·Lv·HP·거리), 같은 대상 재탭 = 공격, 빈 땅 탭 = 대상 해제 + 탭 지점으로 이동(≤8타일) |
 | HUD | Lv/이름, HP·MP·EXP 바(EXP 는 서버 곡선 `round(60×L^1.55)` 기준 `현재/필요`), 골드, RTT, 좌표·채널·접속자, FPS |
 | 채팅 | 하단 접힘 바 → 45% 시트, 근거리/채널 스코프, 200자 제한, 초당 3회 제한 |
-| 소지품 | 서버 `InventoryList(11)` 응답을 목록으로 표시(골드·이름·수량·강화·장착) |
+| 소지품 | 서버 `InventoryList(11)` 응답을 목록으로 표시(골드·이름·수량·강화·장착). 소모품은 행의 「사용」으로 `UseItem(14)` |
+| NPC·상점 | NPC(kind 2) 탭 → 2타일 안이면 `MvpInteract(64)`, 밖이면 걸어가서 상호작용. `MvpNpcDialog(146)` 팝업(이름·대사·선택지·닫기), 상점이면 `MvpShopList(147)` 진열 → 구매 `MvpShopBuy(65)`·판매 `MvpShopSell(66)`(requestId 멱등 키) → `MvpInventoryResult(148)` 로 골드·소지품 확정 |
+| 아이템 퀵슬롯 | 하단 8칸이 소지품(111·112)의 소모품으로 채워지고 수량이 서버 값으로 보인다. 탭 → `UseItem(14)` → `InventoryUpdate(112)` 로 수량 차감 + 회복 수치(`HP +120`) 표시. 연타는 화면에서 0.5초만 막는다(서버에 사용 쿨다운 없음) |
 | 스킬 | 직업별 3칸 — 탭하면 `MvpUseSkill(68)` 전송, 쿨다운 부채꼴·MP 비용·시전 모션·VFX·SFX. 응답 `MvpEffect(149)` 의 `mpLeft`·`cooldownMs` 로 확정. 쿨다운/MP/사거리/대상은 `render/SkillRules.kt` 가 먼저 거른다(서버가 최종 판정) |
 | 전투 피드백 | `CombatEvent(140)`·`MvpEffect(149)` 로 데미지·치명타·회복·MISS 수치, 피격 명멸·스파크·타격음. EXP·골드 획득은 스냅샷 차이로 `+N EXP · +M G`, 레벨업은 빛기둥+배너 |
 | 사망/부활 | `DeathNotice(141)` → 화면 어둡게 + 사망 팝업(이유·패널티·남은 초·부활 버튼). 버튼은 `Respawn(60)`, 자동 부활은 `StatUpdate(142)` 로 HP/MP 확정 |

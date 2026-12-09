@@ -591,6 +591,178 @@ class InventoryListMsg(val code: Int, val gold: Long, val items: List<InventoryI
     }
 }
 
+/**
+ * 소지품 갱신(112) — 정본 §5 `InventoryUpdate`.
+ * UseItem(14)·EquipItem(12)·RefineItem(16) 의 결과이며, 실패는 `code ≠ 0` + `items = []` 로 온다.
+ * `notice` 는 서버가 만든 한 줄 안내다(예: "회복 물약(소) x1 사용 · HP +120").
+ */
+class InventoryUpdateMsg(
+    val code: Int,
+    val notice: String,
+    val gold: Long,
+    val items: List<InventoryItemMsg>,
+) {
+    companion object {
+        fun parse(body: ByteArray): InventoryUpdateMsg {
+            val r = PacketReader(body)
+            val code = r.readUInt16()
+            val notice = r.readString()
+            val gold = r.readInt64()
+            val count = r.readInt32()
+            if (count < 0 || count > 200) throw ProtocolException("소지품 수가 이상합니다: $count")
+            val items = ArrayList<InventoryItemMsg>(count)
+            repeat(count) { items.add(InventoryItemMsg.read(r)) }
+            return InventoryUpdateMsg(code, notice, gold, items)
+        }
+    }
+}
+
+/**
+ * MVP NPC 대화(146) — `MvpInteract(64)` 응답.
+ * kind 는 `MvpNpcKinds`(0 shop · 1 quest · 2 talk), options 는 서버가 만든 선택지 문구다.
+ */
+class MvpNpcDialogMsg(
+    val npcId: Int,
+    val kind: Int,
+    val name: String,
+    val text: String,
+    val options: List<String>,
+) {
+    companion object {
+        fun parse(body: ByteArray): MvpNpcDialogMsg {
+            val r = PacketReader(body)
+            val npcId = r.readInt32()
+            val kind = r.readByte()
+            val name = r.readString()
+            val text = r.readString()
+            val count = r.readInt32()
+            if (count < 0 || count > 16) throw ProtocolException("대화 선택지 수가 이상합니다: $count")
+            val options = ArrayList<String>(count)
+            repeat(count) { options.add(r.readString()) }
+            return MvpNpcDialogMsg(npcId, kind, name, text, options)
+        }
+    }
+}
+
+/** MVP 상점 품목 하나(147 안). 서버 `MvpShopItem` 6필드 그대로다. */
+class MvpShopItemMsg(
+    val itemId: Int,
+    val code: String,
+    val name: String,
+    val price: Int,
+    val sellPrice: Int,
+    val maxStack: Int,
+)
+
+/**
+ * MVP 상점 목록(147) — `MvpInteract(64)` 에 이어 오는 상점 진열.
+ * 와이어에는 `code`(uint16) 뒤에 `npcId`, **record 에 없는 `codeText`(문자열, `E..` 오류 코드 텍스트)**,
+ * 그 뒤 `title`·`count`·품목이 온다(정본 §5 주석).
+ */
+class MvpShopListMsg(
+    val code: Int,
+    val npcId: Int,
+    val title: String,
+    val items: List<MvpShopItemMsg>,
+) {
+    companion object {
+        fun parse(body: ByteArray): MvpShopListMsg {
+            val r = PacketReader(body)
+            val code = r.readUInt16()
+            val npcId = r.readInt32()
+            r.readString() // codeText — 서버가 MvpErrorCodes.Of(code) 를 문자열로 먼저 쓴다.
+            val title = r.readString()
+            val count = r.readInt32()
+            if (count < 0 || count > 64) throw ProtocolException("상점 품목 수가 이상합니다: $count")
+            val items = ArrayList<MvpShopItemMsg>(count)
+            repeat(count) {
+                items.add(
+                    MvpShopItemMsg(
+                        itemId = r.readInt32(),
+                        code = r.readString(),
+                        name = r.readString(),
+                        price = r.readInt32(),
+                        sellPrice = r.readInt32(),
+                        maxStack = r.readInt32(),
+                    )
+                )
+            }
+            return MvpShopListMsg(code, npcId, title, items)
+        }
+    }
+}
+
+/** MVP 소지품 한 칸(148 안). `slot` 은 1부터이고 **판매(MvpShopSell)의 슬롯 번호**다. */
+class MvpInventoryItemMsg(
+    val slot: Int,
+    val itemId: Int,
+    val code: String,
+    val name: String,
+    val quantity: Int,
+    val equipped: Boolean,
+    val equipSlot: String,
+    val sellPrice: Int,
+)
+
+/**
+ * MVP 소지품 결과(148) — 상점 구매·판매·소지품 조회의 응답.
+ * 와이어는 `code`(uint16) 뒤에 **record 에 없는 `codeText`(문자열)** 가 오고, 그 뒤 `gold`·`items` 다.
+ */
+class MvpInventoryResultMsg(
+    val code: Int,
+    val gold: Long,
+    val items: List<MvpInventoryItemMsg>,
+) {
+    companion object {
+        fun parse(body: ByteArray): MvpInventoryResultMsg {
+            val r = PacketReader(body)
+            val code = r.readUInt16()
+            r.readString() // codeText — MvpErrorCodes.Of(code)
+            val gold = r.readInt64()
+            val count = r.readInt32()
+            if (count < 0 || count > 200) throw ProtocolException("소지품 수가 이상합니다: $count")
+            val items = ArrayList<MvpInventoryItemMsg>(count)
+            repeat(count) {
+                items.add(
+                    MvpInventoryItemMsg(
+                        slot = r.readInt32(),
+                        itemId = r.readInt32(),
+                        code = r.readString(),
+                        name = r.readString(),
+                        quantity = r.readInt32(),
+                        equipped = r.readBool(),
+                        equipSlot = r.readString(),
+                        sellPrice = r.readInt32(),
+                    )
+                )
+            }
+            return MvpInventoryResultMsg(code, gold, items)
+        }
+    }
+}
+
+/** MVP 퀘스트 진행(152) — `MvpQuestAccept(69)`·처치 진행의 응답. state 는 MvpQuestStates(0~3). */
+class MvpQuestUpdateMsg(
+    val questId: Int,
+    val progress: Int,
+    val goal: Int,
+    val state: Int,
+    val title: String,
+) {
+    companion object {
+        fun parse(body: ByteArray): MvpQuestUpdateMsg {
+            val r = PacketReader(body)
+            return MvpQuestUpdateMsg(
+                questId = r.readInt32(),
+                progress = r.readInt32(),
+                goal = r.readInt32(),
+                state = r.readByte(),
+                title = r.readString(),
+            )
+        }
+    }
+}
+
 // ---------------------------------------------------------------- 클라이언트 → 서버
 
 object ClientMessages {
@@ -708,5 +880,54 @@ object ClientMessages {
         w.writeString(lootRule)
         w.writeInt32(shareRadius)
         return FrameCodec.encode(Op.PARTY_SETTINGS, w.toByteArray())
+    }
+
+    /**
+     * UseItem(14){int64 entryId, int32 count(≤0이면 1)} — 소모품 사용.
+     * entryId 는 InventoryList(111)·InventoryUpdate(112) 가 주는 소지품 행 id 다(148 에는 없다).
+     */
+    fun useItem(entryId: Long, count: Int = 1): ByteArray {
+        val w = PacketWriter()
+        w.writeInt64(entryId)
+        w.writeInt32(count)
+        return FrameCodec.encode(Op.USE_ITEM, w.toByteArray())
+    }
+
+    /** MvpInteract(64){int32 npcId} — NPC 상호작용/대화. 응답은 MvpNpcDialog(146). */
+    fun mvpInteract(npcId: Int): ByteArray {
+        val w = PacketWriter()
+        w.writeInt32(npcId)
+        return FrameCodec.encode(Op.MVP_INTERACT, w.toByteArray())
+    }
+
+    /**
+     * MvpShopBuy(65){int32 itemId, int32 count(생략 시 1), string requestId} —
+     * requestId 는 **필수 멱등 키**다(비면 서버가 BadRequest). 응답은 MvpInventoryResult(148).
+     */
+    fun mvpShopBuy(itemId: Int, count: Int, requestId: String): ByteArray {
+        val w = PacketWriter()
+        w.writeInt32(itemId)
+        w.writeInt32(count)
+        w.writeString(requestId)
+        return FrameCodec.encode(Op.MVP_SHOP_BUY, w.toByteArray())
+    }
+
+    /** MvpShopSell(66){int32 slot(1부터), int32 count, string requestId} — 응답 MvpInventoryResult(148). */
+    fun mvpShopSell(slot: Int, count: Int, requestId: String): ByteArray {
+        val w = PacketWriter()
+        w.writeInt32(slot)
+        w.writeInt32(count)
+        w.writeString(requestId)
+        return FrameCodec.encode(Op.MVP_SHOP_SELL, w.toByteArray())
+    }
+
+    /** MvpInventory(67) — 빈 바디. 응답 MvpInventoryResult(148). */
+    fun mvpInventory(): ByteArray = FrameCodec.encode(Op.MVP_INVENTORY, ByteArray(0))
+
+    /** MvpQuestAccept(69){int32 questId} — 응답 MvpQuestUpdate(152). */
+    fun mvpQuestAccept(questId: Int): ByteArray {
+        val w = PacketWriter()
+        w.writeInt32(questId)
+        return FrameCodec.encode(Op.MVP_QUEST_ACCEPT, w.toByteArray())
     }
 }

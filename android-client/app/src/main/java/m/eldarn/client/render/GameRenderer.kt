@@ -17,7 +17,9 @@ import m.eldarn.client.game.ChatLine
 import m.eldarn.client.game.CombatPing
 import m.eldarn.client.game.GainPing
 import m.eldarn.client.game.GameState
+import m.eldarn.client.game.ItemIcons
 import m.eldarn.client.game.MoveSpeed
+import m.eldarn.client.game.NpcCatalog
 import m.eldarn.client.game.RenderEntity
 import m.eldarn.client.game.chebyshev
 import m.eldarn.client.iso.DrawOrder
@@ -238,7 +240,7 @@ class GameRenderer(
     /** 아이콘 변환용 재사용 사각형. */
     private val iconRect = RectF()
 
-    private val quickIcons = arrayOfNulls<Bitmap>(LayoutContract.QUICK_COUNT)
+    private val quickIcons = arrayOfNulls<Bitmap>(10)
     private val skillIcons = arrayOfNulls<Bitmap>(3)
     private var iconsReady = false
 
@@ -302,13 +304,23 @@ class GameRenderer(
     fun preload() {
         if (iconsReady) return
         iconsReady = true
-        for (i in 0 until LayoutContract.QUICK_COUNT) {
-            quickIcons[i] = if (i < 4) sprites.itemSprite(i) else sprites.skillSprite(i - 4)
+        // 퀵슬롯·소지품·상점이 쓰는 art/items 10종과 직업 스킬 3종을 미리 읽어 둔다.
+        for (i in 0 until ItemIcons.COUNT) {
+            quickIcons[i] = sprites.itemSprite(i)
         }
         val classSkills = SkillCatalog.forClass(selfClassIndex)
         for (i in 0 until 3) {
             skillIcons[i] = classSkills.getOrNull(i)?.let { ui.skillIcon(it.iconFile) }
         }
+    }
+
+    /** 아이템 아이콘(캐시). 없으면 null — 화면은 빈 칸으로 둔다. */
+    private fun itemIcon(index: Int): Bitmap? {
+        val safe = ItemIcons.clamp(index)
+        quickIcons[safe]?.let { return it }
+        val bmp = sprites.itemSprite(safe)
+        quickIcons[safe] = bmp
+        return bmp
     }
 
     private fun tp(v: Float): Float = max(1f, v * geo.scale)
@@ -391,7 +403,265 @@ class GameRenderer(
         }
         drawJoystick(canvas, input)
         drawHud(canvas, state, input, fx, nowMs, fps, dropped)
+        drawPopups(canvas, state, nowMs)
         drawDeathOverlay(canvas, state, nowMs)
+    }
+
+    // ------------------------------------------------------------------ NPC 대화 · 상점(모달)
+
+    /**
+     * NPC 대화(146)·상점(147) 팝업. 터치 판정은 [HudGeometry.dialogHitTest]·[HudGeometry.shopHitTest]
+     * 가 하고, 여기서는 그 사각형에 그리기만 한다(글자·색은 토큰에서만).
+     */
+    private fun drawPopups(canvas: Canvas, state: GameState, nowMs: Long) {
+        val dialog = state.npcDialog ?: return
+        val shop = state.shop
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.INK, if (shop != null) 0.74f else 0.48f)
+        canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
+        if (shop != null) drawShop(canvas, dialog, shop, nowMs) else drawDialog(canvas, dialog)
+    }
+
+    /** 9-slice 단추 하나. [active] 면 금색(주 단추), [enabled] 가 false 면 흐리게. */
+    private fun popupButton(canvas: Canvas, r: IntRect, label: String, active: Boolean, enabled: Boolean) {
+        val kind = if (active) "primary" else "secondary"
+        val state = if (!enabled) "disabled" else "normal"
+        val bmp = ui.button(kind, state)
+        if (bmp != null) {
+            val sl = ui.nineSlice(ui.buttonFile(kind, state))
+            rect.set(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat())
+            NineSlice.draw(canvas, bmp, rect, sl[0], sl[1], sl[2], sl[3])
+        } else {
+            fill.shader = null
+            fill.color = HudTokens.withAlpha(HudTokens.INK_SOFT, if (enabled) 0.95f else 0.6f)
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
+            stroke.color = if (active) HudTokens.GOLD_LIGHT else HudTokens.PANEL_EDGE
+            stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
+            canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
+        }
+        val color = when {
+            !enabled -> HudTokens.MUTED
+            active -> HudTokens.GOLD_LIGHT
+            else -> HudTokens.PAPER
+        }
+        val labelSize = if (r.height >= px(104)) HudTokens.TYPE_SUBTITLE else HudTokens.TYPE_BODY
+        text(canvas, clipped(label, r.width - tp(16f), labelSize), r.centerX.toFloat(),
+            r.centerY + tp(labelSize * 0.36f), labelSize, color, Paint.Align.CENTER,
+            serif = active, shadow = true)
+    }
+
+    /** 닫기 아이콘 단추(킷 아이콘 → 없으면 ✕ 글자). */
+    private fun popupClose(canvas: Canvas, r: IntRect) {
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.55f)
+        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
+        stroke.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.9f)
+        stroke.strokeWidth = tp(HudTokens.BORDER_INNER.toFloat())
+        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
+        val icon = ui.bitmap("ui/hud/widgets/icons/icon-close-120.png")
+        if (icon != null) {
+            drawIconIn(canvas, icon, r.inset(px(20), px(20)))
+        } else {
+            text(canvas, "✕", r.centerX.toFloat(), r.centerY + tp(10f), HudTokens.TYPE_SUBTITLE, HudTokens.PAPER, Paint.Align.CENTER)
+        }
+    }
+
+    /** 글자 폭에 맞춘 줄나눔(띄어쓰기 우선, 한 단어가 길면 글자 단위). */
+    private fun wrapText(value: String, maxWidth: Float, size: Int, maxLines: Int): List<String> {
+        val paint = bodyPaint
+        paint.textSize = tp(size.toFloat())
+        val lines = ArrayList<String>(maxLines)
+        val paragraphs = value.split('\n')
+        for (paragraph in paragraphs) {
+            var line = StringBuilder()
+            for (word in paragraph.split(' ')) {
+                val candidate = if (line.isEmpty()) word else "$line $word"
+                if (paint.measureText(candidate) <= maxWidth) {
+                    line = StringBuilder(candidate)
+                    continue
+                }
+                if (line.isNotEmpty()) {
+                    lines.add(line.toString())
+                    if (lines.size >= maxLines) return lines
+                    line = StringBuilder()
+                }
+                // 한 단어가 폭을 넘으면 글자로 쪼갠다.
+                for (ch in word) {
+                    val next = "$line$ch"
+                    if (paint.measureText(next) > maxWidth && line.isNotEmpty()) {
+                        lines.add(line.toString())
+                        if (lines.size >= maxLines) return lines
+                        line = StringBuilder()
+                    }
+                    line.append(ch)
+                }
+            }
+            lines.add(line.toString())
+            if (lines.size >= maxLines) return lines
+        }
+        return lines
+    }
+
+    private fun drawDialog(canvas: Canvas, dialog: m.eldarn.client.game.NpcDialogState) {
+        val r = geo.dialogRect
+        panel(canvas, r, "panel-tooltip-inventory")
+        stroke.color = HudTokens.GOLD_LIGHT
+        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
+        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
+
+        popupClose(canvas, geo.dialogCloseRect)
+        val s = geo.scale
+        text(canvas, clipped(dialog.name, r.width - (360 * s), HudTokens.TYPE_TITLE), r.left + (32 * s), r.top + (72 * s),
+            HudTokens.TYPE_TITLE, HudTokens.GOLD_LIGHT, serif = true, shadow = true)
+        text(canvas, dialog.kindLabel, geo.dialogCloseRect.left - (16 * s), r.top + (64 * s), HudTokens.TYPE_CAPTION,
+            HudTokens.MUTED, Paint.Align.RIGHT, shadow = true)
+
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.7f)
+        canvas.drawRect(r.left + (32 * s), r.top + (96 * s), r.right - (32 * s), r.top + (98 * s), fill)
+
+        val bodyTop = r.top + (140 * s)
+        val lineH = tp(HudTokens.TYPE_BODY * HudTokens.LINE_HEIGHT)
+        val lines = wrapText(dialog.text, r.width - (96 * s), HudTokens.TYPE_BODY, 3)
+        for ((index, line) in lines.withIndex()) {
+            text(canvas, line, r.left + (32 * s), bodyTop + index * lineH, HudTokens.TYPE_BODY, HudTokens.PAPER, shadow = true)
+        }
+
+        for ((index, option) in dialog.options.withIndex()) {
+            if (index >= HudGeometry.MAX_DIALOG_OPTIONS) break
+            val action = dialog.actionAt(index)
+            val box = geo.dialogOptionRect(index, dialog.options.size)
+            val usable = action != m.eldarn.client.game.NpcDialogAction.NONE
+            popupButton(canvas, box, option, active = usable, enabled = usable)
+        }
+    }
+
+    private fun drawShop(
+        canvas: Canvas,
+        dialog: m.eldarn.client.game.NpcDialogState,
+        shop: m.eldarn.client.game.ShopState,
+        nowMs: Long,
+    ) {
+        val r = geo.shopRect
+        val s = geo.scale
+        panel(canvas, r, "panel-tooltip-inventory")
+        stroke.color = HudTokens.GOLD_LIGHT
+        stroke.strokeWidth = tp(HudTokens.BORDER_OUTER.toFloat())
+        canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), stroke)
+
+        popupClose(canvas, geo.shopCloseRect)
+        text(canvas, clipped(dialog.name, r.width - (700 * s), HudTokens.TYPE_TITLE), r.left + (32 * s), r.top + (72 * s),
+            HudTokens.TYPE_TITLE, HudTokens.GOLD_LIGHT, serif = true, shadow = true)
+        text(canvas, clipped(if (shop.title == dialog.name) "상점" else shop.title, r.width - (760 * s), HudTokens.TYPE_CAPTION),
+            r.left + (32 * s), r.top + (104 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED, shadow = true)
+        text(canvas, "보유 ${formatNumber(shop.gold)} G", geo.shopCloseRect.left - (16 * s), r.top + (72 * s),
+            HudTokens.TYPE_SUBTITLE, HudTokens.GOLD_LIGHT, Paint.Align.RIGHT, shadow = true)
+
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.7f)
+        canvas.drawRect(r.left + (32 * s), r.top + (124 * s), r.right - (32 * s), r.top + (126 * s), fill)
+
+        // 탭(구매·판매)
+        val buyActive = shop.tab == m.eldarn.client.game.ShopTab.BUY
+        popupButton(canvas, geo.shopBuyTabRect, "구매 ${shop.buyRows.size}", active = buyActive, enabled = true)
+        popupButton(canvas, geo.shopSellTabRect, "판매 ${shop.sellRows.size}", active = !buyActive, enabled = true)
+
+        // 스크롤(행이 화면보다 많을 때만)
+        val canScroll = shop.rowCount > m.eldarn.client.game.ShopState.VISIBLE_ROWS
+        val atTop = shop.scroll <= 0
+        val atBottom = shop.scroll >= shop.rowCount - m.eldarn.client.game.ShopState.VISIBLE_ROWS
+        drawScrollButton(canvas, geo.shopScrollUpRect, up = true, enabled = canScroll && !atTop)
+        drawScrollButton(canvas, geo.shopScrollDownRect, up = false, enabled = canScroll && !atBottom)
+
+        // 목록
+        val visible = shop.visibleIndices()
+        val rows = shop.rows
+        for (slot in 0 until m.eldarn.client.game.ShopState.VISIBLE_ROWS) {
+            val box = geo.shopRowRect(slot)
+            val row = visible.getOrNull(slot)?.let { rows.getOrNull(it) }
+            if (row == null) {
+                fill.shader = null
+                fill.color = HudTokens.withAlpha(HudTokens.INK, 0.35f)
+                canvas.drawRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), fill)
+                drawDashedRect(canvas, box.inset(px(6), px(6)))
+                continue
+            }
+            val rowIndex = visible[slot]
+            val selected = rowIndex == shop.selected
+            fill.shader = null
+            fill.color = HudTokens.withAlpha(if (selected) HudTokens.INK_SOFT else HudTokens.INK, if (selected) 0.92f else 0.55f)
+            canvas.drawRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), fill)
+            stroke.color = if (selected) HudTokens.GOLD_LIGHT else HudTokens.withAlpha(HudTokens.PANEL_EDGE, 0.55f)
+            stroke.strokeWidth = tp(if (selected) 2f else 1f)
+            canvas.drawRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), stroke)
+
+            val iconBox = IntRect(box.left + px(12), box.top + px(12), box.left + px(12) + px(96), box.bottom - px(12))
+            itemIcon(ItemIcons.indexFor(row.code, -1))?.let { bmp ->
+                if (selected) {
+                    drawIconIn(canvas, bmp, iconBox)
+                } else {
+                    drawIconIn(canvas, bmp, iconBox, 210)
+                }
+            }
+            val nameColor = if (selected) HudTokens.GOLD_LIGHT else HudTokens.PAPER
+            text(canvas, clipped(row.name, box.width - (360 * s), HudTokens.TYPE_BODY), (box.left + px(124)).toFloat(),
+                box.centerY + tp(6f), HudTokens.TYPE_BODY, nameColor, shadow = true)
+
+            // 오른쪽: 개당 가격 · (판매면) 보유 수량
+            val priceText = when (shop.tab) {
+                m.eldarn.client.game.ShopTab.BUY -> "${formatNumber(row.price.toLong())} G"
+                m.eldarn.client.game.ShopTab.SELL -> "${formatNumber(row.price.toLong())} G · ${row.owned}개"
+            }
+            text(canvas, priceText, (box.right - px(16)).toFloat(), box.centerY + tp(6f), HudTokens.TYPE_BODY,
+                if (selected) HudTokens.GOLD_LIGHT else HudTokens.MUTED, Paint.Align.RIGHT, shadow = true)
+        }
+
+        // 수량 · 합계 · 실행
+        val row = shop.selectedRow
+        if (row != null) {
+            popupButton(canvas, geo.shopMinusRect, "−", active = false, enabled = shop.count > 1 && !shop.pending)
+            text(canvas, "${shop.count}", (geo.shopMinusRect.right + geo.shopPlusRect.left) / 2f,
+                geo.shopMinusRect.centerY + tp(8f), HudTokens.TYPE_TITLE, HudTokens.WHITE, Paint.Align.CENTER, shadow = true)
+            popupButton(canvas, geo.shopPlusRect, "+", active = false, enabled = shop.count < shop.maxCount() && !shop.pending)
+
+            val totalLabel = when (shop.tab) {
+                m.eldarn.client.game.ShopTab.BUY -> "합계 ${formatNumber(shop.total())} G"
+                m.eldarn.client.game.ShopTab.SELL -> "받을 골드 ${formatNumber(shop.total())} G"
+            }
+            text(canvas, totalLabel, geo.shopConfirmRect.left - tp(24f), geo.shopMinusRect.centerY + tp(8f),
+                HudTokens.TYPE_SUBTITLE, if (shop.canConfirm()) HudTokens.GOLD_LIGHT else HudTokens.MUTED,
+                Paint.Align.RIGHT, shadow = true)
+
+            val confirmLabel = when {
+                shop.pending -> "처리 중…"
+                shop.tab == m.eldarn.client.game.ShopTab.BUY -> "구매"
+                else -> "판매"
+            }
+            popupButton(canvas, geo.shopConfirmRect, confirmLabel, active = true, enabled = shop.canConfirm())
+            if (shop.tab == m.eldarn.client.game.ShopTab.BUY && shop.gold < shop.total()) {
+                text(canvas, "골드 부족", geo.shopConfirmRect.left - tp(24f), geo.shopMinusRect.centerY + tp(36f),
+                    HudTokens.TYPE_CAPTION, HudTokens.DANGER, Paint.Align.RIGHT, shadow = true)
+            }
+        } else {
+            text(canvas, if (shop.tab == m.eldarn.client.game.ShopTab.SELL) "팔 물건이 없다" else "진열된 물품이 없다",
+                r.centerX.toFloat(), geo.shopConfirmRect.centerY.toFloat(), HudTokens.TYPE_BODY, HudTokens.MUTED, Paint.Align.CENTER, shadow = true)
+        }
+    }
+
+    private fun drawScrollButton(canvas: Canvas, box: IntRect, up: Boolean, enabled: Boolean) {
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.INK, if (enabled) 0.8f else 0.4f)
+        canvas.drawRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), fill)
+        stroke.color = HudTokens.withAlpha(if (enabled) HudTokens.GOLD_LIGHT else HudTokens.MUTED, 0.85f)
+        stroke.strokeWidth = tp(HudTokens.BORDER_INNER.toFloat())
+        canvas.drawRect(box.left.toFloat(), box.top.toFloat(), box.right.toFloat(), box.bottom.toFloat(), stroke)
+        val icon = ui.bitmap(if (up) "ui/hud/widgets/icons/icon-chevron-up-120.png" else "ui/hud/widgets/icons/icon-chevron-down-120.png")
+        if (icon != null) {
+            drawIconIn(canvas, icon, box.inset(px(24), px(24)), if (enabled) 255 else 110)
+        } else {
+            text(canvas, if (up) "▲" else "▼", box.centerX.toFloat(), box.centerY + tp(8f), HudTokens.TYPE_BODY,
+                if (enabled) HudTokens.GOLD_LIGHT else HudTokens.MUTED, Paint.Align.CENTER)
+        }
     }
 
     private fun drawTerrainOnly(canvas: Canvas) {
@@ -693,7 +963,7 @@ class GameRenderer(
         boundsCache[key]?.let { return it }
         val bmp = when {
             entity.kind == 1 -> sprites.monsterSprite(entity.id % 5)
-            entity.kind >= 2 -> sprites.npcSprite(entity.id % 3)
+            entity.kind >= 2 -> sprites.npcSprite(npcSpriteIndex(entity))
             else -> null
         }
         val out = if (bmp == null) intArrayOf(0, 120) else alphaBounds(bmp)
@@ -748,6 +1018,15 @@ class GameRenderer(
             }
         }
         drawLegacyEntity(canvas, entity, rec, sx, sy, isSelf, isTarget, nowMs)
+    }
+
+    /**
+     * NPC 그림 고르기 — 스냅샷에 npcId 가 없으므로 이름으로 시드(7001·7002·7003) 순서를 찾는다.
+     * 같은 NPC 는 세션·재접속과 무관하게 늘 같은 그림이어야 한다(엔티티 id 는 매번 달라진다).
+     */
+    private fun npcSpriteIndex(entity: RenderEntity): Int {
+        val npc = NpcCatalog.byName(entity.name) ?: return entity.id % 3
+        return (npc.id - 7001).coerceIn(0, 2)
     }
 
     // ---------------------------------------------------------------- ART-TECH-001 스프라이트
@@ -1110,7 +1389,7 @@ class GameRenderer(
     private fun drawFallbackSprite(canvas: Canvas, entity: RenderEntity, m: MotionState, feetX: Int, feetY: Int, isSelf: Boolean) {
         val bmp = when {
             entity.kind == 1 -> sprites.monsterSprite(entity.id % 5)
-            entity.kind >= 2 -> sprites.npcSprite(entity.id % 3)
+            entity.kind >= 2 -> sprites.npcSprite(npcSpriteIndex(entity))
             isSelf -> sprites.directionSprite(selfClassIndex, m.direction)
             else -> sprites.directionSprite(SpriteBank.classIndexOfJob(entity.id % 4), m.direction)
         }
@@ -1558,7 +1837,7 @@ class GameRenderer(
             drawChat(canvas, state, input.chatExpanded)
         }
         drawMinimap(canvas, state)
-        drawQuickSlots(canvas, input)
+        drawQuickSlots(canvas, state, input)
         drawExpBar(canvas, state, me)
         drawActionButtons(canvas, state, input, nowMs)
         drawTargetCard(canvas, state)
@@ -1958,12 +2237,7 @@ class GameRenderer(
         chatTab = index.coerceIn(0, 3)
     }
 
-    private fun quickIcon(index: Int): Bitmap? {
-        quickIcons[index]?.let { return it }
-        val bmp = if (index < 4) sprites.itemSprite(index) else sprites.skillSprite(index - 4)
-        quickIcons[index] = bmp
-        return bmp
-    }
+    // ---- 퀵슬롯 8칸: 소지품(111·112)의 소모품으로 채워진다. 빈 칸은 점선.
 
     private fun actionIcon(index: Int): Bitmap? {
         skillIcons.getOrNull(index)?.let { return it }
@@ -1973,18 +2247,14 @@ class GameRenderer(
         return bmp
     }
 
-    // ---- 퀵슬롯 8칸: art/items 10종 중 6칸을 채우고 2칸은 빈 칸(점선)
-
-    /** 슬롯 인덱스 → art/items 인덱스. -1 이면 빈 칸. */
-    private val slotItem = intArrayOf(0, 1, 2, 3, 4, 5, 6, 7)
-    private val slotCount = arrayOf("12", "6", "28", "3", "1", "1", "4", "9")
-
-    private fun drawQuickSlots(canvas: Canvas, input: InputState) {
+    private fun drawQuickSlots(canvas: Canvas, state: GameState, input: InputState) {
+        val bar = state.quickSlots
+        val dimmed = state.dead || state.npcDialog != null
         for (i in 0 until LayoutContract.QUICK_COUNT) {
             val r = geo.quickRects[i]
             val isPressed = pressed(input, HudTarget.QUICKSLOT, i)
-            val itemIndex = slotItem[i]
-            val filled = itemIndex >= 0
+            val item = bar.slot(i)
+            val filled = item?.filled == true
             val slot = ui.slot(
                 when {
                     isPressed -> "selected"
@@ -2000,15 +2270,18 @@ class GameRenderer(
                 canvas.drawRect(r.left.toFloat(), r.top.toFloat(), r.right.toFloat(), r.bottom.toFloat(), fill)
             }
             if (filled) {
-                sprites.itemSprite(itemIndex)?.let { drawIconIn(canvas, it, r.inset(px(10), px(10))) }
+                itemIcon(item!!.iconIndex)?.let { bmp ->
+                    drawIconIn(canvas, bmp, r.inset(px(10), px(10)), if (dimmed) 140 else 255)
+                }
             } else {
                 drawDashedRect(canvas, r.inset(px(14), px(14)))
             }
             text(canvas, "${i + 1}", r.left + (6 * geo.scale), r.top + (16 * geo.scale), HudTokens.TYPE_CAPTION,
                 if (filled) HudTokens.GOLD_LIGHT else HudTokens.MUTED, shadow = true)
-            slotCount[i]?.let { count ->
-                text(canvas, count, r.right - (6 * geo.scale), r.bottom - (5 * geo.scale), HudTokens.TYPE_CAPTION,
-                    HudTokens.WHITE, Paint.Align.RIGHT, shadow = true)
+            if (filled) {
+                // 수량은 서버가 준 값 그대로(111·112). 1개뿐이어도 보여 준다.
+                text(canvas, "${item!!.quantity}", r.right - (6 * geo.scale), r.bottom - (5 * geo.scale),
+                    HudTokens.TYPE_CAPTION, HudTokens.WHITE, Paint.Align.RIGHT, shadow = true)
             }
         }
     }

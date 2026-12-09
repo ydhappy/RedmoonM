@@ -143,6 +143,20 @@ object LayoutContract {
     const val EXP_LABEL_W = 240
     const val EXP_LABEL_GAP = 4
 
+    // --- NPC 대화 · 상점(모달) — 퀵슬롯·채팅 오버레이를 가리지 않는 자리에 둔다.
+    /** 대화 팝업: 가운데 아래(340~740). 퀵슬롯(904)·채팅 오버레이(748 시작) 위에 떠 있다. */
+    val dialog = BaseRect(420, 340, 1080, 400, HAnchor.CENTER, VAnchor.TOP)
+    const val DIALOG_OPTION_W = 300
+    const val DIALOG_OPTION_GAP = 24
+
+    /** 상점 팝업: 모달. 목록 4줄(줄 120 = 48dp) + 수량/실행 단추. */
+    val shop = BaseRect(280, 56, 1340, 944, HAnchor.CENTER, VAnchor.TOP)
+    const val SHOP_TAB_W = 220
+    const val SHOP_VISIBLE_ROWS = 4
+    const val SHOP_ROW_GAP = 4
+    /** 행 오른족 스크롤 단추 자리(폭) — 행이 단추 밑으로 들어가지 않게 비운다. */
+    const val SHOP_SCROLL_COL = 136
+
     fun closedRect(name: String): BaseRect = when (name) {
         "profile" -> profile
         "buff" -> buff
@@ -169,6 +183,24 @@ object LayoutContract {
 enum class HudTarget { CHAT, QUICKSLOT, ATTACK, SKILL, AUTO, MINIMAP, MENU_TRIGGER, MENU_ITEM }
 
 data class HudHit(val target: HudTarget, val index: Int = 0)
+
+/** NPC 대화·상점 팝업의 히트 대상. 월드·HUD 보다 먼저 판정한다(모달). */
+enum class PopupTarget {
+    NONE,
+    DIALOG_CLOSE,
+    DIALOG_OPTION,
+    SHOP_CLOSE,
+    SHOP_TAB_BUY,
+    SHOP_TAB_SELL,
+    SHOP_SCROLL_UP,
+    SHOP_SCROLL_DOWN,
+    SHOP_ROW,
+    SHOP_MINUS,
+    SHOP_PLUS,
+    SHOP_CONFIRM,
+}
+
+data class PopupHit(val target: PopupTarget, val index: Int = 0)
 
 /**
  * HUD 배치 계산(순수 Kotlin). 그리기·터치 판정·JVM 테스트가 모두 이 계산만 쓴다.
@@ -319,6 +351,114 @@ class HudGeometry(
         IntRect(left, top, left + w, top + h)
     }
 
+    // ---------------------------------------------------------------- NPC 대화 · 상점(모달)
+
+    /** NPC 대화 팝업 — 화면 가운데 아래쪽(퀵슬롯·채팅 오버레이를 가리지 않는 높이). */
+    val dialogRect: IntRect = rectOf(LayoutContract.dialog)
+
+    /** 대화 팝업 닫기(오른쪽 위, 120px=48dp). */
+    val dialogCloseRect: IntRect = run {
+        val size = maxOf(px(LayoutContract.TOUCH), px(96))
+        IntRect(dialogRect.right - px(32) - size, dialogRect.top + px(24),
+            dialogRect.right - px(32), dialogRect.top + px(24) + size)
+    }
+
+    /** 선택지 버튼 [index] — 아래쪽에 왼쪽부터 300×120, 간격 24. */
+    fun dialogOptionRect(index: Int, count: Int): IntRect {
+        val h = maxOf(px(LayoutContract.TOUCH), px(96))
+        val w = px(LayoutContract.DIALOG_OPTION_W)
+        val gap = px(LayoutContract.DIALOG_OPTION_GAP)
+        val left = dialogRect.left + px(32) + index * (w + gap)
+        val top = dialogRect.bottom - px(32) - h
+        return IntRect(left, top, left + w, top + h)
+    }
+
+    /** 상점 팝업 — 모달(화면을 거의 덮고 배경을 어둡게 깐다). */
+    val shopRect: IntRect = rectOf(LayoutContract.shop)
+
+    val shopCloseRect: IntRect = run {
+        val size = maxOf(px(LayoutContract.TOUCH), px(96))
+        IntRect(shopRect.right - px(32) - size, shopRect.top + px(24),
+            shopRect.right - px(32), shopRect.top + px(24) + size)
+    }
+
+    val shopBuyTabRect: IntRect = IntRect(
+        shopRect.left + px(32), shopRect.top + px(152),
+        shopRect.left + px(32) + px(LayoutContract.SHOP_TAB_W), shopRect.top + px(152) + maxOf(px(LayoutContract.TOUCH), px(96)),
+    )
+
+    val shopSellTabRect: IntRect = IntRect(
+        shopBuyTabRect.right + px(24), shopBuyTabRect.top,
+        shopBuyTabRect.right + px(24) + px(LayoutContract.SHOP_TAB_W), shopBuyTabRect.bottom,
+    )
+
+    /** 목록 스크롤 단추(오른쪽 위, 120px=48dp). 행이 4개를 넘을 때만 쓴다. */
+    val shopScrollUpRect: IntRect = run {
+        val size = maxOf(px(LayoutContract.TOUCH), px(96))
+        IntRect(shopRect.right - px(32) - size, shopBuyTabRect.top, shopRect.right - px(32), shopBuyTabRect.top + size)
+    }
+
+    val shopScrollDownRect: IntRect = IntRect(
+        shopScrollUpRect.left, shopScrollUpRect.bottom + px(8), shopScrollUpRect.right, shopScrollUpRect.bottom + px(8) + shopScrollUpRect.height,
+    )
+
+    /** 목록 한 줄(보이는 순서 [visibleIndex] 0..3). */
+    fun shopRowRect(visibleIndex: Int): IntRect {
+        val h = maxOf(px(LayoutContract.TOUCH), px(96))
+        val gap = px(LayoutContract.SHOP_ROW_GAP)
+        val left = shopRect.left + px(32)
+        val right = shopRect.right - px(32) - px(LayoutContract.SHOP_SCROLL_COL)
+        val top = shopRect.top + px(286) + visibleIndex * (h + gap)
+        return IntRect(left, top, right, top + h)
+    }
+
+    /** 수량 − / + 단추(아래 왼쪽). */
+    val shopMinusRect: IntRect = run {
+        val size = maxOf(px(LayoutContract.TOUCH), px(96))
+        val top = shopRect.bottom - px(32) - size
+        IntRect(shopRect.left + px(32), top, shopRect.left + px(32) + size, top + size)
+    }
+
+    val shopPlusRect: IntRect = IntRect(
+        shopMinusRect.right + px(148), shopMinusRect.top, shopMinusRect.right + px(148) + shopMinusRect.width, shopMinusRect.bottom,
+    )
+
+    /** 구매/판매 실행 단추(아래 오른쪽). */
+    val shopConfirmRect: IntRect = run {
+        val h = maxOf(px(LayoutContract.TOUCH), px(96))
+        val w = px(320)
+        IntRect(shopRect.right - px(32) - w, shopRect.bottom - px(32) - h, shopRect.right - px(32), shopRect.bottom - px(32))
+    }
+
+    /** 대화 팝업 판정 — 열려 있지 않으면 null. */
+    fun dialogHitTest(x: Float, y: Float, optionCount: Int): PopupHit? {
+        if (dialogCloseRect.contains(x, y)) return PopupHit(PopupTarget.DIALOG_CLOSE)
+        for (i in 0 until optionCount.coerceIn(0, MAX_DIALOG_OPTIONS)) {
+            if (dialogOptionRect(i, optionCount).contains(x, y)) return PopupHit(PopupTarget.DIALOG_OPTION, i)
+        }
+        // 팝업 안의 다른 곳·바깥은 닫지 않는다(오조작 방지). 닫기는 닫기 단추로만.
+        return null
+    }
+
+    /** 상점 팝업 판정 — 행은 보이는 순서(0..3)로 돌려준다(호출자가 scroll 로 실제 줄을 계산). */
+    fun shopHitTest(x: Float, y: Float): PopupHit? {
+        if (shopCloseRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_CLOSE)
+        if (shopBuyTabRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_TAB_BUY)
+        if (shopSellTabRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_TAB_SELL)
+        if (shopScrollUpRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_SCROLL_UP)
+        if (shopScrollDownRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_SCROLL_DOWN)
+        for (i in 0 until LayoutContract.SHOP_VISIBLE_ROWS) {
+            if (shopRowRect(i).contains(x, y)) return PopupHit(PopupTarget.SHOP_ROW, i)
+        }
+        if (shopMinusRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_MINUS)
+        if (shopPlusRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_PLUS)
+        if (shopConfirmRect.contains(x, y)) return PopupHit(PopupTarget.SHOP_CONFIRM)
+        return null
+    }
+
+    /** 팝업이 떠 있는가 — 있으면 월드 탭·HUD 입력을 받지 않는다. */
+    fun modalOpen(dialogOpen: Boolean, shopOpen: Boolean): Boolean = dialogOpen || shopOpen
+
     // ---------------------------------------------------------------- 터치
 
     /** 채팅 사각형(접힘/펼침). 아래 기준선은 고정이라 펼치면 위로 자란다. */
@@ -376,6 +516,9 @@ class HudGeometry(
 
     companion object {
         const val MENU_TRIGGER_HIT = 100
+
+        /** 선택지 버튼 최대 개수(서버 MVP 는 2개, 방어적 상한). */
+        const val MAX_DIALOG_OPTIONS = 4
 
         /** 두 사각형이 실제로 겹치는 픽셀 수(가로·세로 중 작은 값). 0이면 안 겹침. */
         fun overlapPx(a: IntRect, b: IntRect): Int {

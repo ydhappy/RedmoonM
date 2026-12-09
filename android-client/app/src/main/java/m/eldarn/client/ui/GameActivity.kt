@@ -32,6 +32,11 @@ import m.eldarn.client.audio.MusicDirector
 import m.eldarn.client.game.ChatLine
 import m.eldarn.client.game.Classes
 import m.eldarn.client.game.CombatPing
+import m.eldarn.client.game.ItemUseFeedback
+import m.eldarn.client.game.NpcCatalog
+import m.eldarn.client.game.NpcDialogState
+import m.eldarn.client.game.QuickSlotBar
+import m.eldarn.client.game.ShopState
 import m.eldarn.client.net.GameClient
 import m.eldarn.client.net.NetworkMonitor
 import m.eldarn.client.perf.FrameLogger
@@ -834,7 +839,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         if (list.items.isEmpty()) {
             inventoryNotice.text = "${list.gold} G · ${getString(R.string.inventory_empty)}"
         } else {
-            inventoryNotice.text = "${list.gold} G · ${list.items.size}종"
+            val usable = list.items.count { QuickSlotBar.isConsumable(it) }
+            inventoryNotice.text = "${list.gold} G · ${list.items.size}종" +
+                if (usable > 0) " · 쓸 수 있는 것 $usable" else ""
             for (item in list.items) {
                 val row = LinearLayout(this)
                 row.orientation = LinearLayout.HORIZONTAL
@@ -852,7 +859,23 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                     (if (item.equipped) "  (몸에 걸침)" else "")
                 label.setTextColor(getColor(R.color.text_primary))
                 label.textSize = 12f
+                label.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 row.addView(label)
+
+                // 소모품만 "사용" — UseItem(14){entryId, count}. 결과는 InventoryUpdate(112)가 확정한다.
+                if (QuickSlotBar.isConsumable(item)) {
+                    val use = TextView(this)
+                    use.text = "사용"
+                    use.setTextColor(getColor(R.color.accent_text))
+                    use.textSize = 12f
+                    use.setPadding(dp(12), dp(6), dp(2), dp(6))
+                    use.setOnClickListener {
+                        if (client.useInventoryItem(item.entryId, item.name)) {
+                            audio.playSfx("sfx-09-potion", 0.9f)
+                        }
+                    }
+                    row.addView(use)
+                }
                 inventoryList.addView(row)
             }
         }
@@ -946,6 +969,39 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         audio.playSfx("sfx-17-portal", 0.6f)
         showNoticeBanner("일어났다 · 호흡을 고른다")
     }
+
+    /** NPC 대화(146) — 팝업은 캔버스가 그리고, 여기서는 소리와 기록만 한다. */
+    override fun onNpcDialog(dialog: NpcDialogState) {
+        audio.playSfx("sfx-16-npc-talk", 0.9f)
+        client.state.appendSystem("[${dialog.kindLabel}] ${dialog.name}")
+    }
+
+    /** 상점(147·148) — 골드가 바뀌었으면 거래가 끝난 것이다(금화 소리). */
+    override fun onShopUpdate(shop: ShopState?) {
+        if (shop == null) {
+            lastShopGold = -1L
+            return
+        }
+        if (lastShopGold >= 0L && shop.gold != lastShopGold) {
+            audio.playSfx("sfx-11-gold", 0.9f)
+        }
+        lastShopGold = shop.gold
+    }
+
+    /** 소모품 사용(112) — 회복량을 알린다. 수치는 서버 공지 문구에서 읽은 실제값이다. */
+    override fun onItemUsed(feedback: ItemUseFeedback) {
+        audio.playSfx(if (feedback.hp > 0) "sfx-24-heal" else "sfx-09-potion", 0.8f)
+        val parts = buildList {
+            if (feedback.hp > 0) add("HP +${feedback.hp}")
+            if (feedback.mp > 0) add("MP +${feedback.mp}")
+        }
+        if (parts.isNotEmpty()) {
+            showNoticeBanner("${feedback.itemName.ifBlank { "아이템" }} · ${parts.joinToString(" · ")}")
+        }
+    }
+
+    /** 상점 골드 추적 — 147 로 열 때는 소리를 내지 않고, 148 로 골드가 바뀌면 거래 성사음. */
+    private var lastShopGold = -1L
 
     override fun onError(code: Int, text: String, relatedOpcode: Int) {
         val message = text.ifBlank { ServerError.describe(code) }
@@ -1057,9 +1113,20 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         val hit = entityId?.let { state.entity(it) }
 
         if (hit != null) {
+            // NPC(kind 2) — 탭하면 대화/상점. 2타일 밖이면 걸어가서 붙는다(GameClient.tapNpc).
+            if (NpcCatalog.isNpc(hit.kind)) {
+                state.targetId = null
+                if (client.tapNpc(hit.id)) {
+                    audio.playSfx("sfx-16-npc-talk", 0.8f)
+                } else {
+                    showNoticeBanner("${hit.name} 과(와) 이야기할 수 없다")
+                }
+                return
+            }
             if (state.targetId == hit.id) {
                 attackEntity(hit)
             } else {
+                client.cancelApproach()
                 state.targetId = hit.id
                 val me = state.self
                 val distance = if (me == null) 0 else m.eldarn.client.game.manhattan(
@@ -1071,6 +1138,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         }
 
         // 빈 땅: 대상 해제 + 최대 8타일까지 한 번 이동
+        client.cancelApproach()
         state.targetId = null
         val me = state.self ?: return
         val targetX = Math.round(worldX)

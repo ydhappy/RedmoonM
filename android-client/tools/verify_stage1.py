@@ -289,6 +289,12 @@ def check_protocol() -> None:
         "MAP_CHANGE_RESULT": "MapChangeResult", "ENTITY_ENTER": "EntityEnter", "ENTITY_LEAVE": "EntityLeave",
         "MAIL_READ": "MailRead", "SHOP_LIST": "ShopList", "PARTY_SETTINGS": "PartySettings",
         "MAIL_RESULT": "MailResult", "MAIL_CONTENT": "MailContent",
+        # NPC 대화·상점·아이템 퀵슬롯(2026-12-10) — 정본 §4·§5·§7.11 과 1:1
+        "USE_ITEM": "UseItem", "MVP_INTERACT": "MvpInteract", "MVP_SHOP_BUY": "MvpShopBuy",
+        "MVP_SHOP_SELL": "MvpShopSell", "MVP_INVENTORY": "MvpInventory", "MVP_QUEST_ACCEPT": "MvpQuestAccept",
+        "INVENTORY_UPDATE": "InventoryUpdate", "MVP_NPC_DIALOG": "MvpNpcDialog",
+        "MVP_SHOP_LIST": "MvpShopList", "MVP_INVENTORY_RESULT": "MvpInventoryResult",
+        "MVP_QUEST_UPDATE": "MvpQuestUpdate",
     }
     for client_name, server_name in alias.items():
         if client_name not in cops:
@@ -329,6 +335,18 @@ def check_protocol() -> None:
         "SkillCastResultMsg": ["bool", "uint16", "string", "string", "int32", "bool", "int32", "int32", "int32"],
         "MvpEffectMsg": ["int32", "string", "int32", "int32", "int32", "int32", "int32",
                          "int32", "int32", "int32", "bool", "bool"],
+        # 소지품 갱신(112) — uint16 code, string notice, int64 gold, count×InventoryItem.
+        "InventoryUpdateMsg": ["uint16", "string", "int64", "int32", "items"],
+        # NPC 대화(146) — int32 npcId, uint8 kind, string name, string text, count×string.
+        "MvpNpcDialogMsg": ["int32", "byte", "string", "string", "int32", "string"],
+        # 상점 목록(147) — 148·147 은 와이어에만 있는 codeText(문자열)를 code 뒤에 쓴다.
+        "MvpShopListMsg": ["uint16", "int32", "string", "string", "int32",
+                           "int32", "string", "string", "int32", "int32", "int32"],
+        # MVP 소지품(148) — uint16 code, string codeText, int64 gold, count×MvpInventoryItem(8).
+        "MvpInventoryResultMsg": ["uint16", "string", "int64", "int32",
+                                  "int32", "int32", "string", "string", "int32", "bool", "string", "int32"],
+        # MVP 퀘스트 진행(152) — int32 questId, int32 progress, int32 goal, uint8 state, string title.
+        "MvpQuestUpdateMsg": ["int32", "int32", "int32", "byte", "string"],
     }
     messages = open(os.path.join(JAVA, "m", "eldarn", "client", "protocol", "Messages.kt"), encoding="utf-8").read()
     for cls, want in expected.items():

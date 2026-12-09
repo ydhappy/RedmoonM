@@ -3,9 +3,19 @@ package m.eldarn.client.net
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import m.eldarn.client.game.ApproachStatus
 import m.eldarn.client.game.ChatLine
 import m.eldarn.client.game.CombatPing
 import m.eldarn.client.game.GameState
+import m.eldarn.client.game.ItemUseFeedback
+import m.eldarn.client.game.ItemUseGuard
+import m.eldarn.client.game.ItemNotice
+import m.eldarn.client.game.NpcApproach
+import m.eldarn.client.game.NpcCatalog
+import m.eldarn.client.game.NpcDialogState
+import m.eldarn.client.game.RequestId
+import m.eldarn.client.game.ShopState
+import m.eldarn.client.game.manhattan
 import m.eldarn.client.lifecycle.AppLifecyclePolicy
 import m.eldarn.client.protocol.CharacterListMsg
 import m.eldarn.client.protocol.CharacterSummary
@@ -20,11 +30,16 @@ import m.eldarn.client.protocol.ErrorResultMsg
 import m.eldarn.client.protocol.Frame
 import m.eldarn.client.protocol.FrameCodec
 import m.eldarn.client.protocol.InventoryListMsg
+import m.eldarn.client.protocol.InventoryUpdateMsg
 import m.eldarn.client.protocol.LoginResultMsg
 import m.eldarn.client.protocol.MailContentMsg
 import m.eldarn.client.protocol.MailResultMsg
 import m.eldarn.client.protocol.MapChangeResultMsg
 import m.eldarn.client.protocol.MvpEffectMsg
+import m.eldarn.client.protocol.MvpInventoryResultMsg
+import m.eldarn.client.protocol.MvpNpcDialogMsg
+import m.eldarn.client.protocol.MvpQuestUpdateMsg
+import m.eldarn.client.protocol.MvpShopListMsg
 import m.eldarn.client.protocol.Op
 import m.eldarn.client.protocol.PongMsg
 import m.eldarn.client.protocol.ProtocolException
@@ -111,6 +126,15 @@ class GameClient(private val prefs: Prefs) {
 
         /** 부활·능력치 갱신(142)으로 사망 상태가 풀렸다. */
         fun onRespawned() {}
+
+        /** NPC 대화(146) — 팝업은 캔버스가 그리고, 여기서는 소리·기록만 한다. */
+        fun onNpcDialog(dialog: NpcDialogState) {}
+
+        /** 상점 상태가 열렸거나 바뀌었다(147·148·요청 잠금). null 이면 닫혔다. */
+        fun onShopUpdate(shop: ShopState?) {}
+
+        /** 소모품 사용 결과(112) — 회복량을 띄우고 소리를 낸다. */
+        fun onItemUsed(feedback: ItemUseFeedback) {}
     }
 
     val state = GameState()
@@ -156,6 +180,23 @@ class GameClient(private val prefs: Prefs) {
 
     /** 마지막으로 보낸 스킬 id — 거절(ErrorResult)을 받으면 그 스킬의 낙관적 쿨다운을 푼다. */
     private var pendingSkillId = 0
+
+    /** NPC 탭 → 2타일 밖이면 걸어가서 상호작용(서버 MvpInteractRange=2). */
+    private val approach = NpcApproach()
+
+    /** 상점 멱등 키(requestId)의 순번 — 같은 밀리초에 두 번 보내도 겹치지 않는다. */
+    private var requestSequence = 0
+
+    /** 소모품 연타 방지(화면 전용 0.5초 — 서버에 사용 쿨다운은 없다). */
+    private val itemGuard = ItemUseGuard()
+
+    /** 마지막으로 보낸 상점 주문 — 148 이 오면 결과를 사용자 문구로 요약한다. */
+    private class PendingOrder(val buy: Boolean, val name: String, val count: Int, val total: Long)
+
+    private var pendingOrder: PendingOrder? = null
+
+    /** 상점 요청을 보낸 시각 — 응답이 오지 않으면 5초 뒤 단추 잠금을 풀어 준다. */
+    private var shopPendingAtMs = 0L
 
     /** EnterWorld 요청 뒤 EnterWorldResult를 아직 받지 않았는지(스냅샷 선도착 판별). */
     private var enterWorldResultSeen = true
@@ -563,6 +604,13 @@ class GameClient(private val prefs: Prefs) {
                 closeSocket("snapshot timeout")
                 handleSocketGone("월드가 답하지 않는다")
             }
+            // 상점 응답(148·ErrorResult)이 오지 않아도 단추가 잠긴 채 남지 않게 한다.
+            if (state.shop?.pending == true && shopPendingAtMs > 0L && now - shopPendingAtMs > SHOP_PENDING_TIMEOUT_MS) {
+                pendingOrder = null
+                state.failShopPending()
+                listener?.onShopUpdate(state.shop)
+                listener?.onNotice("상점 응답이 없다 · 다시 시도해 주세요")
+            }
             main.postDelayed(this, WATCHDOG_INTERVAL_MS)
         }
     }
@@ -697,6 +745,135 @@ class GameClient(private val prefs: Prefs) {
         sendRaw(ClientMessages.shopList(shopId))
     }
 
+    // ------------------------------------------------------------ NPC · 상점 · 아이템
+
+    /**
+     * 월드에서 NPC 를 탭했다(엔티티 kind 2).
+     *  - 2타일 안: `MvpInteract(64)` 를 바로 보낸다.
+     *  - 밖: 2타일 앞까지 걸어간다([NpcApproach]) — 스냅샷에서 도착하면 그때 상호작용한다.
+     * 이름으로 npcId 를 찾지 못하는 NPC 는 안내만 한다(스냅샷에 npcId 가 없다).
+     */
+    fun tapNpc(entityId: Int): Boolean {
+        if (phase != Phase.IN_WORLD || state.dead) return false
+        val entity = state.entity(entityId) ?: return false
+        val npc = NpcCatalog.byName(entity.name)
+        if (npc == null) {
+            listener?.onNotice("${entity.name} 과는 이야기를 나눌 수 없다")
+            return false
+        }
+        if (state.npcDialog?.npcId == npc.id) {
+            // 이미 그 NPC 와 이야기 중이면 다시 띄우지 않는다.
+            return true
+        }
+        val me = state.self ?: return false
+        val distance = manhattan(me.mover.toX, me.mover.toY, entity.mover.toX, entity.mover.toY)
+        if (NpcCatalog.canInteract(distance)) {
+            return interactNpc(npc.id)
+        }
+        val step = approach.begin(
+            npcId = npc.id,
+            selfX = me.mover.toX.toInt(),
+            selfY = me.mover.toY.toInt(),
+            npcX = entity.mover.toX.toInt(),
+            npcY = entity.mover.toY.toInt(),
+            nowMs = System.currentTimeMillis(),
+        )
+        if (step == null) {
+            return interactNpc(npc.id)
+        }
+        listener?.onNotice("${npc.name} 에게 다가가는 중 · ${distance}타일")
+        sendMove(step.x, step.y)
+        return true
+    }
+
+    /** 접근 중단(다른 곳을 탭했거나 대화가 열렸다). */
+    fun cancelApproach() {
+        approach.cancel()
+    }
+
+    /** 대화·상점 팝업을 닫는다. */
+    fun closeDialog() {
+        state.closeNpcDialog()
+        listener?.onShopUpdate(null)
+    }
+
+    /** 촌장 같은 quest NPC 의 "퀘스트 수락" — `MvpQuestAccept(69){questId}` → `MvpQuestUpdate(152)`. */
+    fun acceptQuest(questId: Int): Boolean {
+        if (phase != Phase.IN_WORLD || questId <= 0) return false
+        return sendRaw(ClientMessages.mvpQuestAccept(questId))
+    }
+
+    /** `MvpInteract(64)` — 응답은 MvpNpcDialog(146), 상점이면 MvpShopList(147)가 이어진다. */
+    fun interactNpc(npcId: Int): Boolean {
+        if (phase != Phase.IN_WORLD || npcId <= 0) return false
+        approach.cancel()
+        return sendRaw(ClientMessages.mvpInteract(npcId))
+    }
+
+    /** 상점에서 산다 — `MvpShopBuy(65){itemId, count, requestId}`. 응답은 148(골드·소지품). */
+    fun buyItem(itemId: Int, count: Int): Boolean {
+        val shop = state.shop ?: return false
+        if (shop.pending || itemId <= 0 || count <= 0) return false
+        val requestId = RequestId.shopBuy(System.currentTimeMillis(), ++requestSequence)
+        if (sendRaw(ClientMessages.mvpShopBuy(itemId, count, requestId))) {
+            val row = shop.selectedRow
+            pendingOrder = PendingOrder(true, row?.name ?: "물품", count, row?.let { it.price.toLong() * count } ?: 0L)
+            state.markShopPending()
+            shopPendingAtMs = System.currentTimeMillis()
+            listener?.onShopUpdate(state.shop)
+            return true
+        }
+        return false
+    }
+
+    /** 상점에 판다 — `MvpShopSell(66){slot, count, requestId}`. slot 은 148 의 1부터 시작하는 번호다. */
+    fun sellItem(slot: Int, count: Int): Boolean {
+        val shop = state.shop ?: return false
+        if (shop.pending || slot <= 0 || count <= 0) return false
+        val requestId = RequestId.shopSell(System.currentTimeMillis(), ++requestSequence)
+        if (sendRaw(ClientMessages.mvpShopSell(slot, count, requestId))) {
+            val row = shop.selectedRow
+            pendingOrder = PendingOrder(false, row?.name ?: "물품", count, row?.let { it.price.toLong() * count } ?: 0L)
+            state.markShopPending()
+            shopPendingAtMs = System.currentTimeMillis()
+            listener?.onShopUpdate(state.shop)
+            return true
+        }
+        return false
+    }
+
+    /** 소지품 창에서 소모품을 눌렀다 — entryId 는 111·112 의 행 id. */
+    fun useInventoryItem(entryId: Long, name: String = ""): Boolean {
+        if (phase != Phase.IN_WORLD) return false
+        if (state.self == null) return false
+        if (state.dead) {
+            listener?.onNotice("쓰러진 상태에서는 아이템을 쓸 수 없다")
+            return false
+        }
+        if (!itemGuard.tryAcquire(entryId, System.currentTimeMillis())) {
+            listener?.onNotice("아직 마실 수 없다 · 잠시 뒤 다시")
+            return false
+        }
+        if (!sendRaw(ClientMessages.useItem(entryId, 1))) {
+            itemGuard.release()
+            return false
+        }
+        // 결과는 112 가 정본이다. 그 전까지는 화면이 바로 반응해도 된다(수량은 응답으로 확정).
+        val slot = state.quickSlots.slots.indexOfFirst { it.entryId == entryId }
+        if (slot >= 0) state.consumeQuickSlot(slot, 1)
+        if (name.isNotBlank()) listener?.onNotice("$name 을(를) 쓴다")
+        return true
+    }
+
+    /**
+     * 하단 퀵슬롯 한 칸을 눌렀다. 소모품만 담기므로 바로 `UseItem(14)` 를 보낸다.
+     * 결과는 `InventoryUpdate(112)` — 수량·HP·MP 가 서버 값으로 확정된다.
+     */
+    fun useQuickSlot(index: Int): Boolean {
+        val request = state.quickSlotRequest(index) ?: return false
+        return useInventoryItem(request.entryId, request.name)
+    }
+
     /** 파티 룻 규칙·공유 반경 — 파티장만 성공한다(2단계 파티 화면용). */
     fun changePartySettings(lootRule: String, shareRadius: Int): Boolean {
         if (characterId <= 0L) return false
@@ -806,6 +983,8 @@ class GameClient(private val prefs: Prefs) {
                         setPhase(Phase.IN_WORLD, "끊긴 자리로 돌아왔다")
                         listener?.onReconnected()
                     }
+                    driveApproach(now)
+                    closeDialogIfFar()
                 }
 
                 // 델타·부가 통보 — 스냅샷이 정본이므로 있으면 반영하고 없으면 넘긴다.
@@ -894,6 +1073,9 @@ class GameClient(private val prefs: Prefs) {
                     val notice = DeathNoticeMsg.parse(frame.body)
                     val now = System.currentTimeMillis()
                     state.markDead(notice.killerName, notice.penaltyExp, notice.respawnSeconds, now)
+                    // 쓰러지면 대화·상점은 닫는다(팝업이 시체 위에 떠 있으면 안 된다).
+                    state.closeNpcDialog()
+                    approach.cancel()
                     if (notice.message.isNotBlank()) state.appendSystem(notice.message, now)
                     listener?.onDeath(notice)
                 }
@@ -920,6 +1102,94 @@ class GameClient(private val prefs: Prefs) {
                     listener?.onInventory(list)
                 }
 
+                // ---- 소지품 갱신(112) — UseItem(14) 의 결과이자 퀵슬롯 수량의 정본
+                Op.INVENTORY_UPDATE -> {
+                    val update = InventoryUpdateMsg.parse(frame.body)
+                    if (update.code != ServerError.NONE) {
+                        // 실패는 ErrorResult(106) → 112(code≠0, items=[]) 두 프레임이다.
+                        // 빈 목록으로 갈아 끼우면 소지품 창이 비어 버리므로 목록은 그대로 둔다.
+                        itemGuard.release()
+                        val text = update.notice.ifBlank { ServerError.describe(update.code) }
+                        listener?.onError(update.code, text, Op.USE_ITEM)
+                        return
+                    }
+                    state.setInventory(update.items, update.gold)
+                    state.applyGold(update.gold)
+                    val feedback = ItemNotice.parse(update.notice)
+                    if (feedback.any) {
+                        val selfId = state.self?.entityId ?: -1
+                        if (selfId > 0) {
+                            state.pushCombat(
+                                CombatPing(
+                                    attackerId = selfId,
+                                    targetId = selfId,
+                                    damage = if (feedback.hp > 0) feedback.hp else feedback.mp,
+                                    critical = false,
+                                    killed = false,
+                                    kind = CombatEventMsg.KIND_MAGIC,
+                                    skillId = "item",
+                                    hpLeft = state.self?.hp ?: 0,
+                                    atMs = System.currentTimeMillis(),
+                                    heal = true,
+                                )
+                            )
+                        }
+                        listener?.onItemUsed(feedback)
+                    }
+                    if (update.notice.isNotBlank()) state.appendSystem(update.notice)
+                }
+
+                // ---- NPC 대화·상점·MVP 소지품 (146·147·148·152)
+                Op.MVP_NPC_DIALOG -> {
+                    val dialog = MvpNpcDialogMsg.parse(frame.body)
+                    approach.cancel()
+                    state.openNpcDialog(dialog)
+                    listener?.onNpcDialog(NpcDialogState.of(dialog))
+                }
+
+                Op.MVP_SHOP_LIST -> {
+                    val list = MvpShopListMsg.parse(frame.body)
+                    if (list.code != ServerError.NONE) {
+                        listener?.onNotice(ServerError.describe(list.code))
+                        return
+                    }
+                    state.openShop(list)
+                    listener?.onShopUpdate(state.shop)
+                    // 판매 목록·골드는 148 이 정본이다(MvpInventory(67)).
+                    sendRaw(ClientMessages.mvpInventory())
+                }
+
+                Op.MVP_INVENTORY_RESULT -> {
+                    val result = MvpInventoryResultMsg.parse(frame.body)
+                    if (result.code != ServerError.NONE) {
+                        pendingOrder = null
+                        shopPendingAtMs = 0L
+                        state.failShopPending()
+                        state.appendSystem(ServerError.describe(result.code))
+                        listener?.onShopUpdate(state.shop)
+                        return
+                    }
+                    state.applyMvpInventory(result)
+                    notifyTradeResult()
+                    listener?.onShopUpdate(state.shop)
+                    // 148 에는 entryId 가 없다 — 퀵슬롯·소지품 창이 쓰는 111 목록을 함께 새로 받는다.
+                    requestInventory()
+                }
+
+                Op.MVP_QUEST_UPDATE -> {
+                    val quest = MvpQuestUpdateMsg.parse(frame.body)
+                    val stateText = when (quest.state) {
+                        0 -> "받을 수 있음"
+                        1 -> "진행 ${quest.progress}/${quest.goal}"
+                        2 -> "완료"
+                        3 -> "보상 수령"
+                        else -> "진행 ${quest.progress}/${quest.goal}"
+                    }
+                    val line = "${quest.title} · $stateText"
+                    state.appendSystem(line)
+                    listener?.onNotice(line)
+                }
+
                 Op.ERROR_RESULT -> {
                     val error = ErrorResultMsg.parse(frame.body)
                     val text = error.message.ifBlank { ServerError.describe(error.code) }
@@ -938,6 +1208,38 @@ class GameClient(private val prefs: Prefs) {
         } catch (e: ProtocolException) {
             Log.w(TAG, "패킷 해석 실패 opcode=${frame.opcode}: ${e.message}")
         }
+    }
+
+    /**
+     * 대화창을 연 NPC 가 보이지 않거나 멀어지면 닫는다(걸어가 버린 대화창이 남지 않게).
+     */    private fun closeDialogIfFar() {
+        val dialog = state.npcDialog ?: return
+        val npc = NpcCatalog.byId(dialog.npcId) ?: return
+        val me = state.self ?: return
+        val target = state.entities.firstOrNull { it.kind == NpcCatalog.KIND_NPC && it.name == npc.name }
+        if (target == null) {
+            closeDialog()
+            return
+        }
+        val distance = manhattan(me.mover.toX, me.mover.toY, target.mover.toX, target.mover.toY)
+        if (distance > NpcCatalog.INTERACT_RANGE + 2) closeDialog()
+    }
+
+    /**
+     * 상점 주문 결과 — 148 은 문구가 없으니 보낼 때 기억한 주문으로 한 줄을 만든다.
+     * (실제 골드·수량은 화면이 148 값으로 확정한다.)
+     */
+    private fun notifyTradeResult() {
+        val order = pendingOrder ?: return
+        pendingOrder = null
+        shopPendingAtMs = 0L
+        val text = if (order.buy) {
+            "${order.name} x${order.count} 구매 · -${order.total} G"
+        } else {
+            "${order.name} x${order.count} 판매 · +${order.total} G"
+        }
+        state.appendSystem(text)
+        listener?.onNotice(text)
     }
 
     private fun handleLoginResult(result: LoginResultMsg) {
@@ -1026,8 +1328,7 @@ class GameClient(private val prefs: Prefs) {
 
     private fun handleErrorCode(code: Int, text: String, relatedOpcode: Int) {
         listener?.onError(code, text, relatedOpcode)
-        when (code) {
-            ServerError.SESSION_EXPIRED -> {
+        when (code) {            ServerError.SESSION_EXPIRED -> {
                 listener?.onNotice("세션이 끊겼다. 다시 이름을 밝혀야 한다.")
                 reconnect.onLoginRequired()
                 closedByUser = true
@@ -1069,9 +1370,53 @@ class GameClient(private val prefs: Prefs) {
                 if (relatedOpcode == Op.MVP_USE_SKILL || relatedOpcode == Op.SKILL_CAST) {
                     if (pendingSkillId > 0) state.clearCooldown(pendingSkillId)
                 }
+                // 아이템 사용 거절 — 화면 대기(0.5초)를 플고 다시 누를 수 있게 한다.
+                if (relatedOpcode == Op.USE_ITEM) itemGuard.release()
+                // 상점 실패 — MVP 상점은 전용 실패 프레임이 없어 ErrorResult 뿐이다(65·66).
+                if (relatedOpcode == Op.MVP_SHOP_BUY || relatedOpcode == Op.MVP_SHOP_SELL) {
+                    pendingOrder = null
+                    shopPendingAtMs = 0L
+                    state.failShopPending()
+                    listener?.onShopUpdate(state.shop)
+                }
+                // NPC 상호작용 거절(너무 멸음·NPC 없음) — 걸어가던 중이면 멈춘다.
+                if (relatedOpcode == Op.MVP_INTERACT) approach.cancel()
                 listener?.onNotice(text)
                 state.appendSystem(text)
             }
+        }
+    }
+
+    /**
+     * NPC 접근 진행 — 스냅샷마다 부른다.
+     * 2타일 안이 되면 `MvpInteract(64)` 를 보내고, 마감까지 못 닿으면 안내하고 멈춘다.
+     */
+    private fun driveApproach(nowMs: Long) {
+        if (!approach.active) return
+        val me = state.self ?: return
+        val npcId = approach.pendingNpcId
+        val npc = NpcCatalog.byId(npcId) ?: run {
+            approach.cancel()
+            return
+        }
+        val target = state.entities.firstOrNull { it.kind == NpcCatalog.KIND_NPC && it.name == npc.name }
+        if (target == null) {
+            approach.cancel()
+            listener?.onNotice("${npc.name} 을(를) 찾지 못했다")
+            return
+        }
+        val selfX = me.mover.toX.toInt()
+        val selfY = me.mover.toY.toInt()
+        val npcX = target.mover.toX.toInt()
+        val npcY = target.mover.toY.toInt()
+        when (approach.onSnapshot(selfX, selfY, npcX, npcY, nowMs)) {
+            ApproachStatus.IN_RANGE -> interactNpc(npcId)
+            ApproachStatus.GAVE_UP -> listener?.onNotice("${npc.name} 에 닿지 못했다 · 가까이서 다시 탭해 주세요")
+            ApproachStatus.WALKING -> {
+                val step = approach.sendNext(selfX, selfY, npcX, npcY, nowMs) ?: return
+                sendMove(step.x, step.y)
+            }
+            ApproachStatus.NONE -> Unit
         }
     }
 
@@ -1086,6 +1431,10 @@ class GameClient(private val prefs: Prefs) {
 
         /** 강제 재접속 직전 대기(소켓 close 콜백이 정리될 시간). */
         private const val FORCE_RECONNECT_DELAY_MS = 250L
+
+        /** 상점 요청 응답을 기다리는 상한 — 넘으면 버튼 잠금을 풀어 다시 누를 수 있게 한다. */
+        private const val SHOP_PENDING_TIMEOUT_MS = 5_000L
+
         const val CHAT_MAX_LENGTH = 200
     }
 }

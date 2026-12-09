@@ -1,0 +1,26 @@
+# 프로토콜 정본 문서 검증 실행 기록
+# 일시: 2026-12-09T00:36:08Z (UTC)
+# 명령: python3 scripts/check_protocol_doc.py
+# 브랜치: server-mvp  HEAD: d12d004
+
+프로토콜 정본 문서 검증
+  문서          : docs/03-프로토콜-정본.md
+  프로토콜 소스 : src/Eldarn.Protocol
+  Opcode        : 124개 (문서 표 124행)
+  ErrorCode     : 65개 (문서 표 65행)
+  FrameError    : 6개 (문서 표 6행)
+  메시지 record : 121개 / 오퍼코드 표가 참조 103개 / 문서 언급 121개
+
+경고 2건 (실패 아님)
+  WARN W3 와이어 전용 필드 147 `MvpShopList`: record 필드 수와 와이어 필드 수가 다릅니다
+  WARN W3 와이어 전용 필드 148 `MvpInventoryResult`: record 필드 수와 와이어 필드 수가 다릅니다
+
+불일치 0건 — 문서의 오퍼코드·오류 코드·필드 수가 코드와 일치합니다.
+
+# 종료 코드: 0
+
+# ── 음성 테스트(검사기가 실제로 잡는지 확인): 오퍼코드 이름·필드 수를 일부러 틀리게 바꾼 사본
+불일치 2건
+  FAIL C1 이름 불일치 1: enum=Login, 문서=SignIn
+  FAIL C2 필드 수 불일치 1 `SignIn`: 문서 4 != 코드 LoginRequest(3)
+결과: FAIL — 문서와 코드가 어긋납니다. 문서를 고치거나 코드 변경 이력을 확인하세요.

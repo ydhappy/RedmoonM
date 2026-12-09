@@ -1,0 +1,19 @@
+Test run for /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/bin/Release/net8.0/RedmoonM.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+/workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/bin/Release/net8.0/RedmoonM.Tests.dll
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.11]   Discovering: RedmoonM.Tests
+[xUnit.net 00:00:00.18]   Discovered:  RedmoonM.Tests
+[xUnit.net 00:00:00.19]   Starting:    RedmoonM.Tests
+[AOI] entities aoi=4 full=24 bytes aoi=223 full=943 ratio=0.24
+[xUnit.net 00:00:01.43]   Finished:    RedmoonM.Tests
+  Passed RedmoonM.Tests.AoiTests.SnapshotBytes_ShrinkWithAoi [1 s]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 2.1099 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

@@ -3,7 +3,8 @@ namespace Eldarn.Protocol;
 /// <summary>
 /// Message identifiers. Client to server values are 1..99, server to client 101..199.
 /// The login server (5554) and the game server (5555) share the frame format; opcodes 70..79
-/// belong to the login server and 150..159 to its replies.
+/// stay reserved for the login server. Values are grouped by area, not by adjacency: when an
+/// area runs out of numbers a new one is taken from the free space and noted in the canonical doc.
 /// </summary>
 public enum Opcode : ushort
 {
@@ -41,6 +42,9 @@ public enum Opcode : ushort
     PartyRespond = 25,
     PartyLeave = 26,
     PartyKick = 27,
+
+    /// <summary>파티 설정 변경 `{string lootRule, int32 shareRadius}` — 파티장만(§7.12).</summary>
+    PartySettings = 80,
 
     GuildCreate = 28,
     GuildInvite = 29,
@@ -85,6 +89,28 @@ public enum Opcode : ushort
 
     /// <summary>Game-server login using a one-time ticket issued by the login server.</summary>
     TicketLogin = 62,
+
+    /// <summary>Move to a connected map (seed maps.json connections).</summary>
+    ChangeMap = 63,
+
+    // ------------------------------------------------------------ MVP 슬라이스 (docs/13 §4)
+    /// <summary>interact{npcId} — NPC 대화(상점·퀘스트·잡담).</summary>
+    MvpInteract = 64,
+
+    /// <summary>shopBuy{itemId,count} — NPC 상점 구매.</summary>
+    MvpShopBuy = 65,
+
+    /// <summary>shopSell{slot,count} — 소지품 판매.</summary>
+    MvpShopSell = 66,
+
+    /// <summary>inventory{} — 소지품·골드 조회.</summary>
+    MvpInventory = 67,
+
+    /// <summary>useSkill{skillId,targetId} — 스킬 사용.</summary>
+    MvpUseSkill = 68,
+
+    /// <summary>questAccept{questId} — 퀘스트 수락.</summary>
+    MvpQuestAccept = 69,
 
     // ------------------------------------------------------------ client -> login server
     AuthLogin = 70,
@@ -139,9 +165,35 @@ public enum Opcode : ushort
     StatUpdate = 142,
     ChatDelivered = 143,
     TradeInviteNotice = 144,
+    MapChangeResult = 145,
+
+    // ------------------------------------------------------------ MVP 슬라이스 (docs/13 §4)
+    /// <summary>npcDialog{npcId,kind,text,options[]}</summary>
+    MvpNpcDialog = 146,
+
+    /// <summary>shopList{items[]}</summary>
+    MvpShopList = 147,
+
+    /// <summary>inventory{items[],gold}</summary>
+    MvpInventoryResult = 148,
+
+    /// <summary>effect{skillId,x,y,targets[]}</summary>
+    MvpEffect = 149,
 
     AuthLoginResult = 150,
     AuthServerList = 151,
+
+    /// <summary>questUpdate{questId,progress,goal,state}</summary>
+    MvpQuestUpdate = 152,
+
+    /// <summary>AOI 진입 델타: 관심 영역에 들어온 엔티티 목록(SV-05).</summary>
+    EntityEnter = 153,
+
+    /// <summary>AOI 이탈 델타: 관심 영역에서 빠진 엔티티 id 목록(SV-05).</summary>
+    EntityLeave = 154,
+
+    /// <summary>우편 본문(`MailContent`) — `MailRead(38)` 응답으로 `MailResult(128)` 뒤에 이어진다.</summary>
+    MailContent = 155,
 }
 
 /// <summary>How a frame violated the protocol.</summary>
@@ -224,6 +276,9 @@ public enum ErrorCode : ushort
     DuplicateLogin = 61,
     NotEnoughStatPoints = 62,
     Maintenance = 63,
+
+    /// <summary>MVP E20: 이 직업이 쓸 수 없는 아이템/스킬.</summary>
+    ClassMismatch = 64,
 }
 
 public static class ErrorCodeText
@@ -294,6 +349,7 @@ public static class ErrorCodeText
         ErrorCode.DuplicateLogin => "다른 곳에서 접속 중입니다",
         ErrorCode.NotEnoughStatPoints => "남은 포인트가 부족합니다",
         ErrorCode.Maintenance => "서버 점검 중입니다. 잠시 후 다시 시도해 주세요",
+        ErrorCode.ClassMismatch => "이 직업은 사용할 수 없습니다",
         _ => "알 수 없는 오류입니다",
     };
 }

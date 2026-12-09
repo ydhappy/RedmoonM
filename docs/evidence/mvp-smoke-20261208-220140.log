@@ -1,0 +1,90 @@
+=== server ===
+seed profile mvp from /workspace/work/redmoon/repo-server/seed/mvp: classes=4 items=10 monsters=5 npcs=3 skills=12 maps=1 spawns=10
+TCP game listener on 0.0.0.0:5655 (RedmoonM v0.2.0)
+Now listening on: http://127.0.0.1:5656
+
+=== TCP smoke ===
+[mvpT01] MVP[5] shopBuy 2001 x1
+[mvpT01]   ok  inventory after shopBuy
+[mvpT01]   bought potion_hp_s slot=4 qty=1 gold=970
+[mvpT01]   ok  bought item is in the bag
+[mvpT01]   ok  gold -30
+[mvpT01] MVP[6] shopSell slot 4 x1
+[mvpT01]   ok  inventory after shopSell
+[mvpT01]   sold slot=4 gold=981
+[mvpT01]   ok  gold +11 back
+[mvpT01] MVP[7] move to elder + interact 7002
+[mvpT01] ERROR Dead 캐릭터가 쓰러진 상태입니다 (related=Move)
+[mvpT01] ERROR Dead 캐릭터가 쓰러진 상태입니다 (related=Move)
+[mvpT01] ERROR Dead 캐릭터가 쓰러진 상태입니다 (related=Move)
+[mvpT01] EFFECTS count=0
+[mvpT01] COMBAT attacker=100 target=113 dmg=11 crit=False killed=False hp=0
+[mvpT01] COMBAT attacker=101 target=113 dmg=12 crit=False killed=False hp=0
+[mvpT01] COMBAT attacker=102 target=113 dmg=12 crit=False killed=False hp=0
+[mvpT01] COMBAT attacker=103 target=113 dmg=20 crit=False killed=False hp=0
+[mvpT01] COMBAT attacker=104 target=113 dmg=22 crit=False killed=False hp=0
+[mvpT01] COMBAT attacker=106 target=113 dmg=31 crit=False killed=True hp=0
+[mvpT01] DEATH by 해골 병사: 쓰러졌습니다. 잠시 후 부활합니다 penalty=0
+[mvpT01] COMBAT attacker=107 target=113 dmg=40 crit=False killed=True hp=0
+[mvpT01] COMBAT attacker=108 target=113 dmg=41 crit=False killed=True hp=0
+[mvpT01] EFFECTS count=0
+[mvpT01] COMBAT attacker=109 target=113 dmg=62 crit=False killed=False hp=28
+[mvpT01] COMBAT attacker=105 target=113 dmg=32 crit=False killed=True hp=0
+[mvpT01] DEATH by 해골 병사: 쓰러졌습니다. 잠시 후 부활합니다 penalty=0
+[mvpT01] EFFECTS count=0
+[mvpT01]   ok  moved to (12,5) next to the elder
+[mvpT01]   ok  elder npcDialog received
+[mvpT01]   npc 촌장 kind=quest text="마을 밖 들늑대가 늘었네. 도와주겠나? (들늑대 0/5)"
+[mvpT01]   ok  quest npc dialog (kind=quest)
+[mvpT01] MVP[8] questAccept 9001
+[mvpT01]   ok  questUpdate received
+[mvpT01]   quest 9001 (의뢰 #9001) 0/5 state=1
+[mvpT01]   ok  quest 9001 accepted with goal 5
+[mvpT01]   ok  quest state active
+[mvpT01] MVP SCENARIO DONE steps=8 failures=0
+[mvpT01] SUMMARY sent=17 recv=111 snapshots=64 errors=3 kills=0 lv=1 avgRtt=-1ms success=True
+RESULT ok=1/1 elapsed=8.1s mode=tcp
+
+=== WebSocket smoke ===
+[mvpW01]   ok  npcs in snapshot = 3
+[mvpW01] MVP[2] useSkill
+[mvpW01]   skill=10003 target=0 (nearest=풀슬라임)
+[mvpW01]   ok  effect{skillId,x,y,targets[]} received
+[mvpW01]   effect skill=10003 fx=whirl at=7,5 targets=8 mp=36 cd=12000
+[mvpW01]   ok  skill id echoes 10003
+[mvpW01]   ok  skill hit at least one monster
+[mvpW01] MVP[3] inventory
+[mvpW01]   ok  inventory{items[],gold} received
+[mvpW01]   inventory items=3 gold=1000
+[mvpW01] MVP[4] move to merchant + interact 7001
+[mvpW01]   ok  moved to (3,4) next to the merchant
+[mvpW01]   ok  npcDialog received
+[mvpW01]   npc 상점 상인 kind=shop text="무엇을 사시겠습니까?" options=2
+[mvpW01]   ok  shop npc dialog (kind=shop)
+[mvpW01]   ok  shopList received
+[mvpW01]   shop 상점 상인 items=potion_hp_s:30/11,potion_mp_s:40/14,leather_armor:600/210
+[mvpW01]   ok  merchant stock not empty
+[mvpW01] MVP[5] shopBuy 2001 x1
+[mvpW01]   ok  inventory after shopBuy
+[mvpW01]   bought potion_hp_s slot=4 qty=1 gold=970
+[mvpW01]   ok  bought item is in the bag
+[mvpW01]   ok  gold -30
+[mvpW01] MVP[6] shopSell slot 4 x1
+[mvpW01]   ok  inventory after shopSell
+[mvpW01]   sold slot=4 gold=981
+[mvpW01]   ok  gold +11 back
+[mvpW01] MVP[7] move to elder + interact 7002
+[mvpW01]   ok  moved to (12,5) next to the elder
+[mvpW01]   ok  elder npcDialog received
+[mvpW01]   npc 촌장 kind=quest text="마을 밖 들늑대가 늘었네. 도와주겠나? (들늑대 0/5)"
+[mvpW01]   ok  quest npc dialog (kind=quest)
+[mvpW01] MVP[8] questAccept 9001
+[mvpW01]   ok  questUpdate received
+[mvpW01]   quest 9001 (의뢰 #9001) 0/5 state=1
+[mvpW01]   ok  quest 9001 accepted with goal 5
+[mvpW01]   ok  quest state active
+[mvpW01] MVP SCENARIO DONE steps=8 failures=0
+[mvpW01] SUMMARY sent=13 recv=20 snapshots=4 errors=0 kills=0 lv=1 avgRtt=-1ms success=True
+RESULT ok=1/1 elapsed=2.2s mode=websocket
+
+=== result: tcp=0 ws=0 ===

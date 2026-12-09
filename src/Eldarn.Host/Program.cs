@@ -2,13 +2,64 @@ using System.Net;
 using System.Net.WebSockets;
 using Eldarn.Host;
 using Eldarn.Persistence;
-using Eldarn.Persistence.Entities;
-using Eldarn.Server;
+using Eldarn.Persistence.Entities;using Eldarn.Server;
+using Eldarn.Server.Seeding;
 using Eldarn.Server.Admin;
 using Eldarn.Server.Auth;
 using Eldarn.Server.Catalogs;
 using Eldarn.Server.World;
 using Eldarn.Server.Gm;
+using Eldarn.Server.Mvp;
+
+// --dump-catalog [path]: 서버가 로드한 카탈로그 ID 집합을 JSON 으로 덤프하고 종료한다.
+// 게이트(scripts/gate.sh)가 seed-mvp ID 집합·아트 개수와 대조하는 데 쓴다.
+// DB·리스너를 열지 않으므로 빌드 산출물만 있으면 어디서든 돌릴 수 있다.
+var rawArgs = args.ToList();
+string? dumpPath = null;
+var dumpIndex = rawArgs.IndexOf("--dump-catalog");
+if (dumpIndex >= 0)
+{
+    dumpPath = "-";
+    if (dumpIndex + 1 < rawArgs.Count && !rawArgs[dumpIndex + 1].StartsWith("--", StringComparison.Ordinal))
+    {
+        dumpPath = rawArgs[dumpIndex + 1];
+        rawArgs.RemoveAt(dumpIndex + 1);
+    }
+
+    rawArgs.RemoveAt(dumpIndex);
+    args = rawArgs.ToArray();
+}
+
+if (dumpPath is not null)
+{
+    var profile = Environment.GetEnvironmentVariable("Game__SeedProfile") ?? "mvp";
+    var mvpDirectory = MvpSeedLoader.FindDirectory(Environment.GetEnvironmentVariable("Game__SeedDirectory"));
+    if (!string.Equals(profile, "mvp", StringComparison.OrdinalIgnoreCase))
+    {
+        Console.Error.WriteLine($"--dump-catalog 는 mvp 프로필만 덤프합니다 (요청: {profile})");
+        return 2;
+    }
+
+    if (mvpDirectory is null)
+    {
+        Console.Error.WriteLine("seed/mvp/*.json 을 찾지 못했습니다");
+        return 2;
+    }
+
+    var dump = MvpProfile.Activate(mvpDirectory).Dump();
+    var json = MvpCatalogDump.ToJson(dump);
+    if (dumpPath == "-")
+    {
+        Console.WriteLine(json);
+    }
+    else
+    {
+        File.WriteAllText(dumpPath, json);
+        Console.WriteLine($"catalog dumped: {dumpPath}");
+    }
+
+    return 0;
+}
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -16,6 +67,28 @@ var options = new ServerOptions();
 builder.Configuration.GetSection("Game").Bind(options);
 options.BindAddress = string.IsNullOrWhiteSpace(options.BindAddress) ? "0.0.0.0" : options.BindAddress;
 options.Port = options.Port <= 0 ? 5555 : options.Port;
+
+// 표준 SV-05 설정 키는 World:AoiRadius 다. 값이 있으면 Game:AoiRadius 기본값을 덮어쓴다.
+if (int.TryParse(builder.Configuration["World:AoiRadius"], out var aoiRadius) && aoiRadius > 0)
+{
+    options.AoiRadius = aoiRadius;
+}
+
+if (bool.TryParse(builder.Configuration["World:AoiPartyAlways"], out var aoiPartyAlways))
+{
+    options.AoiPartyAlways = aoiPartyAlways;
+}
+
+// 상한 히스테리시스(2026-12-09): 진입 상한(World:MaxSnapshotEntities)·하한 워터마크(World:AoiRefillThreshold).
+if (int.TryParse(builder.Configuration["World:MaxSnapshotEntities"], out var maxSnapshotEntities) && maxSnapshotEntities > 0)
+{
+    options.MaxSnapshotEntities = maxSnapshotEntities;
+}
+
+if (int.TryParse(builder.Configuration["World:AoiRefillThreshold"], out var aoiRefill) && aoiRefill >= 0)
+{
+    options.AoiRefillThreshold = Math.Min(aoiRefill, options.MaxSnapshotEntities);
+}
 
 if (!Path.IsPathRooted(options.DatabasePath))
 {
@@ -29,6 +102,37 @@ if (!string.IsNullOrEmpty(databaseDirectory))
 }
 
 var dbOptions = GameDatabase.BuildOptions(options.DatabasePath);
+
+// Load seed/ first: items, skills, classes, monsters, maps, experience curve and economy all
+// come from the seed bundle. Without it the server falls back to the generated catalog.
+var bootLogger = LoggerFactory.Create(b => b.AddSimpleConsole()).CreateLogger("Eldarn.Host");
+if (string.Equals(options.SeedProfile, "mvp", StringComparison.OrdinalIgnoreCase))
+{
+    // MVP 슬라이스(docs/13): 4직업·10아이템·5몬스터·3NPC·12스킬·맵 1. 기존 seed/*.json 은 그대로 둔다.
+    var mvpDirectory = MvpSeedLoader.FindDirectory(options.SeedDirectory)
+                      ?? throw new InvalidOperationException(
+                          $"SeedProfile=mvp 이지만 seed/mvp/*.json 을 찾지 못했습니다 (SeedDirectory={options.SeedDirectory})");
+    var mvp = MvpProfile.Activate(mvpDirectory);
+    bootLogger.LogInformation(
+        "seed profile mvp from {Directory}: classes={Classes} items={Items} monsters={Monsters} npcs={Npcs} skills={Skills} maps={Maps} spawns={Spawns}",
+        mvp.Bundle.Directory, mvp.Classes.Count, mvp.Items.Count, mvp.Monsters.Count, mvp.Npcs.Count, mvp.Skills.Count,
+        1, mvp.SpawnPlan.Monsters.Sum(s => s.Count));
+}
+else
+{
+    var seeded = SeedWorld.ApplyFromDirectory(SeedLoader.FindDirectory(options.SeedDirectory));
+    if (seeded is not null)
+    {
+        bootLogger.LogInformation(
+            "seed loaded from {Directory}: items={Items} skills={Skills} classes={Classes} monsters={Monsters} maps={Maps} curve={Curve}",
+            seeded.Bundle.Directory, seeded.Items.Count, seeded.Skills.Count, seeded.Classes.Count,
+            seeded.MonsterTemplates.Count, seeded.Maps.Count, seeded.Bundle.Curve.Count);
+    }
+    else
+    {
+        bootLogger.LogWarning("seed/ 를 찾지 못해 코드 기본 카탈로그로 기동합니다 (개발 폴백)");
+    }
+}
 
 // The item catalog is generated from seed/items.json; the manager sees the same rows.
 var catalog = ItemCatalog.ToItemRows().Concat(GameDatabase.DefaultItems()).ToList();
@@ -47,7 +151,7 @@ builder.Services.AddSingleton(sp => new GameCore(
     options,
     SharedRandom.Instance,
     sp.GetRequiredService<ILogger<GameCore>>(),
-    MonsterTemplate.Default,
+    SeedWorld.Templates,
     sp.GetRequiredService<LoginTicketStore>()));
 builder.Services.AddSingleton<TcpGameServer>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<TcpGameServer>());
@@ -89,6 +193,16 @@ logger.LogInformation("seed directory for //reload: {Directory}", seedDirectory)
 if (schemaChanges.Count > 0)
 {
     logger.LogInformation("schema upgrade applied: {Changes}", string.Join(", ", schemaChanges));
+}
+
+// 멱등성 키 보관 기간(24h)이 지난 행을 정리한다(SV-09).
+await using (var ledgerDb = new GameDbContext(dbOptions))
+{
+    var pruned = await Eldarn.Server.Economy.EconomyLedger.PruneAsync(ledgerDb);
+    if (pruned > 0)
+    {
+        logger.LogInformation("pruned {Count} expired economy idempotency keys", pruned);
+    }
 }
 
 var purged = await core.PurgeExpiredCharactersAsync();
@@ -133,6 +247,12 @@ app.MapGet("/health", () =>
         snapshotsSent = core.Metrics.TotalSnapshots,
         packetErrors = core.Metrics.TotalPacketErrors,
         reconnects = core.Metrics.TotalReconnects,
+        aoiRadius = options.AoiRadius,
+        aoiEntities = core.Metrics.LastAoiEntities,
+        aoiSnapshotBytes = core.Metrics.LastAoiBytes,
+        aoiEntered = core.Metrics.TotalAoiEntered,
+        aoiLeft = core.Metrics.TotalAoiLeft,
+        aoiDeltaSkipped = core.Metrics.TotalAoiDeltaSkipped,
     });
 });
 
@@ -168,6 +288,21 @@ app.MapGet("/metrics", () =>
         # HELP eldarn_uptime_seconds Seconds since the game host started.
         # TYPE eldarn_uptime_seconds gauge
         eldarn_uptime_seconds {status.UptimeSeconds}
+        # HELP eldarn_aoi_entities Entities in the last AOI snapshot.
+        # TYPE eldarn_aoi_entities gauge
+        eldarn_aoi_entities {metrics.LastAoiEntities}
+        # HELP eldarn_aoi_snapshot_bytes Encoded bytes of the last AOI snapshot.
+        # TYPE eldarn_aoi_snapshot_bytes gauge
+        eldarn_aoi_snapshot_bytes {metrics.LastAoiBytes}
+        # HELP eldarn_aoi_entered_total Entities sent in EntityEnter deltas.
+        # TYPE eldarn_aoi_entered_total counter
+        eldarn_aoi_entered_total {metrics.TotalAoiEntered}
+        # HELP eldarn_aoi_left_total Entities sent in EntityLeave deltas.
+        # TYPE eldarn_aoi_left_total counter
+        eldarn_aoi_left_total {metrics.TotalAoiLeft}
+        # HELP eldarn_aoi_delta_skipped_total Snapshots where the delta payload was larger than the full snapshot and was dropped.
+        # TYPE eldarn_aoi_delta_skipped_total counter
+        eldarn_aoi_delta_skipped_total {metrics.TotalAoiDeltaSkipped}
         """;
     return Results.Text(text, "text/plain; version=0.0.4; charset=utf-8");
 });
@@ -273,6 +408,7 @@ app.MapPost("/internal/announce", async (HttpContext context) =>
 });
 
 app.Run();
+return 0;
 
 internal sealed record KickRequest(long AccountId, string? Reason);
 

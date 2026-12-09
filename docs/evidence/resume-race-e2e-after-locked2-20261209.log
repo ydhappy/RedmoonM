@@ -1,0 +1,93 @@
+=== 두 클라이언트 E2E — close 처리 주기 지연 + 즉시 재접속(--resume-delay-ms 0) ===
+label: after
+startedAt: 2026-12-09 08:16:49 +0900
+server: local RedmoonM.Host (4fffc43) ws://127.0.0.1:5778/ws seed=mvp
+지연 주입: 체크5 직후부터 sqlite 쓰기 락 300ms / 해제 100ms 반복(12초)
+
+--- simulator output ---
+[TWO] ===== 두 클라이언트 동시접속 E2E =====
+[TWO] endpoint=ws://127.0.0.1:5778/ws transport=websocket channel=0
+[TWO] A=raftera/rafterchA B=rafterb/rafterchB startedAt=2026-12-09 08:16:49 +09:00
+[A] CONNECT ws://127.0.0.1:5778/ws
+[TWO] A LOGIN ok account=raftera token=c6985b37… chars=0 created=True
+[A] CHARACTER created name=rafterchA id=1 class=0
+[A] ENTITY_ENTER ids=[113,101,104,112,103,100,102,106,105,108,111,109,110,107]
+[TWO] A ENTER_WORLD entity=113 character=1 map=1 ch=0 pos=128,140 hp=180/180
+[B] CONNECT ws://127.0.0.1:5778/ws
+[TWO] B LOGIN ok account=rafterb token=746a1636… chars=0 created=True
+[B] CHARACTER created name=rafterchB id=2 class=0
+[B] ENTITY_ENTER ids=[114,113,101,102,103,104,106,105,100,108,112,109,111,107,110]
+[TWO] B ENTER_WORLD entity=114 character=2 map=1 ch=0 pos=128,140 hp=180/180
+[TWO][CHECK 1] PASS A·B 로그인→캐릭터→월드 진입 :: A entity=113 pos=128,140 snapshots=1; B entity=114 pos=128,140 snapshots=1; online(ch) A=1 B=2
+[A] ENTITY_ENTER ids=[114]
+[TWO][CHECK 2] PASS A 화면에 B, B 화면에 A (entityId·좌표) :: A sees B: id=114 kind=0 name=rafterchB pos=128,140 hp=180/180; B sees A: id=113 kind=0 name=rafterchA pos=128,140 hp=65/180; approach=none; A엔티티수=15 B엔티티수=15 A_snapshotBytes=640 B_snapshotBytes=640
+[TWO] A move 128,140 → 131,140 accepted in 97ms, B sees in 98ms (A_snapshotBytes=640)
+[TWO][CHECK 3] PASS A 이동 → B 스냅샷에서 A 좌표 변경 :: A 128,140→131,140; A 자기 스냅샷 반영 97ms; B 스냅샷 반영 98ms (보낸 뒤 총 98ms, 스냅샷 10Hz 기준 예상 100~200ms); B가 본 A pos=id=113 pos=131,140 hp=11; B_snapshotBytes=640; 시도=1회
+[TWO] A ATTACK 돌 골렘#109 dist=0 baselineHp(B)=1680 A_hp=11
+[TWO][CHECK 4] PASS A 공격 → B 화면에서 몬스터 HP 감소 :: monster=돌 골렘#109 at 131,140; A 공격 dmg=17 crit=False hp 1680→1663 killed=False (A CombatEvent 18ms); B 스냅샷 HP 1680→1663 감지 106ms; B_snapshotBytes=640
+[TWO] A CHAT(channel) "TWO-CHAT-081650-A2B"
+[B] CHAT(채널) rafterchA: TWO-CHAT-081650-A2B
+[TWO][CHECK 5] PASS A 채팅 → B 수신 :: B 수신 rafterchA(scope=1):"TWO-CHAT-081650-A2B" 16ms; from==A(rafterchA)=True; A가 받은 자기 채널 채팅=0건
+[A] DEATH
+[A] CHAT(채널) rafterchA: TWO-CHAT-081650-A2B
+[A] 사망 → 부활 요청
+[B] ENTITY_LEAVE ids=[113]
+[A] ENTITY_LEAVE ids=[100,101,102,103,104,105,106,108,109,111,114,112,107,110]
+[TWO] reconnect 준비: A 128,140 → 130,132 (B 130,96, 거리=46)
+[B] ENTITY_LEAVE ids=[112,107,110]
+[TWO] B move 128,140 → 130,132
+[TWO] reconnect 준비: A 130,132 → 130,124 (B 130,96, 거리=36)
+[B] ENTITY_LEAVE ids=[111]
+[TWO] B move 130,132 → 130,124
+[TWO] reconnect 준비: A 130,124 → 130,116 (B 130,96, 거리=28)
+[TWO] B move 130,124 → 130,116
+[TWO] reconnect 준비: A 130,116 → 130,108 (B 130,96, 거리=20)
+[B] ENTITY_ENTER ids=[113]
+[TWO] B move 130,116 → 130,108
+[A] ENTITY_ENTER ids=[114]
+[TWO] reconnect 준비: A 130,108 → 130,100 (B 130,96, 거리=12)
+[B] ENTITY_LEAVE ids=[113]
+[TWO] B move 130,108 → 130,106
+[A] ENTITY_LEAVE ids=[114]
+[TWO] reconnect 준비: A 130,106 → 128,98 (B 128,95, 거리=13)
+[B] ENTITY_ENTER ids=[113]
+[TWO] B move 130,106 → 128,98
+[A] ENTITY_ENTER ids=[114,100,101,102,103,104,105,106,108,109]
+[TWO] disconnect #2: A(128,95) hp=90 ~ B(128,98) 거리=3, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[114]
+[TWO] disconnect #2: #2: 거리=3 사라짐=638ms A안정=True(A 128,95 hp=90) EntityLeave=+644ms
+[TWO][CHECK 6] PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave) :: 시도 2회: #1: 끊기 직전 사망 상태(A hp=0, B hp=180) / #2: 거리=3 사라짐=638ms A안정=True(A 128,95 hp=90) EntityLeave=+644ms; 최종 A엔티티수=10 A_snapshotBytes=458
+[B] CONNECT ws://127.0.0.1:5778/ws
+[TWO] B RESUME login ok=True message=세션을 이어갑니다. 캐릭터를 다시 진입해 주세요 needsEnterWorld=True token=746a1636…
+[B] ENTITY_ENTER ids=[115]
+[B] ENTITY_LEAVE ids=[114]
+[A] ENTITY_ENTER ids=[115]
+[A] DEATH
+[A] 사망 → 부활 요청
+[TWO][CHECK 7] PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시 :: resume login=True (세션을 이어갑니다. 캐릭터를 다시 진입해 주세요); 세션 응답(ping)=True; 경로=캐릭터 재진입; enter pos=128,98 끊기 전 128,98 일치=True; B 새 연결 스냅샷=128,98 수신=True; entityId 114→115 (변경=True); 재접속 뒤 B 사망=0회 (현재 pos=128,98 hp=180); A 즉시 시야에 B=False (재배치 A(128,98)~B(128,95) 거리=3); A 재가시=0ms; A가 본 B=id=115 pos=128,98 hp=180; A pos=128,95
+[TWO] A: snapshots=45 bytes=12856 errors=0 deaths=2
+[TWO] B: snapshots=43 bytes=22628 errors=0 deaths=0 connects=2
+[TWO] ----- 결과 요약 -----
+[TWO] 1 PASS A·B 로그인→캐릭터→월드 진입
+[TWO] 2 PASS A 화면에 B, B 화면에 A (entityId·좌표)
+[TWO] 3 PASS A 이동 → B 스냅샷에서 A 좌표 변경
+[TWO] 4 PASS A 공격 → B 화면에서 몬스터 HP 감소
+[TWO] 5 PASS A 채팅 → B 수신
+[TWO] 6 PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave)
+[TWO] 7 PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시
+[TWO] RESULT pass=7/7 at 2026-12-09 08:16:59 +09:00
+
+--- sim exit=0 ---
+--- server /health (after) ---
+{"status":"ok","server":"RedmoonM","version":"0.2.0","uptimeSeconds":11,"connections":1,"onlinePlayers":1,"tps":4.08,"tickMs":0.10757,"tickCount":136,"mode":"tcp+websocket","tcpPort":5776,"loginPort":5777,"loginTickets":0,"phase":"Online","snapshotsSent":91,"packetErrors":0,"reconnects":1,"aoiRadius":12,"aoiEntities":11,"aoiSnapshotBytes":494,"aoiEntered":45,"aoiLeft":23,"aoiDeltaSkipped":0}
+--- server log: session resumed / transport closed / enter world ---
+      enter world account=raftera character=rafterchA channel=0 pos=128,140
+      enter world account=rafterb character=rafterchB channel=0 pos=128,140
+      transport closed account=rafterb
+      websocket disconnected 127.0.0.1 (connections=1)
+      session resumed account=rafterb inWorld=False
+      enter world account=rafterb character=rafterchB channel=0 pos=128,98
+      transport closed account=raftera
+      websocket disconnected 127.0.0.1 (connections=1)
+finishedAt: 2026-12-09 08:16:59 +0900

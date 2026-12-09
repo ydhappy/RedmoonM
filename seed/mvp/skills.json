@@ -1,0 +1,181 @@
+{
+  "version": "mvp-1",
+  "skills": [
+    {
+      "id": 10001,
+      "class": 0,
+      "code": "slash",
+      "name": "강타",
+      "type": "melee",
+      "power": 600,
+      "mp": 12,
+      "cd": 4.0,
+      "range": 1.5,
+      "fx": "slash",
+      "dpsRatio": 1.25
+    },
+    {
+      "id": 10002,
+      "class": 0,
+      "code": "shield_bash",
+      "name": "방패 밀치기",
+      "type": "melee",
+      "power": 1200,
+      "mp": 16,
+      "cd": 8.0,
+      "range": 1.5,
+      "fx": "impact",
+      "effect": {
+        "stun": 1.5
+      },
+      "dpsRatio": 1.25
+    },
+    {
+      "id": 10003,
+      "class": 0,
+      "code": "whirlwind",
+      "name": "회전 베기",
+      "type": "aoe",
+      "power": 1656,
+      "mp": 24,
+      "cd": 12.0,
+      "range": 2.5,
+      "fx": "whirl",
+      "dpsRatio": 1.15
+    },
+    {
+      "id": 10011,
+      "class": 1,
+      "code": "aimed_shot",
+      "name": "조준 사격",
+      "type": "ranged",
+      "power": 863,
+      "mp": 14,
+      "cd": 5.0,
+      "range": 8.0,
+      "fx": "arrow",
+      "dpsRatio": 1.25
+    },
+    {
+      "id": 10012,
+      "class": 1,
+      "code": "arrow_rain",
+      "name": "화살 세례",
+      "type": "aoe",
+      "power": 2222,
+      "mp": 26,
+      "cd": 14.0,
+      "range": 7.0,
+      "fx": "arrows",
+      "dpsRatio": 1.15
+    },
+    {
+      "id": 10013,
+      "class": 1,
+      "code": "sprint",
+      "name": "질주",
+      "type": "buff",
+      "power": 0,
+      "mp": 10,
+      "cd": 20.0,
+      "range": 0,
+      "fx": "wind",
+      "effect": {
+        "speed": 1.4,
+        "dur": 6
+      },
+      "dpsRatio": null
+    },
+    {
+      "id": 10021,
+      "class": 2,
+      "code": "fireball",
+      "name": "화염구",
+      "type": "magic",
+      "power": 405,
+      "mp": 22,
+      "cd": 3.0,
+      "range": 9.0,
+      "fx": "fire",
+      "dpsRatio": 1.25
+    },
+    {
+      "id": 10022,
+      "class": 2,
+      "code": "ice_shard",
+      "name": "얼음 파편",
+      "type": "magic",
+      "power": 810,
+      "mp": 18,
+      "cd": 6.0,
+      "range": 8.0,
+      "fx": "ice",
+      "effect": {
+        "slow": 0.6,
+        "dur": 3
+      },
+      "dpsRatio": 1.25
+    },
+    {
+      "id": 10023,
+      "class": 2,
+      "code": "lightning",
+      "name": "번개 창",
+      "type": "magic",
+      "power": 2025,
+      "mp": 34,
+      "cd": 15.0,
+      "range": 9.0,
+      "fx": "thunder",
+      "dpsRatio": 1.25
+    },
+    {
+      "id": 10031,
+      "class": 3,
+      "code": "heal",
+      "name": "치유",
+      "type": "heal",
+      "power": 180,
+      "mp": 20,
+      "cd": 6.0,
+      "range": 6.0,
+      "fx": "light",
+      "dpsRatio": null
+    },
+    {
+      "id": 10032,
+      "class": 3,
+      "code": "holy_aura",
+      "name": "성스러운 오라",
+      "type": "buff",
+      "power": 0,
+      "mp": 28,
+      "cd": 25.0,
+      "range": 0,
+      "fx": "aura",
+      "effect": {
+        "def": 12,
+        "dur": 10
+      },
+      "dpsRatio": null
+    },
+    {
+      "id": 10033,
+      "class": 3,
+      "code": "judgement_light",
+      "name": "심판의 빛",
+      "type": "magic",
+      "power": 998,
+      "mp": 24,
+      "cd": 7.0,
+      "range": 7.0,
+      "fx": "holy_bolt",
+      "effect": {
+        "def": 18,
+        "dur": 8
+      },
+      "dpsRatio": 1.25
+    }
+  ],
+  "balanceNote": "직업별 기본 공격 DPS = 100 × atkSpeed(기사1.20/궁수1.38/마법사1.08/사제1.14). 공격 스킬 power/cd ≥ 기본DPS×1.25(AoE 1.15)가 되도록 위력 산정. dpsRatio 필드로 검증."
+}

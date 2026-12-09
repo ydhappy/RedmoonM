@@ -13,9 +13,11 @@ using Eldarn.Server.Catalogs;
 using Eldarn.Server.Combat;
 using Eldarn.Server.Economy;
 using Eldarn.Server.Gm;
+using Eldarn.Server.Seeding;
 using Eldarn.Server.Social;
 using Eldarn.Server.Stats;
 using Eldarn.Server.World;
+using Eldarn.Server.Mvp;
 
 namespace Eldarn.Server;
 
@@ -83,9 +85,10 @@ public sealed partial class GameCore
         _options = options;
         _random = random ?? SharedRandom.Instance;
         _logger = logger;
-        _templates = templates?.ToList() ?? MonsterTemplate.Default.ToList();
+        _templates = templates?.ToList()
+                     ?? (MvpProfile.Catalog?.MonsterTemplates ?? Seeding.SeedWorld.Templates).ToList();
         _tickets = tickets ?? new LoginTicketStore();
-        World = new GameWorld(MapDefinition.Default, _templates, _random);
+        World = new GameWorld(Seeding.SeedWorld.Maps, _templates, _random, MvpProfile.Catalog?.SpawnPlan, MvpProfile.Catalog?.World);
         Metrics = new ServerMetrics();
     }
 
@@ -256,30 +259,42 @@ public sealed partial class GameCore
             return null;
         }
 
-        var age = DateTime.UtcNow - resumed.LastSeen.UtcDateTime;
-        if (age > TimeSpan.FromSeconds(_options.ReconnectGraceSeconds))
+        // close 처리(OnTransportClosed)와 같은 게이트를 잡는다. close 처리가 이미 "내 전송" 확인을
+        // 통과했더라도 여기서 직렬화되므로, 재부착이 끝난 뒤에 그 close 처리가 세션을 다시 닫는 일은
+        // 없다(5-1). 반대로 close 처리가 먼저 끝났으면 닫힌 세션을 되살려 재입장을 요구한다.
+        lock (resumed.LifecycleGate)
         {
-            RemoveSession(resumed);
-            return null;
+            // 게이트를 기다리는 사이 만료 정리(PruneExpiredSessions)가 토큰을 회수했을 수 있다.
+            if (!_byToken.TryGetValue(resumeToken, out var current) || !ReferenceEquals(current, resumed))
+            {
+                return null;
+            }
+
+            var age = DateTime.UtcNow - resumed.LastSeen.UtcDateTime;
+            if (age > TimeSpan.FromSeconds(_options.ReconnectGraceSeconds))
+            {
+                RemoveSession(resumed);
+                return null;
+            }
+
+            resumed.Reattach(transport);
+
+            // A resumed session must be visible to the tick loop again: OnTransportClosed removed it
+            // from the account index, and without this the player never receives a snapshot.
+            _byAccount[resumed.AccountId] = resumed;
+            if (resumed.Player is not null)
+            {
+                _byCharacter[resumed.Player.CharacterId] = resumed;
+            }
+
+            resumed.NeedsReenterWorld = !resumed.InWorld && resumed.Player is not null;
+            Metrics.Login();
+            Metrics.Reconnect();
+            _logger?.LogInformation("session resumed account={Account} inWorld={InWorld}", resumed.AccountName, resumed.InWorld);
+            return new LoginResult(true, ErrorCode.None,
+                resumed.InWorld ? "세션을 이어갑니다" : "세션을 이어갑니다. 캐릭터를 다시 진입해 주세요",
+                resumed.Token, resumed.AccountName, resumed.Player is null ? 0 : 1, false);
         }
-
-        resumed.Reattach(transport);
-
-        // A resumed session must be visible to the tick loop again: OnTransportClosed removed it
-        // from the account index, and without this the player never receives a snapshot.
-        _byAccount[resumed.AccountId] = resumed;
-        if (resumed.Player is not null)
-        {
-            _byCharacter[resumed.Player.CharacterId] = resumed;
-        }
-
-        resumed.NeedsReenterWorld = !resumed.InWorld && resumed.Player is not null;
-        Metrics.Login();
-        Metrics.Reconnect();
-        _logger?.LogInformation("session resumed account={Account} inWorld={InWorld}", resumed.AccountName, resumed.InWorld);
-        return new LoginResult(true, ErrorCode.None,
-            resumed.InWorld ? "세션을 이어갑니다" : "세션을 이어갑니다. 캐릭터를 다시 진입해 주세요",
-            resumed.Token, resumed.AccountName, resumed.Player is null ? 0 : 1, false);
     }
 
 
@@ -417,6 +432,18 @@ public sealed partial class GameCore
             return new CharacterListResponse(Array.Empty<CharacterSummary>(), "캐릭터를 더 만들 수 없습니다", ErrorCode.CharacterLimitReached);
         }
 
+        // 확장 계보(균형형·마법 근접·다무기)는 레벨/전직 퀘스트 조건을 만족해야 만든다.
+        var classGate = ClassCatalog.ById(request.Class);
+        if (classGate.IsExtension)
+        {
+            var gate = await ClassUnlockRule.CheckAsync(db, session.AccountId, classGate, ct);
+            if (!gate.Allowed)
+            {
+                Metrics.Error();
+                return new CharacterListResponse(Array.Empty<CharacterSummary>(), gate.Message, ErrorCode.RequirementNotMet);
+            }
+        }
+
         var character = new Character
         {
             AccountId = session.AccountId,
@@ -429,10 +456,10 @@ public sealed partial class GameCore
             Mp = _options.StartingMp,
             MaxMp = _options.StartingMp,
             Gold = _options.StartingGold,
-            MapId = MapDefinition.Default.Id,
+            MapId = Seeding.SeedWorld.Maps[0].Id,
             Channel = 0,
-            X = MapDefinition.Default.Width / 2,
-            Y = MapDefinition.Default.Height / 2,
+            X = Seeding.SeedWorld.Maps[0].Width / 2,
+            Y = Seeding.SeedWorld.Maps[0].Height / 2,
             CreatedAtUtc = DateTime.UtcNow,
             Str = StatFormulas.BaseStat,
             Spr = StatFormulas.BaseStat,
@@ -440,6 +467,24 @@ public sealed partial class GameCore
             Pow = StatFormulas.BaseStat,
             StatPoints = 0,
         };
+
+        // MVP 프로필: 직업별 base 스탯·HP/MP 와 스폰 좌표(world.json 마을 스폰)를 쓴다.
+        var mvpClass = MvpProfile.Catalog?.Class(request.Class);
+        if (mvpClass is not null)
+        {
+            var derived = MvpCatalog.Derive(mvpClass, 1);
+            character.Hp = derived.MaxHp;
+            character.MaxHp = derived.MaxHp;
+            character.Mp = derived.MaxMp;
+            character.MaxMp = derived.MaxMp;
+            character.Str = mvpClass.Str;
+            character.Spr = mvpClass.Int;
+            character.Dex = mvpClass.Agi;
+            character.Pow = mvpClass.Vit;
+            var (spawnX, spawnY) = MvpProfile.Catalog!.PlayerSpawn;
+            character.X = spawnX;
+            character.Y = spawnY;
+        }
 
         db.Characters.Add(character);
         await db.SaveChangesAsync(ct);
@@ -457,11 +502,28 @@ public sealed partial class GameCore
     private async Task GrantStartingKitAsync(GameDbContext db, Character character, CancellationToken ct)
     {
         var classDef = ClassCatalog.ById(character.Class);
-        var weapon = ItemCatalog.All.FirstOrDefault(i =>
-            i.Kind == ItemKinds.Weapon && i.RequiredLevel <= 1 && i.UsableBy(classDef.ClassId));
-        var armor = ItemCatalog.Find("ar_chest_01");
+        // Starting weapons come from seed classes.json startingWeapons; without seed data, the
+        // cheapest weapon the class can wear is used.
+        var weapons = classDef.StartingWeapons
+            .Select(code => ItemCatalog.Find(code))
+            .Where(item => item is not null)
+            .Select(item => item!)
+            .DistinctBy(item => item.Code)
+            .ToList();
 
-        foreach (var definition in new[] { weapon, armor })
+        if (weapons.Count == 0)
+        {
+            var fallback = ItemCatalog.All.FirstOrDefault(i =>
+                i.Kind == ItemKinds.Weapon && i.RequiredLevel <= 1 && i.UsableBy(classDef.ClassId));
+            if (fallback is not null)
+            {
+                weapons.Add(fallback);
+            }
+        }
+
+        var armor = ItemCatalog.Find("ar_chest_01") ?? ItemCatalog.All.FirstOrDefault(i => i.Kind == ItemKinds.Armor && i.RequiredLevel <= 1);
+
+        foreach (var definition in weapons.Concat(new[] { armor }))
         {
             if (definition is null)
             {
@@ -510,6 +572,9 @@ public sealed partial class GameCore
             _byAccount[session.AccountId] = session;
             _byCharacter[session.Player.CharacterId] = session;
             session.NeedsReenterWorld = false;
+            // A1: AoiKnown 을 비우지 않는다. 중복 EnterWorld 가 전체 EntityEnter 를 다시 쏘면
+            // 클라이언트가 같은 엔티티를 새로 만든 것처럼 받고, 경계 엔티티가 재진입한다.
+            // SendSnapshot 이 현재 관심 영역과의 차이만 계산한다.
             SendSnapshot(session, nowMs);
             _logger?.LogInformation("enter world re-entry account={Account} character={Character}",
                 session.AccountName, session.Player.Name);
@@ -573,6 +638,14 @@ public sealed partial class GameCore
             PvpDeaths = character.PvpDeaths,
         };
 
+        // MVP 프로필: 레벨업 성장치는 직업 growth.hp/mp 에서 온다.
+        var mvpClass = MvpProfile.Catalog?.Class(character.Class);
+        if (mvpClass is not null)
+        {
+            player.GrowthHp = mvpClass.GrowthHp;
+            player.GrowthMp = mvpClass.GrowthMp;
+        }
+
         // Session-scoped state loads fresh on every world entry.
         session.GmLevel = account.GmLevel;
         session.Cooldowns.Clear();
@@ -617,7 +690,7 @@ public sealed partial class GameCore
             if (existing is null)
             {
                 entity = World.AddPlayer(player.Name, player.CharacterId, session.AccountId, session.Id,
-                    player.X, player.Y, player.Hp, player.MaxHp, player.Mp, player.MaxMp, player.Level);
+                    player.X, player.Y, player.Hp, player.MaxHp, player.Mp, player.MaxMp, player.Level, player.MapId);
             }
             else
             {
@@ -625,6 +698,7 @@ public sealed partial class GameCore
                 entity.Hp = player.Hp;
                 entity.X = player.X;
                 entity.Y = player.Y;
+                entity.MapId = player.MapId;
                 entity.IsDead = false;
             }
 
@@ -636,6 +710,7 @@ public sealed partial class GameCore
 
         session.Player = player;
         session.Entity = entity;
+        session.LastPersistedGold = character.Gold;
         _byCharacter[player.CharacterId] = session;
 
         character.LastSeenUtc = DateTime.UtcNow;
@@ -649,6 +724,8 @@ public sealed partial class GameCore
         session.NeedsReenterWorld = false;
 
         // First snapshot immediately (no waiting for the next snapshot tick).
+        // AOI 상태는 세션 단위로 유지한다 — 재접속이면 엔티티 id 가 바뀌므로 차이 계산이
+        // 이탈·진입을 그대로 만들어 내고, 새 연결이면 AoiKnown 이 비어 있어 전체가 진입이 된다.
         SendSnapshot(session, nowMs);
 
         _logger?.LogInformation("enter world account={Account} character={Character} channel={Channel} pos={X},{Y}",
@@ -663,6 +740,7 @@ public sealed partial class GameCore
 
     public MoveRequest? ValidateMove(GameSession session, MoveRequest request)
     {
+        MvpWorldPortal? crossed = null;
         if (!session.InWorld || session.Entity is null)
         {
             SendError(session, ErrorCode.NotInWorld, Opcode.Move);
@@ -688,12 +766,82 @@ public sealed partial class GameCore
             {
                 return null;
             }
+
+            // C1: 출발 포털 타일에 도착하면 목적지 지역 좌표로 전환한다(world.json portals 8개).
+            crossed = World.PortalAt(session.Entity.X, session.Entity.Y);
+            if (crossed is not null)
+            {
+                World.Teleport(session.Entity, crossed.ToX, crossed.ToY);
+            }
         }
 
         session.LastSeen = DateTimeOffset.UtcNow;
         session.Player!.X = session.Entity.X;
         session.Player.Y = session.Entity.Y;
+
+        if (crossed is not null)
+        {
+            NotifyZoneChange(session, crossed);
+        }
+
         return request;
+    }
+
+    /// <summary>포털로 지역이 바뀐 것을 클라이언트에 알린다(MapChangeResult + 즉시 스냅샷).</summary>
+    private void NotifyZoneChange(GameSession session, MvpWorldPortal portal)
+    {
+        var entity = session.Entity!;
+        var region = World.Terrain?.Region(portal.ToMap);
+        var name = region?.Name ?? portal.ToMap;
+        var message = $"{name} 에 도착했습니다";
+
+        session.PendingEvents.Add($"[이동] {message}");
+        Send(session, Opcode.MapChangeResult, new MapChangeResult(true, ErrorCode.None, message,
+            entity.MapId, name, entity.X, entity.Y).Encode());
+        SendSnapshot(session, ServerMetrics.NowMs());
+        _logger?.LogInformation("zone change account={Account} portal={Portal} region={Region} pos={X},{Y}",
+            session.AccountName, portal.Id, portal.ToMap, entity.X, entity.Y);
+    }
+
+    /// <summary>Moves the player to a connected seed map and answers with the new position.</summary>
+    public bool ChangeMap(GameSession session, ChangeMapRequest request)
+    {
+        if (!session.InWorld || session.Entity is null || session.Player is null)
+        {
+            SendError(session, ErrorCode.NotInWorld, Opcode.ChangeMap);
+            return false;
+        }
+
+        MapChangeResult result;
+        lock (_worldGate)
+        {
+            if (!World.HasMap(request.TargetMapId))
+            {
+                result = new MapChangeResult(false, ErrorCode.BadRequest, "없는 지역입니다", session.Entity.MapId,
+                    World.MapFor(session.Entity.MapId).Name, session.Entity.X, session.Entity.Y);
+                Send(session, Opcode.MapChangeResult, result.Encode());
+                return false;
+            }
+
+            if (!World.ChangeMap(session.Entity, request.TargetMapId, out _))
+            {
+                result = new MapChangeResult(false, ErrorCode.BadRequest, "연결되지 않은 지역입니다", session.Entity.MapId,
+                    World.MapFor(session.Entity.MapId).Name, session.Entity.X, session.Entity.Y);
+                Send(session, Opcode.MapChangeResult, result.Encode());
+                return false;
+            }
+
+            var map = World.MapFor(session.Entity.MapId);
+            session.Player.MapId = map.Id;
+            session.Player.X = session.Entity.X;
+            session.Player.Y = session.Entity.Y;
+            result = new MapChangeResult(true, ErrorCode.None, $"{map.Name} 에 도착했습니다", map.Id, map.Name,
+                session.Entity.X, session.Entity.Y);
+        }
+
+        Send(session, Opcode.MapChangeResult, result.Encode());
+        SendSnapshot(session, ServerMetrics.NowMs());
+        return true;
     }
 
     public bool Chat(GameSession session, ChatRequest request) =>
@@ -778,42 +926,13 @@ public sealed partial class GameCore
         }
     }
 
+    /// <summary>AOI 반경(<see cref="ServerOptions.AoiRadius"/>) 안의 엔티티만 싣는 스냅샷.</summary>
     public WorldSnapshot BuildSnapshot(GameSession session, long nowMs)
     {
-        lock (_worldGate)
+        lock (session.AoiGate)
         {
-            var entity = session.Entity!;
-            var player = session.Player!;
-            var nearby = World.Nearby(entity.X, entity.Y, _options.ViewRadius, _options.MaxSnapshotEntities, entity.Id);
-
-            var entities = new List<EntitySnapshot>(nearby.Count + 1)
-            {
-                new(entity.Id, entity.Kind, entity.Name, entity.X, entity.Y, entity.Hp, entity.MaxHp, entity.Level),
-            };
-
-            foreach (var other in nearby)
-            {
-                entities.Add(new EntitySnapshot(other.Id, other.Kind, other.Name, other.X, other.Y, other.Hp, other.MaxHp, other.Level));
-            }
-
-            var events = session.PendingEvents.Count > 8
-                ? session.PendingEvents.GetRange(session.PendingEvents.Count - 8, 8)
-                : session.PendingEvents.ToList();
-            session.PendingEvents.Clear();
-
-            var online = _byAccount.Values.Count(s => s.InWorld && s.Player?.Channel == player.Channel);
-
-            return new WorldSnapshot(_tickCounter, nowMs, entity.Id, entity.Hp, player.MaxHp,
-                player.Mp, player.MaxMp, player.Exp, player.Level, player.Gold, entity.X, entity.Y,
-                player.MapId, player.Channel, online, entities, events);
+            return BuildSnapshot(session, nowMs, CollectAoi(session, _options.AoiRadius, session.AoiKnown));
         }
-    }
-
-    private void SendSnapshot(GameSession session, long nowMs)
-    {
-        var snapshot = BuildSnapshot(session, nowMs);
-        Send(session, Opcode.WorldSnapshot, snapshot.Encode());
-        Metrics.SnapshotSent();
     }
 
     // ---------------------------------------------------------------- manager hooks
@@ -826,13 +945,17 @@ public sealed partial class GameCore
             return false;
         }
 
-        Send(session, Opcode.ErrorResult, new ErrorResult(ErrorCode.AccountBanned, reason, Opcode.None).Encode());
-        PersistBeforeLeaving(session);
-        LeaveWorld(session);
-        RemoveSession(session);
-        session.Transport.Close(reason);
-        _logger?.LogInformation("kick account={Account} reason={Reason}", session.AccountName, reason);
-        return true;
+        // 강제 종료도 종료 처리다 — 재접속(resume)과 겹쳐 되살아나지 않게 같은 게이트를 잡는다(5-1).
+        lock (session.LifecycleGate)
+        {
+            Send(session, Opcode.ErrorResult, new ErrorResult(ErrorCode.AccountBanned, reason, Opcode.None).Encode());
+            PersistBeforeLeaving(session);
+            LeaveWorld(session);
+            RemoveSession(session);
+            session.Transport.Close(reason);
+            _logger?.LogInformation("kick account={Account} reason={Reason}", session.AccountName, reason);
+            return true;
+        }
     }
 
     public void BroadcastSystemMessage(string text)
@@ -847,10 +970,14 @@ public sealed partial class GameCore
 
     public void Disconnect(GameSession session, string reason)
     {
-        PersistBeforeLeaving(session);
-        LeaveWorld(session);
-        RemoveSession(session);
-        session.Transport.Close(reason);
+        // 운영자 종료도 종료 처리다 — 재접속과 겹쳐 되살아나지 않게 같은 게이트를 잡는다(5-1).
+        lock (session.LifecycleGate)
+        {
+            PersistBeforeLeaving(session);
+            LeaveWorld(session);
+            RemoveSession(session);
+            session.Transport.Close(reason);
+        }
     }
 
     /// <summary>
@@ -865,19 +992,25 @@ public sealed partial class GameCore
     /// </summary>
     public void OnTransportClosed(GameSession session, ISessionTransport? transport)
     {
-        if (transport is not null && !ReferenceEquals(session.Transport, transport))
+        // 확인부터 Close() 까지가 한 임계 구역이어야 한다. 예전에는 확인을 통과한 뒤 DB 저장(수 ms)을
+        // 하는 사이 새 연결이 resume 으로 세션을 재부착했고, 이어서 진행된 이 처리가 그 세션을
+        // _byAccount 에서 빼고 닫아 버렸다 — 성공 응답 뒤 모든 요청이 SessionExpired(5-1).
+        lock (session.LifecycleGate)
         {
-            _logger?.LogDebug("ignoring close from stale link account={Account}", session.AccountName);
-            return;
-        }
+            if (transport is not null && !ReferenceEquals(session.Transport, transport))
+            {
+                _logger?.LogDebug("ignoring close from stale link account={Account}", session.AccountName);
+                return;
+            }
 
-        // Persist position/HP/MP before the world entry disappears (defect: coordinates reset).
-        PersistBeforeLeaving(session);
-        LeaveWorld(session);
-        _byAccount.TryRemove(session.AccountId, out _);
-        session.LastSeen = DateTimeOffset.UtcNow;
-        session.Close();
-        _logger?.LogInformation("transport closed account={Account}", session.AccountName);
+            // Persist position/HP/MP before the world entry disappears (defect: coordinates reset).
+            PersistBeforeLeaving(session);
+            LeaveWorld(session);
+            _byAccount.TryRemove(session.AccountId, out _);
+            session.LastSeen = DateTimeOffset.UtcNow;
+            session.Close();
+            _logger?.LogInformation("transport closed account={Account}", session.AccountName);
+        }
     }
 
     /// <summary>Synchronously writes the live character row so a reconnect finds the same position.</summary>
@@ -899,6 +1032,7 @@ public sealed partial class GameCore
 
             ApplySessionToRow(session, character);
             db.SaveChanges();
+            session.LastPersistedGold = character.Gold;
         }
         catch (Exception ex)
         {
@@ -911,9 +1045,14 @@ public sealed partial class GameCore
         var graceMs = (long)(_options.ReconnectGraceSeconds * 1000);
         foreach (var session in _byToken.Values)
         {
-            if (session.IsClosed && nowMs - session.LastSeen.ToUnixTimeMilliseconds() > graceMs)
+            // 만료 판정과 회수를 원자로 한다 — 재접속이 그 사이에 세션을 되살리면
+            // 방금 성공한 resume 의 세션을 회수해 버린다.
+            lock (session.LifecycleGate)
             {
-                RemoveSession(session);
+                if (session.IsClosed && nowMs - session.LastSeen.ToUnixTimeMilliseconds() > graceMs)
+                {
+                    RemoveSession(session);
+                }
             }
         }
 
@@ -1018,12 +1157,12 @@ public sealed partial class GameCore
     /// <summary>Public wrapper used by the manager console.</summary>
     public Task SaveCharacterPublicAsync(GameSession session, CancellationToken ct = default) => SaveCharacterAsync(session, ct);
 
-    /// <summary>Rewrites the character row from the session state (called after any change).</summary>
-    internal async Task SaveCharacterAsync(GameSession session, CancellationToken ct = default)
+    /// <summary>Rewrites the character row from the session state (called after any change). Returns false on failure.</summary>
+    internal async Task<bool> SaveCharacterAsync(GameSession session, CancellationToken ct = default)
     {
         if (session.Player is null)
         {
-            return;
+            return false;
         }
 
         try
@@ -1032,16 +1171,20 @@ public sealed partial class GameCore
             var character = await db.Characters.FirstOrDefaultAsync(c => c.Id == session.Player.CharacterId, ct);
             if (character is null)
             {
-                return;
+                return false;
             }
 
             ApplySessionToRow(session, character);
             await db.SaveChangesAsync(ct);
+            session.LastPersistedGold = character.Gold;
+            return true;
         }
         catch (Exception ex)
         {
+            // B2: 저장 실패를 조용히 삼키지 않는다 — 호출자가 성공으로 보지 않도록 false 와 오류 계측을 남긴다.
             _logger?.LogWarning(ex, "save character failed character={Character}", session.Player.Name);
             Metrics.Error();
+            return false;
         }
     }
 
@@ -1080,20 +1223,26 @@ public sealed partial class GameCore
             return;
         }
 
-        try
+        foreach (var session in sessions)
         {
-            await using var db = new GameDbContext(_dbOptions);
-            foreach (var session in sessions)
+            var player = session.Player!;
+
+            // B5: 사냥 보상(원자적 증가)과 주기 저장을 캐릭터 단위로 직렬화한다.
+            var gate = EconomyGate(player.CharacterId);
+            await gate.WaitAsync();
+            try
             {
-                var player = session.Player!;
+                await using var db = new GameDbContext(_dbOptions);
                 var character = await db.Characters.FirstOrDefaultAsync(c => c.Id == player.CharacterId);
                 if (character is null)
                 {
                     continue;
                 }
 
-                // Currency and level can be changed from the manager console; the database wins.
-                if (character.Gold != player.Gold)
+                // Currency and level can be changed from the manager console; the database wins —
+                // but only when the row really holds a value this session did not write itself.
+                // (다른 경로가 이미 커밋한 사냥 보상을 다시 덮어쓰지 않게 한다.)
+                if (character.Gold != player.Gold && character.Gold != session.LastPersistedGold)
                 {
                     player.Gold = character.Gold;
                 }
@@ -1104,13 +1253,17 @@ public sealed partial class GameCore
                 }
 
                 ApplySessionToRow(session, character);
+                await db.SaveChangesAsync();
+                session.LastPersistedGold = character.Gold;
             }
-
-            await db.SaveChangesAsync();
-        }
-        catch (Exception ex)
-        {
-            _logger?.LogWarning(ex, "periodic persist failed");
+            catch (Exception ex)
+            {
+                _logger?.LogWarning(ex, "periodic persist failed character={Character}", player.Name);
+            }
+            finally
+            {
+                gate.Release();
+            }
         }
     }
 

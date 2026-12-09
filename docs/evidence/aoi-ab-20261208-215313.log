@@ -1,0 +1,27 @@
+# AOI 방송량 A/B 시험 (100 클라이언트 × 8초, map-plaza 몬스터 10·NPC 3)
+# 시각: 2026-12-08T21:53:13+09:00
+
+== A) AoiRadius=12 (관심 영역) ==
+seed profile mvp from /workspace/work/redmoon/repo-server/seed/mvp: classes=4 items=10 monsters=5 npcs=3 skills=12 maps=1 spawns=10
+  sim rc=0
+  redmoon_aoi_entered_total 16403
+  redmoon_aoi_entities 14
+  redmoon_aoi_left_total 13105
+  redmoon_aoi_snapshot_bytes 603
+
+== B) AoiRadius=200 (전 영역, AOI 이전 동작) ==
+seed profile mvp from /workspace/work/redmoon/repo-server/seed/mvp: classes=4 items=10 monsters=5 npcs=3 skills=12 maps=1 spawns=10
+  sim rc=0
+  redmoon_aoi_entered_total 16247
+  redmoon_aoi_entities 16
+  redmoon_aoi_left_total 12870
+  redmoon_aoi_snapshot_bytes 670
+
+== 비교 ==
+  지표                              A(AOI 12)      B(전 영역)         차이
+  마지막 스냅샷 엔티티 수                          14           16     -12.5%
+  스냅샷 1건 바이트                            603          670     -10.0%
+  누적 진입 델타 엔티티                        16403        16247      +1.0%
+  누적 이탈 델타 엔티티                        13105        12870      +1.8%
+  결과: PASS — AOI 스냅샷이 전 영역보다 67B 작음
+# 증거 파일: docs/evidence/aoi-ab-20261208-215313.log

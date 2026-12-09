@@ -9,9 +9,13 @@
     <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
   </ItemGroup>
   <ItemGroup>
+    <None Include="xunit.runner.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Eldarn.Protocol\Eldarn.Protocol.csproj" />
     <ProjectReference Include="..\..\src\Eldarn.Server\Eldarn.Server.csproj" />
     <ProjectReference Include="..\..\src\Eldarn.Persistence\Eldarn.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Eldarn.Manager\Eldarn.Manager.csproj" />
+    <ProjectReference Include="..\..\src\Eldarn.Host\Eldarn.Host.csproj" />
   </ItemGroup>
 </Project>

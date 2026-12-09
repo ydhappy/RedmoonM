@@ -22,9 +22,13 @@ internal sealed class SimOptions
     public int Seconds { get; private set; } = 10;
     public bool WebSocket { get; private set; }
     public int Channel { get; private set; }
+    public int ResumeDelayMs { get; private set; } = 250;
     public string Password { get; private set; } = "sim-password";
     public string AccountPrefix { get; private set; } = "sim";
     public bool Quiet { get; private set; }
+
+    /// <summary>Full WebSocket URL (ws:// or wss://), e.g. wss://host/ws. Overrides ws-port.</summary>
+    public string? Url { get; private set; }
 
     public static SimOptions Parse(string[] args)
     {
@@ -53,8 +57,13 @@ internal sealed class SimOptions
                 case "--clients": options.Clients = Math.Max(1, int.Parse(Next())); break;
                 case "--seconds": options.Seconds = Math.Max(1, int.Parse(Next())); break;
                 case "--channel": options.Channel = int.Parse(Next()); break;
+                case "--resume-delay-ms": options.ResumeDelayMs = Math.Max(0, int.Parse(Next())); break;
                 case "--password": options.Password = Next(); break;
                 case "--prefix": options.AccountPrefix = Next(); break;
+                case "--url":
+                    options.Url = Next();
+                    options.WebSocket = options.Url.StartsWith("ws", StringComparison.OrdinalIgnoreCase);
+                    break;
                 case "--ws": case "--websocket": options.WebSocket = true; break;
                 case "--quiet": options.Quiet = true; break;
                 case "--help": case "-h":
@@ -82,9 +91,11 @@ internal sealed class SimOptions
         Seconds = Seconds,
         WebSocket = WebSocket,
         Channel = Channel,
+        ResumeDelayMs = ResumeDelayMs,
         Password = Password,
         AccountPrefix = AccountPrefix,
         Quiet = Quiet,
+        Url = Url,
         Scenario = Scenario,
         UseLoginServer = UseLoginServer,
         GmCommands = new List<string>(GmCommands),
@@ -102,13 +113,17 @@ internal sealed class SimOptions
               --login-port <포트> 로그인 서버 포트 (기본 5554)
               --login-server      로그인 서버에서 티켓을 받아 접속 (비밀번호 로그인 대신)
               --scenario full     로그인→캐릭터→파티→길드→거래→전투→우편 시나리오 실행 (클라이언트 2명 이상)
+              --scenario mvp      MVP 슬라이스 스모크: 로그인→캐릭터→입장→이동→스킬→상점→퀘스트 (TCP/WS 공통)
+              --scenario verify   재시작 복원 검증: 로그인→캐릭터→입장 후 위치/재화/레벨/인벤 출력(상태 변경 없음)
               --gm "<명령>"       월드 진입 후 GM 명령 실행 (예: --gm "//who" --gm "//give simch01 wp_sword_01 1 검증")
               --scenario reconnect 끊기/재접속을 --reconnects 회 반복 (기본 10)해 스냅샷 수신 확인
               --reconnects <수>   reconnect 시나리오 반복 횟수
               --clients <수>      동시 접속 수 (기본 1)
               --seconds <초>      유지 시간 (기본 10)
               --ws                WebSocket(/ws) 경로로 접속
+              --url <URL>         WebSocket 전체 주소(ws:// 또는 wss://, 예: wss://host/ws)
               --channel <번호>    진입 채널 (기본 0)
+              --resume-delay-ms <ms> two 시나리오에서 소켓 종료 후 재접속까지 대기 (기본 250, 0이면 즉시 재접속)
               --prefix <문자열>   계정 접두사 (기본 sim → sim01, sim02 ...)
               --password <문자열> 계정 비밀번호 (기본 sim-password)
               --quiet             클라이언트별 상세 로그를 줄임
@@ -211,9 +226,9 @@ internal sealed class WebSocketSimConnection : ISimConnection
     private readonly ClientWebSocket _socket = new();
     private readonly FrameDecoder _decoder = new();
 
-    public WebSocketSimConnection(string host, int port)
+    public WebSocketSimConnection(string host, int port, string? url = null)
     {
-        _uri = $"ws://{host}:{port}/ws";
+        _uri = string.IsNullOrWhiteSpace(url) ? $"ws://{host}:{port}/ws" : url;
     }
 
     public string Endpoint => _uri;
@@ -333,7 +348,7 @@ internal sealed partial class SimClient
         }
 
         _connection = _options.WebSocket
-            ? new WebSocketSimConnection(_options.Host, _options.WsPort)
+            ? new WebSocketSimConnection(_options.Host, _options.WsPort, _options.Url)
             : new TcpSimConnection(_options.Host, _options.Port);
 
         await _connection.ConnectAsync(ct);
@@ -437,6 +452,20 @@ internal sealed partial class SimClient
         if (_options.GmCommands.Count > 0)
         {
             await RunGmCommandsAsync(ct);
+            await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
+
+        if (_options.Scenario == "verify")
+        {
+            await RunVerifyScenarioAsync(ct);
+            await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
+            return;
+        }
+
+        if (_options.Scenario == "mvp")
+        {
+            await RunMvpScenarioAsync(ct);
             await reader.WaitAsync(TimeSpan.FromSeconds(1)).ContinueWith(_ => { }, TaskScheduler.Default);
             return;
         }
@@ -734,6 +763,14 @@ internal static class Program
     private static async Task<int> Main(string[] args)
     {
         var options = SimOptions.Parse(args);
+        if (options.Scenario == "two")
+        {
+            // 두 클라이언트 동시접속 E2E(개발표준 v1.1 §13) — A·B를 순서대로 조율해야 하므로
+            // 일반 부하 루프 대신 전용 러너를 쓴다.
+            using var twoCts = new CancellationTokenSource(TimeSpan.FromSeconds(options.Seconds + 120));
+            return await TwoClientScenario.RunAsync(options, twoCts.Token);
+        }
+
         if (options.Scenario == "full" && options.Clients < 2)
         {
             options = options.WithClients(2);

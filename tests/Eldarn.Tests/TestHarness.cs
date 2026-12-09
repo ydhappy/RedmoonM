@@ -6,6 +6,7 @@ using Eldarn.Protocol;
 using Eldarn.Protocol.Messages;
 using Eldarn.Server;
 using Eldarn.Server.Catalogs;
+using Eldarn.Server.Seeding;
 using Eldarn.Server.World;
 
 namespace Eldarn.Tests;
@@ -59,6 +60,16 @@ internal sealed class FakeTransport : ISessionTransport
 /// <summary>A GameCore on a throwaway SQLite file.</summary>
 internal sealed class GameFixture : IDisposable
 {
+    /// <summary>
+    /// The tests run against the real seed data: items, skills, classes, monsters, maps, experience
+    /// curve and economy all come from seed/. A missing seed fails loudly instead of silently
+    /// falling back, so drift between seed and server shows up here.
+    /// </summary>
+    static GameFixture()
+    {
+        SeedTestData.EnsureLoaded();
+    }
+
     public GameFixture(IRandom? random = null, IEnumerable<MonsterTemplate>? templates = null, Action<ServerOptions>? configure = null)
     {
         DatabasePath = Path.Combine(Path.GetTempPath(), $"eldarn-test-{Guid.NewGuid():N}.db");
@@ -151,5 +162,56 @@ internal static class Flow
             .FirstOrDefault();
         Assert.NotNull(monster);
         return monster!;
+    }
+}
+
+
+/// <summary>시드 로딩을 테스트 프로세스당 한 번만 수행한다.</summary>
+internal static class SeedTestData
+{
+    private static readonly object Gate = new();
+    private static bool _loaded;
+
+    private static string _directory = string.Empty;
+
+    /// <summary>
+    /// 시드 폴더. 읽는 순간 로딩을 보장한다 — SeedMatchTests 처럼 GameFixture 없이 카탈로그를
+    /// 직접 읽는 테스트가 실행 순서에 따라 빈 경로를 보던 문제를 막는다.
+    /// </summary>
+    public static string Directory
+    {
+        get
+        {
+            EnsureLoaded();
+            return _directory;
+        }
+
+        private set => _directory = value;
+    }
+
+    public static void EnsureLoaded()
+    {
+        lock (Gate)
+        {
+            if (_loaded)
+            {
+                return;
+            }
+
+            var directory = SeedLoader.FindDirectory();
+            if (directory is null)
+            {
+                throw new InvalidOperationException("seed/ 를 찾을 수 없습니다. 시드 없이 테스트를 돌리면 매칭이 검증되지 않습니다.");
+            }
+
+            var runtime = SeedWorld.ApplyFromDirectory(directory);
+            if (runtime is null)
+            {
+                throw new InvalidOperationException($"seed 를 읽지 못했습니다: {directory}");
+            }
+
+            Directory = directory;
+            _loaded = true;
+        }
     }
 }

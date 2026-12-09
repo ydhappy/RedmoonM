@@ -49,7 +49,10 @@ public sealed record SkillDefinition(
     int CooldownSeconds,
     double Coefficient,
     int RequiredSpirit,
-    int RequiredHonor)
+    int RequiredHonor,
+    string PrerequisiteSkillId = "",
+    int PointCost = 0,
+    int MaxRank = 1)
 {
     public byte KindCode => SkillKinds.FromName(Kind);
 
@@ -60,6 +63,8 @@ public sealed record SkillDefinition(
     public bool IsDebuff => Kind is "debuff";
 
     public bool IsArea => Kind is "aoe" or "ultimate";
+
+    public bool HasPrerequisite => PrerequisiteSkillId.Length > 0;
 
     public bool IsDamage => Kind is "attack" or "aoe" or "ultimate";
 }
@@ -189,7 +194,19 @@ public static class EnhancementTable
     public const int SafeUntil = 5;
     public const int BreakFrom = 13;
 
-    public static IReadOnlyList<EnhanceStep> Steps => CatalogData.EnhanceSteps;
+    private static volatile IReadOnlyList<EnhanceStep> _steps = CatalogData.EnhanceSteps;
+
+    public static IReadOnlyList<EnhanceStep> Steps => _steps;
+
+    /// <summary>seed 의 강화표로 교체한다(시드 로더·//reload).</summary>
+    public static void Replace(IEnumerable<EnhanceStep> steps)
+    {
+        var list = steps.OrderBy(s => s.Level).ToList();
+        if (list.Count > 0)
+        {
+            _steps = list;
+        }
+    }
 
     public static EnhanceStep Step(int level)
     {
@@ -229,11 +246,19 @@ public sealed record ClassDefinition(
     string Role,
     string ArmorType,
     int RingSlots,
-    string[] Weapons);
+    string[] Weapons,
+    bool IsExtension = false,
+    int MinLevel = 1,
+    int RequiredQuestId = 0,
+    string[]? StartingWeaponCodes = null)
+{
+    /// <summary>seed classes.json startingWeapons 의 아이템 코드.</summary>
+    public IReadOnlyList<string> StartingWeapons => StartingWeaponCodes ?? Array.Empty<string>();
+}
 
 public static class ClassCatalog
 {
-    public static readonly IReadOnlyList<ClassDefinition> All = new List<ClassDefinition>
+    private static IReadOnlyList<ClassDefinition> _all = new List<ClassDefinition>
     {
         new(0, "pikeman", "창병", "근접 딜탱", "heavy", 0, new[] { "spear" }),
         new(1, "swordsman", "검사", "근접 딜러", "heavy", 0, new[] { "sword" }),
@@ -242,6 +267,18 @@ public static class ClassCatalog
         new(4, "invoker", "술사", "정신형 서포터·힐러", "robe", 3, new[] { "ring" }),
         new(5, "shaman", "주술사", "정신형 서포터·디버퍼", "robe", 1, new[] { "sword", "gun", "wand", "ring" }),
     };
+
+    public static IReadOnlyList<ClassDefinition> All => _all;
+
+    /// <summary>seed/classes.json 의 9계보(기본 6 + 확장 3)로 교체한다.</summary>
+    public static void Replace(IEnumerable<ClassDefinition> classes)
+    {
+        var list = classes.OrderBy(c => c.Id).ToList();
+        if (list.Count > 0)
+        {
+            _all = list;
+        }
+    }
 
     public static ClassDefinition ById(byte id) =>
         All.FirstOrDefault(c => c.Id == id) ?? All[0];

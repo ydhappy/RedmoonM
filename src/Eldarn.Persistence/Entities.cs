@@ -263,3 +263,34 @@ public sealed class Operator
     public DateTime? LastLoginAtUtc { get; set; }
     public string LastLoginIp { get; set; } = string.Empty;
 }
+
+/// <summary>
+/// economy_idempotency — 경제 명령(구매·판매·보상·드롭)의 멱등성 키. 표준 SV-09.
+/// (CharacterId, RequestKey) 가 유일하며, 같은 키가 다시 오면 저장된 결과를 그대로 돌려준다.
+/// 24시간이 지난 행은 기동 시 정리한다.
+/// </summary>
+public sealed class EconomyIdempotency
+{
+    public long Id { get; set; }
+    public long CharacterId { get; set; }
+    public string RequestKey { get; set; } = string.Empty;
+
+    /// <summary>shop_buy / shop_sell / kill_reward 같은 명령 종류.</summary>
+    public string Kind { get; set; } = string.Empty;
+
+    /// <summary>
+    /// 재화 흐름 구분(2026-12-09): <c>debit</c>(지급 — 구매로 나감) · <c>credit</c>(차감 — 판매로 들어옴) ·
+    /// <c>reward</c>(보상). 집계 쿼리(<see cref="Eldarn.Server.Economy.EconomyLedger.SummaryAsync"/>)의 축이다.
+    /// </summary>
+    public string Direction { get; set; } = string.Empty;
+
+    /// <summary>이 명령으로 움직인 골드(부호 포함, 보상은 +). 집계 쿼리가 합산한다.</summary>
+    public long GoldDelta { get; set; }
+
+    /// <summary>처리 결과 JSON(재요청 시 그대로 반환).</summary>
+    public string ResultJson { get; set; } = string.Empty;
+
+    /// <summary>결과 요약 해시(감사·대조용).</summary>
+    public string ResultHash { get; set; } = string.Empty;
+    public DateTime CreatedAtUtc { get; set; }
+}

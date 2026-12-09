@@ -107,21 +107,26 @@ public class SkillTests
     {
         using var fixture = new GameFixture();
         var session = await ReadyAsync(fixture.Core, "skill07", "공격스킬");
-        session.Player!.Level = 12;
-        session.Player.Spr = 40;
-        var learn = await fixture.Core.LearnSkillAsync(session, new SkillLearnRequest("pikeman_evil_02"));
+        session.Player!.Level = 30;
+        session.Player.Spr = 60;
+        session.Player.Honor = -50;
+        var learn = await fixture.Core.LearnSkillAsync(session, new SkillLearnRequest("pikeman_evil_04"));
         Assert.True(learn!.Success, learn.Message);
 
         var monster = Flow.NearestMonster(fixture.Core, session.Entity!);
         var hpBefore = monster.Hp;
         var mpBefore = session.Player.Mp;
 
+        session.Player.MaxMp = 2000;
+        session.Player.Mp = 2000;
+        mpBefore = session.Player.Mp;
+
         var result = await fixture.Core.CastSkillAsync(session,
-            new SkillCastRequest("pikeman_evil_02", monster.Id, 0, 0, 1));
+            new SkillCastRequest("pikeman_evil_04", monster.Id, 0, 0, 1));
 
         Assert.True(result!.Success, result.Message);
-        Assert.True(monster.Hp < hpBefore);
-        Assert.Equal(mpBefore - SkillCatalog.Find("pikeman_evil_02")!.MpCost, session.Player.Mp);
+        Assert.True(monster.Hp < hpBefore, $"hp {hpBefore}->{monster.Hp}");
+        Assert.Equal(mpBefore - SkillCatalog.Find("pikeman_evil_04")!.MpCost, session.Player.Mp);
         Assert.Equal(result.Damage, result.TotalDamageOrZero());
     }
 
@@ -130,13 +135,16 @@ public class SkillTests
     {
         using var fixture = new GameFixture();
         var session = await ReadyAsync(fixture.Core, "skill08", "쿨다운");
-        session.Player!.Level = 12;
-        session.Player.Spr = 40;
-        await fixture.Core.LearnSkillAsync(session, new SkillLearnRequest("pikeman_evil_02"));
+        session.Player!.Level = 30;
+        session.Player.Spr = 60;
+        session.Player.Honor = -50;
+        await fixture.Core.LearnSkillAsync(session, new SkillLearnRequest("pikeman_evil_04"));
+        session.Player.MaxMp = 2000;
+        session.Player.Mp = 2000;
         var monster = Flow.NearestMonster(fixture.Core, session.Entity!);
 
-        await fixture.Core.CastSkillAsync(session, new SkillCastRequest("pikeman_evil_02", monster.Id, 0, 0, 1));
-        var second = await fixture.Core.CastSkillAsync(session, new SkillCastRequest("pikeman_evil_02", monster.Id, 0, 0, 2));
+        await fixture.Core.CastSkillAsync(session, new SkillCastRequest("pikeman_evil_04", monster.Id, 0, 0, 1));
+        var second = await fixture.Core.CastSkillAsync(session, new SkillCastRequest("pikeman_evil_04", monster.Id, 0, 0, 2));
 
         Assert.False(second!.Success);
         Assert.Equal(ErrorCode.OnCooldown, second.Code);
@@ -147,13 +155,14 @@ public class SkillTests
     {
         using var fixture = new GameFixture();
         var session = await ReadyAsync(fixture.Core, "skill09", "마나부족");
-        session.Player!.Level = 12;
-        session.Player.Spr = 40;
-        await fixture.Core.LearnSkillAsync(session, new SkillLearnRequest("pikeman_evil_02"));
+        session.Player!.Level = 30;
+        session.Player.Spr = 60;
+        session.Player.Honor = -50;
+        await fixture.Core.LearnSkillAsync(session, new SkillLearnRequest("pikeman_evil_04"));
         session.Player.Mp = 0;
         var monster = Flow.NearestMonster(fixture.Core, session.Entity!);
 
-        var result = await fixture.Core.CastSkillAsync(session, new SkillCastRequest("pikeman_evil_02", monster.Id, 0, 0, 1));
+        var result = await fixture.Core.CastSkillAsync(session, new SkillCastRequest("pikeman_evil_04", monster.Id, 0, 0, 1));
         Assert.False(result!.Success);
         Assert.Equal(ErrorCode.NotEnoughMp, result.Code);
     }

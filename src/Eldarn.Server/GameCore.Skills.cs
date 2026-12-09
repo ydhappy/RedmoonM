@@ -194,7 +194,7 @@ public sealed partial class GameCore
             }
             else if (skill.IsArea)
             {
-                areaTargets = World.NearbyMonsters(request.TargetX, request.TargetY, CombatSystem.AreaRadius, 6);
+                areaTargets = World.NearbyMonsters(request.TargetX, request.TargetY, CombatSystem.AreaRadius, 6, session.Entity?.MapId ?? 0);
                 areaTargets.AddRange(World.Entities.Where(e => e.Kind == EntityKind.Player && e.Id != entity.Id
                                                               && e.IsAlive && Math.Abs(e.X - request.TargetX) + Math.Abs(e.Y - request.TargetY) <= CombatSystem.AreaRadius)
                     .Take(4));

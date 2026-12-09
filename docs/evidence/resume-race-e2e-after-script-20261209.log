@@ -1,0 +1,101 @@
+=== 재접속 경합 재현 — 두 클라이언트 E2E + close 처리 지연 (--resume-delay-ms 0) ===
+startedAt: 2026-12-09 08:23:42 +0900
+server: local RedmoonM.Host (4fffc43) ws://127.0.0.1:5778/ws seed=mvp
+지연 주입: 체크5 직후부터 sqlite 쓰기 락 300ms / 해제 100ms × 30회
+
+--- simulator output ---
+[TWO] ===== 두 클라이언트 동시접속 E2E =====
+[TWO] endpoint=ws://127.0.0.1:5778/ws transport=websocket channel=0
+[TWO] A=racea/racechA B=raceb/racechB startedAt=2026-12-09 08:23:42 +09:00
+[A] CONNECT ws://127.0.0.1:5778/ws
+[TWO] A LOGIN ok account=racea token=5561b9e1… chars=0 created=True
+[A] CHARACTER created name=racechA id=1 class=0
+[A] ENTITY_ENTER ids=[113,102,100,101,104,112,103,105,109,111,107,108,106,110]
+[TWO] A ENTER_WORLD entity=113 character=1 map=1 ch=0 pos=128,140 hp=180/180
+[B] CONNECT ws://127.0.0.1:5778/ws
+[TWO] B LOGIN ok account=raceb token=8587afce… chars=0 created=True
+[B] CHARACTER created name=racechB id=2 class=0
+[B] ENTITY_ENTER ids=[114,100,113,101,102,104,103,105,112,109,106,108,111,107,110]
+[TWO] B ENTER_WORLD entity=114 character=2 map=1 ch=0 pos=128,140 hp=180/180
+[TWO][CHECK 1] PASS A·B 로그인→캐릭터→월드 진입 :: A entity=113 pos=128,140 snapshots=1; B entity=114 pos=128,140 snapshots=1; online(ch) A=1 B=2
+[A] ENTITY_ENTER ids=[114]
+[TWO][CHECK 2] PASS A 화면에 B, B 화면에 A (entityId·좌표) :: A sees B: id=114 kind=0 name=racechB pos=128,140 hp=180/180; B sees A: id=113 kind=0 name=racechA pos=128,140 hp=104/180; approach=none; A엔티티수=15 B엔티티수=15 A_snapshotBytes=636 B_snapshotBytes=636
+[TWO] A move 128,140 → 131,140 accepted in 97ms, B sees in 97ms (A_snapshotBytes=636)
+[TWO][CHECK 3] PASS A 이동 → B 스냅샷에서 A 좌표 변경 :: A 128,140→131,140; A 자기 스냅샷 반영 97ms; B 스냅샷 반영 97ms (보낸 뒤 총 98ms, 스냅샷 10Hz 기준 예상 100~200ms); B가 본 A pos=id=113 pos=131,140 hp=29; B_snapshotBytes=636; 시도=1회
+[TWO] A ATTACK 풀슬라임#100 dist=1 baselineHp(B)=180 A_hp=29
+[TWO][CHECK 4] PASS A 공격 → B 화면에서 몬스터 HP 감소 :: monster=풀슬라임#100 at 130,140; A 공격 dmg=23 crit=False hp 180→157 killed=False (A CombatEvent 17ms); B 스냅샷 HP 180→157 감지 94ms; B_snapshotBytes=636
+[TWO] A CHAT(channel) "TWO-CHAT-082343-A2B"
+[B] CHAT(채널) racechA: TWO-CHAT-082343-A2B
+[TWO][CHECK 5] PASS A 채팅 → B 수신 :: B 수신 racechA(scope=1):"TWO-CHAT-082343-A2B" 13ms; from==A(racechA)=True; A가 받은 자기 채널 채팅=0건
+[A] CHAT(채널) racechA: TWO-CHAT-082343-A2B
+[A] DEATH
+[A] 사망 → 부활 요청
+[B] ENTITY_LEAVE ids=[113]
+[A] ENTITY_LEAVE ids=[100,101,102,103,104,105,106,108,109,111,114,112,107,110]
+[TWO] reconnect 준비: A 128,140 → 127,132 (B 127,95, 거리=46)
+[B] ENTITY_LEAVE ids=[111,107]
+[TWO] B move 128,140 → 127,132
+[TWO] reconnect 준비: A 127,132 → 127,124 (B 127,95, 거리=37)
+[B] ENTITY_LEAVE ids=[112,110]
+[TWO] B move 127,132 → 127,124
+[TWO] reconnect 준비: A 127,124 → 127,116 (B 127,95, 거리=29)
+[TWO] B move 127,124 → 127,116
+[TWO] reconnect 준비: A 127,116 → 127,108 (B 127,95, 거리=21)
+[TWO] B move 127,116 → 127,108
+[TWO] reconnect 준비: A 127,108 → 127,100 (B 127,95, 거리=13)
+[B] ENTITY_ENTER ids=[113]
+[TWO] B move 127,108 → 127,100
+[A] ENTITY_ENTER ids=[114,100,101,102,103,104,105,106,108,109]
+[TWO] disconnect #2: A(127,95) hp=99 ~ B(127,100) 거리=5, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[114]
+[TWO] disconnect #2: #2: 거리=5 사라짐=2327ms A안정=False(A 125,99 hp=90) EntityLeave=+2333ms
+[TWO] 검증 무효 → B를 다시 붙여 재시도
+[B] CONNECT ws://127.0.0.1:5778/ws
+[B] ENTITY_ENTER ids=[115]
+[B] ENTITY_LEAVE ids=[114]
+[B] ENTITY_LEAVE ids=[101,103,105,106,108,109]
+[B] ENTITY_LEAVE ids=[100,102,104]
+[TWO] B 재접속 OK entity=115 pos=127,100
+[A] ENTITY_ENTER ids=[115]
+[A] ENTITY_LEAVE ids=[100,101,102,105,106,109]
+[A] ENTITY_LEAVE ids=[104,108]
+[A] ENTITY_LEAVE ids=[103]
+[TWO] disconnect #3: A(125,99) hp=93 ~ B(127,100) 거리=3, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[115]
+[TWO] disconnect #3: #3: 거리=3 사라짐=1800ms A안정=True(A 125,99 hp=93) EntityLeave=+1803ms
+[TWO][CHECK 6] PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave) :: 시도 3회: #1: 끊기 직전 사망 상태(A hp=0, B hp=180) / #2: 거리=5 사라짐=2327ms A안정=False(A 125,99 hp=90) EntityLeave=+2333ms / #3: 거리=3 사라짐=1800ms A안정=True(A 125,99 hp=93) EntityLeave=+1803ms; 최종 A엔티티수=1 A_snapshotBytes=110
+[B] CONNECT ws://127.0.0.1:5778/ws
+[TWO] B RESUME login ok=True message=세션을 이어갑니다. 캐릭터를 다시 진입해 주세요 needsEnterWorld=True token=8587afce…
+[B] ENTITY_ENTER ids=[116]
+[B] ENTITY_LEAVE ids=[115]
+[A] ENTITY_ENTER ids=[116]
+[TWO][CHECK 7] PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시 :: resume login=True (세션을 이어갑니다. 캐릭터를 다시 진입해 주세요); 세션 응답(ping)=True; 경로=캐릭터 재진입; enter pos=127,100 끊기 전 127,100 일치=True; B 새 연결 스냅샷=127,100 수신=True; entityId 115→116 (변경=True); 재접속 뒤 B 사망=0회 (현재 pos=127,100 hp=180); A 즉시 시야에 B=False (재배치 A(127,100)~B(125,99) 거리=3); A 재가시=0ms; A가 본 B=id=116 pos=127,100 hp=180; A pos=125,99
+[TWO] A: snapshots=47 bytes=9628 errors=0 deaths=1
+[TWO] B: snapshots=46 bytes=19754 errors=0 deaths=0 connects=3
+[TWO] ----- 결과 요약 -----
+[TWO] 1 PASS A·B 로그인→캐릭터→월드 진입
+[TWO] 2 PASS A 화면에 B, B 화면에 A (entityId·좌표)
+[TWO] 3 PASS A 이동 → B 스냅샷에서 A 좌표 변경
+[TWO] 4 PASS A 공격 → B 화면에서 몬스터 HP 감소
+[TWO] 5 PASS A 채팅 → B 수신
+[TWO] 6 PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave)
+[TWO] 7 PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시
+[TWO] RESULT pass=7/7 at 2026-12-09 08:23:52 +09:00
+
+--- sim exit=0 ---
+--- server /health (after) ---
+{"status":"ok","server":"RedmoonM","version":"0.2.0","uptimeSeconds":12,"connections":2,"onlinePlayers":2,"tps":7.7,"tickMs":0.19405,"tickCount":129,"mode":"tcp+websocket","tcpPort":5776,"loginPort":5777,"loginTickets":0,"phase":"Online","snapshotsSent":93,"packetErrors":0,"reconnects":2,"aoiRadius":12,"aoiEntities":2,"aoiSnapshotBytes":144,"aoiEntered":45,"aoiLeft":41,"aoiDeltaSkipped":0}
+--- server log: session resumed / transport closed / enter world ---
+      enter world account=racea character=racechA channel=0 pos=128,140
+      enter world account=raceb character=racechB channel=0 pos=128,140
+      transport closed account=raceb
+      websocket disconnected 127.0.0.1 (connections=1)
+      session resumed account=raceb inWorld=False
+      enter world account=raceb character=racechB channel=0 pos=127,100
+      transport closed account=raceb
+      websocket disconnected 127.0.0.1 (connections=1)
+      session resumed account=raceb inWorld=False
+      enter world account=raceb character=racechB channel=0 pos=127,100
+finishedAt: 2026-12-09 08:23:53 +0900

@@ -70,11 +70,19 @@ public sealed partial class GameCore
         await db.SaveChangesAsync(ct);
 
         var item = mail.ItemId is null ? null : await db.Items.FirstOrDefaultAsync(i => i.Id == mail.ItemId, ct);
-        var content = new MailContent(mail.Id, mail.Subject, mail.Body, mail.SentBy, item?.Code ?? string.Empty,
-            mail.ItemQuantity, mail.Gold, mail.IsClaimed);
+        var attachments = item is null
+            ? Array.Empty<MailAttachment>()
+            : new[] { new MailAttachment(item.Code, item.Name, Math.Max(1, mail.ItemQuantity)) };
+        var content = new MailContent(mail.Id, mail.Subject, mail.SentBy, ToUnixMs(mail.CreatedAtUtc), mail.Body,
+            mail.Gold, attachments, mail.IsClaimed);
         Send(session, Opcode.MailResult, new MailResult(true, ErrorCode.None, mail.Subject, mail.Id, 0, string.Empty, 0).Encode());
+        Send(session, Opcode.MailContent, content.Encode());
         return content;
     }
+
+    /// <summary>SQLite hands the column back without a Kind; the value was written as UTC.</summary>
+    private static long ToUnixMs(DateTime utc) =>
+        new DateTimeOffset(DateTime.SpecifyKind(utc, DateTimeKind.Utc)).ToUnixTimeMilliseconds();
 
     public async Task<MailResult?> MailClaimAsync(GameSession session, MailIdRequest request, CancellationToken ct = default)
     {
@@ -592,7 +600,7 @@ public sealed partial class GameCore
 
     // ---------------------------------------------------------------- shop / npc
 
-    public async Task<ShopListResponse?> ShopListAsync(GameSession session, ShopBuyRequest request, CancellationToken ct = default)
+    public async Task<ShopListResponse?> ShopListAsync(GameSession session, ShopListRequest request, CancellationToken ct = default)
     {
         if (!RequireWorld(session, Opcode.ShopList))
         {

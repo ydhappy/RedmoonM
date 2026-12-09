@@ -84,19 +84,41 @@ public sealed record MailListResponse(ErrorCode Code, int Unread, int Capacity, 
     }
 }
 
-/// <summary>S→C: the body of one mail, after marking it read.</summary>
-public sealed record MailContent(long MailId, string Subject, string Body, string SentBy, string ItemCode, int ItemQuantity, long Gold, bool IsClaimed)
+/// <summary>One attachment in a mail body. Gold travels separately in <see cref="MailContent.Gold"/>.</summary>
+public sealed record MailAttachment(string ItemCode, string ItemName, int Quantity)
+{
+    public void Write(PacketWriter w)
+    {
+        w.WriteString(ItemCode);
+        w.WriteString(ItemName);
+        w.WriteInt32(Quantity);
+    }
+
+    public static MailAttachment Read(PacketReader r) => new(r.ReadString(), r.ReadString(), r.ReadInt32());
+}
+
+/// <summary>
+/// S→C: the body of one mail, after marking it read. Sent right after MailResult(128) as the
+/// answer to MailRead(38), so a client that only knows 128 still works.
+/// </summary>
+public sealed record MailContent(long MailId, string Subject, string SentBy, long SentAtUnixMs, string Body,
+    long Gold, IReadOnlyList<MailAttachment> Attachments, bool IsClaimed)
 {
     public byte[] Encode()
     {
         var w = new PacketWriter();
         w.WriteInt64(MailId);
         w.WriteString(Subject);
-        w.WriteString(Body);
         w.WriteString(SentBy);
-        w.WriteString(ItemCode);
-        w.WriteInt32(ItemQuantity);
+        w.WriteInt64(SentAtUnixMs);
+        w.WriteString(Body);
         w.WriteInt64(Gold);
+        w.WriteInt32(Attachments.Count);
+        foreach (var attachment in Attachments)
+        {
+            attachment.Write(w);
+        }
+
         w.WriteBool(IsClaimed);
         return w.ToArray();
     }
@@ -104,8 +126,25 @@ public sealed record MailContent(long MailId, string Subject, string Body, strin
     public static MailContent Parse(ReadOnlySpan<byte> body)
     {
         var r = new PacketReader(body);
-        return new MailContent(r.ReadInt64(), r.ReadString(), r.ReadString(), r.ReadString(),
-            r.ReadString(), r.ReadInt32(), r.ReadInt64(), r.ReadBool());
+        var mailId = r.ReadInt64();
+        var subject = r.ReadString();
+        var sentBy = r.ReadString();
+        var sentAt = r.ReadInt64();
+        var text = r.ReadString();
+        var gold = r.ReadInt64();
+        var count = r.ReadInt32();
+        if (count < 0 || count > 32)
+        {
+            throw new ProtocolException("mail attachment count out of range");
+        }
+
+        var attachments = new List<MailAttachment>(count);
+        for (var i = 0; i < count; i++)
+        {
+            attachments.Add(MailAttachment.Read(r));
+        }
+
+        return new MailContent(mailId, subject, sentBy, sentAt, text, gold, attachments, r.ReadBool());
     }
 }
 
@@ -392,6 +431,38 @@ public sealed record ShopListResponse(ErrorCode Code, int ShopId, string Title, 
         }
 
         return new ShopListResponse(code, shopId, title, items);
+    }
+}
+
+/// <summary>
+/// C→S: one shop's stock. The body is only the shop id (4 bytes); an empty body means shop 1,
+/// which is what clients that send nothing have always got. Extra bytes after the id are ignored
+/// so a ShopBuyRequest shaped body still parses to its shop id.
+/// </summary>
+public sealed record ShopListRequest(int ShopId)
+{
+    public const int DefaultShopId = 1;
+
+    public byte[] Encode()
+    {
+        var w = new PacketWriter();
+        w.WriteInt32(ShopId);
+        return w.ToArray();
+    }
+
+    public static ShopListRequest Parse(ReadOnlySpan<byte> body)
+    {
+        if (body.Length == 0)
+        {
+            return new ShopListRequest(DefaultShopId);
+        }
+
+        if (body.Length < 4)
+        {
+            throw new ProtocolException($"shop list body of {body.Length} bytes is neither empty nor a 4 byte shopId");
+        }
+
+        return new ShopListRequest(new PacketReader(body).ReadInt32());
     }
 }
 

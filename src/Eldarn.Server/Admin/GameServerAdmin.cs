@@ -149,8 +149,9 @@ public sealed class GameServerAdmin
             return (false, "접속 중인 캐릭터가 아닙니다");
         }
 
-        var x = _core.World.Map.Width / 2;
-        var y = _core.World.Map.Height / 2;
+        var map = _core.World.Map;
+        var x = map.Width / 2;
+        var y = map.Height / 2;
         var result = await TeleportAsync(characterName, x, y, actor, ip, ct);
         if (target.Player is not null)
         {
@@ -171,11 +172,12 @@ public sealed class GameServerAdmin
         }
 
         var total = Math.Clamp(count <= 0 ? 1 : count, 1, 10);
-        var centreX = _core.World.Map.Width / 2;
-        var centreY = _core.World.Map.Height / 2;
+        var map = _core.World.Map;
+        var centreX = map.Width / 2;
+        var centreY = map.Height / 2;
         for (var i = 0; i < total; i++)
         {
-            _core.World.SpawnMonster(template, centreX + i * 2, centreY + i * 2);
+            _core.World.SpawnMonster(template, centreX + i * 2, centreY + i * 2, map.Id);
         }
 
         await AuditAsync(actor, "spawn", templateId, template.Name, "운영자 소환", $"{total}마리", ip, ct);

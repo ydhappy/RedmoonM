@@ -22,11 +22,17 @@ public sealed record QuestDefinition(
 
 public static class QuestCatalog
 {
+    /// <summary>
+    /// 퀘스트 대상은 seed monsters.json 의 몬스터 이름을 그대로 쓴다(콘텐츠 수치는 seed 기준).
+    /// 35·45번은 확장 계보 해금용 전직 시험 퀘스트다.
+    /// </summary>
     public static readonly IReadOnlyList<QuestDefinition> All = new List<QuestDefinition>
     {
-        new(1, "들늑대 사냥", "마을 근처 들늑대를 정리해 주세요.", "들늑대", 5, 1, 200, 500, "field_ration", 3),
-        new(2, "그림자 박쥐 퇴치", "밤에 나타나는 그림자 박쥐를 쫓아내 주세요.", "그림자 박쥐", 8, 3, 600, 1200, "field_ration", 5),
-        new(3, "돌 골렘 정리", "평원을 어지럽히는 돌 골렘을 처리해 주세요.", "돌 골렘", 3, 6, 1500, 3000, "spirit_stone", 1),
+        new(1, "골목의 깡패", "새벽 마당 골목을 어지럽히는 깡패를 정리해 주세요.", "깡패", 5, 1, 200, 500, "field_ration", 3),
+        new(2, "불량배 소탕", "담장 골목의 불량배를 쫓아내 주세요.", "불량배", 8, 3, 600, 1200, "field_ration", 5),
+        new(3, "첩자 색출", "등불 거리에 숨어든 첩자를 찾아내세요.", "첩자", 3, 5, 1500, 3000, "spirit_stone", 1),
+        new(35, "전직 시험 · 균형", "균형형 계보의 시험: 사이보그 30마리를 처리하세요.", "사이보그", 30, 30, 50000, 40000, "tide_shard", 2),
+        new(45, "전직 시험 · 무기", "다무기 계보의 시험: 정찰기 30마리를 처리하세요.", "정찰기", 30, 40, 120000, 90000, "tide_shard", 3),
     };
 
     public static QuestDefinition? Find(int id) => All.FirstOrDefault(q => q.Id == id);

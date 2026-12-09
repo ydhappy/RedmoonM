@@ -424,7 +424,7 @@ public sealed partial class GameCore
 
     public PartyResult? PartySettings(GameSession session, PartySettingsRequest request)
     {
-        if (!RequireWorld(session, Opcode.PartyCreate))
+        if (!RequireWorld(session, Opcode.PartySettings))
         {
             return null;
         }
@@ -446,9 +446,11 @@ public sealed partial class GameCore
         }
 
         party.SetSettings(request.LootRule, request.ShareRadius);
-        BroadcastPartyInfo(party);
-        return new PartyResult(true, ErrorCode.None,
+        var result = new PartyResult(true, ErrorCode.None,
             $"규칙 변경 · 아이템 {party.LootRule} · 분배 거리 {party.ShareRadius}", BuildPartyInfo(party));
+        Send(session, Opcode.PartyResult, result.Encode());
+        BroadcastPartyInfo(party);
+        return result;
     }
 
     public void PartyInfo(GameSession session)

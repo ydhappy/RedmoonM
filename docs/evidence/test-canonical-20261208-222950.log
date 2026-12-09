@@ -1,0 +1,12 @@
+# 시드 정본 단일화 — 정본 값 고정 테스트 (20261208-222950, . /workspace/env.sh)
+  Passed RedmoonM.Tests.MvpCanonicalTests.MvpSeed_GoldAndDropRate_MatchCanonicalValues [162 ms]
+  Passed RedmoonM.Tests.MvpCanonicalTests.MvpSkill_PowerMatchesDpsRatio [65 ms]
+  Passed RedmoonM.Tests.MvpCanonicalTests.World_Grid256x192_PortalsWalkable [14 ms]
+Total tests: 3
+ Total time: 1.9688 Seconds
+
+# 전체
+A total of 1 test files matched the specified pattern.
+
+Passed!  - Failed:     0, Passed:   312, Skipped:     0, Total:   312, Duration: 15 s - RedmoonM.Tests.dll (net8.0)
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

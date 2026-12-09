@@ -173,6 +173,17 @@ public sealed class ClientLink
                 break;
             }
 
+            case Opcode.ChangeMap:
+            {
+                if (!RequireSession(Opcode.ChangeMap, out var session))
+                {
+                    return;
+                }
+
+                _core.ChangeMap(session!, ChangeMapRequest.Parse(frame.Body));
+                break;
+            }
+
             case Opcode.Attack:
             {
                 if (!RequireSession(Opcode.Attack, out var session))
@@ -331,6 +342,17 @@ public sealed class ClientLink
                 break;
             }
 
+            case Opcode.PartySettings:
+            {
+                if (!RequireSession(Opcode.PartySettings, out var session))
+                {
+                    return;
+                }
+
+                _core.PartySettings(session!, PartySettingsRequest.Parse(frame.Body));
+                break;
+            }
+
             // ------------------------------------------------------------ guild
             case Opcode.GuildCreate:
                 await WithSession(Opcode.GuildCreate, session => _core.GuildCreateAsync(session, GuildCreateRequest.Parse(frame.Body), cancellationToken));
@@ -417,16 +439,9 @@ public sealed class ClientLink
             }
 
             case Opcode.ShopList:
-            {
-                if (!RequireSession(Opcode.ShopList, out var session))
-                {
-                    return;
-                }
-
-                var request = frame.Body.Length >= 4 ? ShopBuyRequest.Parse(frame.Body) : new ShopBuyRequest(1, string.Empty, 0);
-                await _core.SendShopAsync(session!, request.ShopId, cancellationToken);
+                await WithSession(Opcode.ShopList,
+                    session => _core.ShopListAsync(session, ShopListRequest.Parse(frame.Body), cancellationToken));
                 break;
-            }
 
             case Opcode.ShopBuy:
                 await WithSession(Opcode.ShopBuy, session => _core.ShopBuyAsync(session, ShopBuyRequest.Parse(frame.Body), cancellationToken));
@@ -499,6 +514,73 @@ public sealed class ClientLink
                 }
 
                 await _core.ExecuteGmCommandAsync(session!, GmCommandRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            // ------------------------------------------------------------ MVP 슬라이스 (docs/13 §4)
+            case Opcode.MvpInteract:
+            {
+                if (!RequireSession(Opcode.MvpInteract, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpInteractAsync(session!, MvpInteractRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpShopBuy:
+            {
+                if (!RequireSession(Opcode.MvpShopBuy, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpShopBuyAsync(session!, MvpShopBuyRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpShopSell:
+            {
+                if (!RequireSession(Opcode.MvpShopSell, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpShopSellAsync(session!, MvpShopSellRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpInventory:
+            {
+                if (!RequireSession(Opcode.MvpInventory, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpInventoryAsync(session!, cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpUseSkill:
+            {
+                if (!RequireSession(Opcode.MvpUseSkill, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpUseSkillAsync(session!, MvpUseSkillRequest.Parse(frame.Body), cancellationToken);
+                break;
+            }
+
+            case Opcode.MvpQuestAccept:
+            {
+                if (!RequireSession(Opcode.MvpQuestAccept, out var session))
+                {
+                    return;
+                }
+
+                await _core.MvpQuestAcceptAsync(session!, MvpQuestAcceptRequest.Parse(frame.Body), cancellationToken);
                 break;
             }
 

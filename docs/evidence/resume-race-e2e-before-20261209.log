@@ -1,0 +1,84 @@
+=== 두 클라이언트 E2E — close 직후 즉시 재접속(--resume-delay-ms 0) ===
+label: before
+startedAt: 2026-12-09 08:10:54 +0900
+server: local RedmoonM.Host (4fffc43) ws://127.0.0.1:5758/ws seed=mvp
+sim: tools/RedmoonM.ClientSim --scenario two --resume-delay-ms 0
+
+--- simulator output ---
+[TWO] ===== 두 클라이언트 동시접속 E2E =====
+[TWO] endpoint=ws://127.0.0.1:5758/ws transport=websocket channel=0
+[TWO] A=rbeforea/rbeforechA B=rbeforeb/rbeforechB startedAt=2026-12-09 08:10:54 +09:00
+[A] CONNECT ws://127.0.0.1:5758/ws
+[TWO] A LOGIN ok account=rbeforea token=f88df083… chars=0 created=True
+[A] CHARACTER created name=rbeforechA id=1 class=0
+[A] ENTITY_ENTER ids=[113,102,100,101,104,112,103,109,105,106,108,111,107,110]
+[TWO] A ENTER_WORLD entity=113 character=1 map=1 ch=0 pos=128,140 hp=180/180
+[B] CONNECT ws://127.0.0.1:5758/ws
+[TWO] B LOGIN ok account=rbeforeb token=ead49ca1… chars=0 created=True
+[B] CHARACTER created name=rbeforechB id=2 class=0
+[B] ENTITY_ENTER ids=[114,113,100,101,102,103,104,105,106,108,109,112,111,107,110]
+[TWO] B ENTER_WORLD entity=114 character=2 map=1 ch=0 pos=128,140 hp=180/180
+[TWO][CHECK 1] PASS A·B 로그인→캐릭터→월드 진입 :: A entity=113 pos=128,140 snapshots=1; B entity=114 pos=128,140 snapshots=1; online(ch) A=1 B=2
+[A] ENTITY_ENTER ids=[114]
+[TWO][CHECK 2] PASS A 화면에 B, B 화면에 A (entityId·좌표) :: A sees B: id=114 kind=0 name=rbeforechB pos=128,140 hp=180/180; B sees A: id=113 kind=0 name=rbeforechA pos=128,140 hp=60/180; approach=none; A엔티티수=15 B엔티티수=15 A_snapshotBytes=642 B_snapshotBytes=642
+[TWO] A move 128,140 → 131,140 accepted in 108ms, B sees in 108ms (A_snapshotBytes=642)
+[TWO][CHECK 3] PASS A 이동 → B 스냅샷에서 A 좌표 변경 :: A 128,140→131,140; A 자기 스냅샷 반영 108ms; B 스냅샷 반영 108ms (보낸 뒤 총 109ms, 스냅샷 10Hz 기준 예상 100~200ms); B가 본 A pos=id=113 pos=131,140 hp=4; B_snapshotBytes=642; 시도=1회
+[TWO] A ATTACK 풀슬라임#100 dist=1 baselineHp(B)=180 A_hp=4
+[TWO][CHECK 4] PASS A 공격 → B 화면에서 몬스터 HP 감소 :: monster=풀슬라임#100 at 130,140; A 공격 dmg=20 crit=False hp 180→160 killed=False (A CombatEvent 17ms); B 스냅샷 HP 180→160 감지 94ms; B_snapshotBytes=642
+[TWO] A CHAT(channel) "TWO-CHAT-081055-A2B"
+[B] CHAT(채널) rbeforechA: TWO-CHAT-081055-A2B
+[TWO][CHECK 5] PASS A 채팅 → B 수신 :: B 수신 rbeforechA(scope=1):"TWO-CHAT-081055-A2B" 13ms; from==A(rbeforechA)=True; A가 받은 자기 채널 채팅=0건
+[A] DEATH
+[A] CHAT(채널) rbeforechA: TWO-CHAT-081055-A2B
+[A] 사망 → 부활 요청
+[B] ENTITY_LEAVE ids=[113]
+[A] ENTITY_LEAVE ids=[100,101,102,103,104,105,106,108,109,111,114,112,107,110]
+[TWO] reconnect 준비: A 128,140 → 128,132 (B 128,99, 거리=41)
+[B] ENTITY_LEAVE ids=[107]
+[TWO] B move 128,140 → 128,132
+[TWO] reconnect 준비: A 128,132 → 128,124 (B 128,99, 거리=33)
+[B] ENTITY_LEAVE ids=[112,110,111]
+[TWO] B move 128,132 → 128,124
+[TWO] reconnect 준비: A 128,124 → 128,116 (B 128,99, 거리=25)
+[TWO] B move 128,124 → 128,116
+[TWO] reconnect 준비: A 128,116 → 128,108 (B 128,99, 거리=17)
+[B] ENTITY_ENTER ids=[113]
+[TWO] B move 128,116 → 128,108
+[A] ENTITY_ENTER ids=[114]
+[A] ENTITY_ENTER ids=[100,101,102,103,104,105,106,108,109]
+[TWO] reconnect 준비: A 128,108 → 128,100 (B 128,99, 거리=9)
+[TWO] B move 128,108 → 128,100
+[B] DEATH
+[B] 사망 → 부활 요청
+[TWO] disconnect #2: A(128,99) hp=96 ~ B(125,94) 거리=8, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[114]
+[TWO] disconnect #2: #2: 거리=8 사라짐=84ms A안정=True(A 128,99 hp=96) EntityLeave=+93ms
+[TWO][CHECK 6] PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave) :: 시도 2회: #1: 끊기 직전 사망 상태(A hp=0, B hp=180) / #2: 거리=8 사라짐=84ms A안정=True(A 128,99 hp=96) EntityLeave=+93ms; 최종 A엔티티수=10 A_snapshotBytes=459
+[B] CONNECT ws://127.0.0.1:5758/ws
+[TWO] B RESUME login ok=True message=세션을 이어갑니다. 캐릭터를 다시 진입해 주세요 needsEnterWorld=True token=ead49ca1…
+[B] ENTITY_ENTER ids=[115]
+[B] ENTITY_LEAVE ids=[114]
+[A] ENTITY_ENTER ids=[115]
+[TWO][CHECK 7] PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시 :: resume login=True (세션을 이어갑니다. 캐릭터를 다시 진입해 주세요); 세션 응답(ping)=True; 경로=캐릭터 재진입; enter pos=125,94 끊기 전 125,94 일치=True; B 새 연결 스냅샷=125,94 수신=True; entityId 114→115 (변경=True); 재접속 뒤 B 사망=0회 (현재 pos=125,94 hp=90); A 즉시 시야에 B=False (재배치 A(125,94)~B(128,99) 거리=8); A 재가시=0ms; A가 본 B=id=115 pos=125,94 hp=90; A pos=128,99
+[TWO] A: snapshots=40 bytes=11575 errors=0 deaths=1
+[TWO] B: snapshots=39 bytes=21209 errors=0 deaths=1 connects=2
+[TWO] ----- 결과 요약 -----
+[TWO] 1 PASS A·B 로그인→캐릭터→월드 진입
+[TWO] 2 PASS A 화면에 B, B 화면에 A (entityId·좌표)
+[TWO] 3 PASS A 이동 → B 스냅샷에서 A 좌표 변경
+[TWO] 4 PASS A 공격 → B 화면에서 몬스터 HP 감소
+[TWO] 5 PASS A 채팅 → B 수신
+[TWO] 6 PASS B 접속 끊김 → A 스냅샷에서 B 사라짐(EntityLeave)
+[TWO] 7 PASS B resumeToken 재접속 → 같은 좌표 복귀·A에게 재가시
+[TWO] RESULT pass=7/7 at 2026-12-09 08:10:58 +09:00
+
+--- sim exit=0 ---
+--- server /health (after) ---
+{"status":"ok","server":"RedmoonM","version":"0.2.0","uptimeSeconds":5,"connections":0,"onlinePlayers":0,"tps":19.98,"tickMs":0.19983,"tickCount":114,"mode":"tcp+websocket","tcpPort":5756,"loginPort":5757,"loginTickets":0,"phase":"Online","snapshotsSent":79,"packetErrors":0,"reconnects":1,"aoiRadius":12,"aoiEntities":11,"aoiSnapshotBytes":496,"aoiEntered":43,"aoiLeft":21,"aoiDeltaSkipped":0}
+--- server log: session resumed / transport closed (마지막 20줄) ---
+      transport closed account=rbeforeb
+      session resumed account=rbeforeb inWorld=False
+      transport closed account=rbeforea
+      transport closed account=rbeforeb
+finishedAt: 2026-12-09 08:10:58 +0900

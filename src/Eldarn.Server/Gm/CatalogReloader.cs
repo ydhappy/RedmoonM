@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Eldarn.Server.Catalogs;
+using Eldarn.Server.Mvp;
 
 namespace Eldarn.Server.Gm;
 
@@ -22,8 +23,22 @@ public sealed class CatalogReloader
 
     public string SeedDirectory => _seedDirectory;
 
+    /// <summary>
+    /// MVP 프로필이면 //reload 를 막는다. seed/mvp 는 기존 items.json 스키마(_id 문자열)가 아니라
+    /// 숫자 id 스키마라, 다시 읽으면 카탈로그가 반토로 깨진다. 데이터 갱신은 재기동으로 한다.
+    /// </summary>
+    private static ReloadResult? MvpRefusal() =>
+        MvpProfile.Active
+            ? ReloadResult.Fail("MVP 프로필(seed/mvp)에서는 //reload 대신 서버를 재기동하세요")
+            : null;
+
     public ReloadResult ReloadItems()
     {
+        if (MvpRefusal() is { } refused)
+        {
+            return refused;
+        }
+
         var path = Path.Combine(_seedDirectory, "items.json");
         if (!File.Exists(path))
         {
@@ -45,10 +60,16 @@ public sealed class CatalogReloader
             var mappedSlot = slot.Contains(':') ? slot.Split(':', 2)[1] : slot;
             mappedSlot = mappedSlot switch
             {
-                "ring" => "ring",
                 "heavy_gun" or "gun" or "bow" or "wand" or "sword" or "spear" => "weapon",
                 _ => mappedSlot,
             };
+
+            // 기동 시 SeedRuntime.SlotOf 와 같은 규칙: "weapon:*" 는 종류와 무관하게 무기 칸이다
+            // (반지형 무기 weapon:ring 포함). 예전에는 반지가 ring 칸으로 가 시드 대조가 어ッت다.
+            if (slot.StartsWith("weapon", StringComparison.Ordinal))
+            {
+                mappedSlot = "weapon";
+            }
 
             var classes = row.TryGetProperty("classes", out var classElement)
                 ? classElement.EnumerateArray().Select(c => c.GetString() ?? "all").ToArray()
@@ -61,7 +82,8 @@ public sealed class CatalogReloader
                 mappedSlot,
                 category,
                 row.TryGetProperty("required_level", out var level) ? level.GetInt32() : 1,
-                row.TryGetProperty("attack", out var attack) && attack.ValueKind == JsonValueKind.Number ? attack.GetInt32() : 0,
+                (row.TryGetProperty("attack", out var attack) && attack.ValueKind == JsonValueKind.Number ? attack.GetInt32() : 0)
+                    + (row.TryGetProperty("spirit_attack", out var spiritAttack) && spiritAttack.ValueKind == JsonValueKind.Number ? spiritAttack.GetInt32() : 0),
                 row.TryGetProperty("defense", out var defense) && defense.ValueKind == JsonValueKind.Number ? defense.GetInt32() : 0,
                 row.TryGetProperty("price", out var price) && price.ValueKind == JsonValueKind.Number ? price.GetInt32() : 0,
                 row.TryGetProperty("grade", out var grade) ? grade.GetString() ?? "일반" : "일반",
@@ -80,6 +102,10 @@ public sealed class CatalogReloader
 
     public ReloadResult ReloadSkills()
     {
+        if (MvpRefusal() is { } refused)
+        {
+            return refused;
+        }
         var path = Path.Combine(_seedDirectory, "skills.json");
         if (!File.Exists(path))
         {

@@ -1,0 +1,21 @@
+Test run for /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/bin/Release/net8.0/RedmoonM.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.19]   Discovering: RedmoonM.Tests
+[xUnit.net 00:00:00.39]   Discovered:  RedmoonM.Tests
+[xUnit.net 00:00:00.39]   Starting:    RedmoonM.Tests
+[CONC] same-requestId x4 (1 process): success=4/4 gold=990 (delta -10) ledger=1 expected=-10/1
+[CONC] different-requestId x4 (1 process): success=4/4 gold=960 (delta -40) ledger=4 expected=-40/4
+[CONC] same-requestId x4 (2 processes x2): success=4/4 gold=990 (delta -10) ledger=1 expected=-10/1
+[CONC] two kills (2 processes): gold=104 (delta 4) receipts=2 expected=+4/2
+[xUnit.net 00:00:03.67]   Finished:    RedmoonM.Tests
+  Passed RedmoonM.Tests.MvpEconomyLedgerTests.Concurrency_MeasurementTable [3 s]
+
+Test Run Successful.
+Total tests: 1
+     Passed: 1
+ Total time: 4.8592 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

@@ -1,0 +1,75 @@
+Test run for /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/bin/Release/net8.0/RedmoonM.Tests.dll (.NETCoreApp,Version=v8.0)
+VSTest version 17.11.2 (x64)
+
+Starting test execution, please wait...
+A total of 1 test files matched the specified pattern.
+[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.8.2+699d445a1a (64-bit .NET 8.0.34)
+[xUnit.net 00:00:00.30]   Discovering: RedmoonM.Tests
+[xUnit.net 00:00:00.43]   Discovered:  RedmoonM.Tests
+[xUnit.net 00:00:00.43]   Starting:    RedmoonM.Tests
+[xUnit.net 00:00:00.64]     RedmoonM.Tests.MvpCatalogTests.Derive_AppliesBaseStatsAndGrowth [FAIL]
+[xUnit.net 00:00:00.64]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:00.64]       Expected: 22
+[xUnit.net 00:00:00.64]       Actual:   16
+[xUnit.net 00:00:00.64]       Stack Trace:
+[xUnit.net 00:00:00.64]         /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/MvpCatalogTests.cs(280,0): at RedmoonM.Tests.MvpCatalogTests.Derive_AppliesBaseStatsAndGrowth()
+[xUnit.net 00:00:00.64]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:00.64]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed RedmoonM.Tests.MvpCatalogTests.Derive_AppliesBaseStatsAndGrowth [141 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 22
+Actual:   16
+  Stack Trace:
+     at RedmoonM.Tests.MvpCatalogTests.Derive_AppliesBaseStatsAndGrowth() in /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/MvpCatalogTests.cs:line 280
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Passed RedmoonM.Tests.MvpWorldTests.Movement_CrossesTheRiverOnABridge [2 s]
+[xUnit.net 00:00:03.16]     RedmoonM.Tests.MvpWorldTests.Movement_OntoAPortalTile_ChangesRegionAndSendsMapChange [FAIL]
+[xUnit.net 00:00:03.16]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:03.16]       Expected: 58
+[xUnit.net 00:00:03.16]       Actual:   110
+[xUnit.net 00:00:03.16]       Stack Trace:
+[xUnit.net 00:00:03.16]         /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/MvpWorldTests.cs(104,0): at RedmoonM.Tests.MvpWorldTests.Movement_OntoAPortalTile_ChangesRegionAndSendsMapChange()
+[xUnit.net 00:00:03.16]         --- End of stack trace from previous location ---
+[xUnit.net 00:00:04.22]     RedmoonM.Tests.MvpCanonicalTests.ClassBaseStatsAndGrowth_DriveTheDerivedStats [FAIL]
+[xUnit.net 00:00:04.22]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:04.22]       Expected: 22
+[xUnit.net 00:00:04.22]       Actual:   16
+[xUnit.net 00:00:04.22]       Stack Trace:
+[xUnit.net 00:00:04.22]         /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/MvpCanonicalTests.cs(242,0): at RedmoonM.Tests.MvpCanonicalTests.ClassBaseStatsAndGrowth_DriveTheDerivedStats()
+[xUnit.net 00:00:04.22]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:04.22]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Failed RedmoonM.Tests.MvpWorldTests.Movement_OntoAPortalTile_ChangesRegionAndSendsMapChange [270 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 58
+Actual:   110
+  Stack Trace:
+     at RedmoonM.Tests.MvpWorldTests.Movement_OntoAPortalTile_ChangesRegionAndSendsMapChange() in /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/MvpWorldTests.cs:line 104
+--- End of stack trace from previous location ---
+  Passed RedmoonM.Tests.MvpWorldTests.World_LoadsTerrainRegionsPortalsAndSpawnsFromTheSeed [292 ms]
+  Passed RedmoonM.Tests.MvpWorldTests.KillRewards_UseExpBaseAndMonsterGrade [398 ms]
+  Passed RedmoonM.Tests.MvpWorldTests.Movement_RefusesCrossingTheRiverOutsideABridge [246 ms]
+  Passed RedmoonM.Tests.MvpCanonicalTests.MvpSeed_GoldAndDropRate_MatchCanonicalValues [114 ms]
+  Failed RedmoonM.Tests.MvpCanonicalTests.ClassBaseStatsAndGrowth_DriveTheDerivedStats [11 ms]
+  Error Message:
+   Assert.Equal() Failure: Values differ
+Expected: 22
+Actual:   16
+  Stack Trace:
+     at RedmoonM.Tests.MvpCanonicalTests.ClassBaseStatsAndGrowth_DriveTheDerivedStats() in /workspace/work/redmoon/repo-server/tests/RedmoonM.Tests/MvpCanonicalTests.cs:line 242
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+  Passed RedmoonM.Tests.MvpCanonicalTests.MvpSkill_PowerMatchesDpsRatio [64 ms]
+  Passed RedmoonM.Tests.MvpCanonicalTests.World_Grid256x192_PortalsWalkable [18 ms]
+  Passed RedmoonM.Tests.MvpCanonicalTests.MonsterGradeAndExpBase_DriveTheExperienceReward [7 ms]
+[xUnit.net 00:00:04.32]   Finished:    RedmoonM.Tests
+  Passed RedmoonM.Tests.MvpCanonicalTests.World_PortalsRegionsAndSpawns_AreCarriedIntoTheRuntimeWorld [1 ms]
+
+Test Run Failed.
+Total tests: 12
+     Passed: 9
+     Failed: 3
+ Total time: 6.0493 Seconds
+VSTEST_ARTIFACTS_DIRECTORY environment variable was not found, falling back to a user-private temporary directory. This is most likely caused by an outdated Microsoft.NET.Test.Sdk package reference in the test project.

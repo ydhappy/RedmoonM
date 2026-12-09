@@ -1,0 +1,9 @@
+== RedmoonM gate (quick=0) ==
+[ok]   seed:   PASS 22   WARN  4   FAIL  0   N/A  0   (총 26항목)
+[ok]   seed-mvp: 7개 파일(classes·items·monsters·npcs·skills·map-plaza·world) · 값 69개 · 잠금 7/7 · 정본 사본 일치
+[ok]   비밀 스캔(gitleaks): 0건
+[ok]   매칭: ID 완전 일치 — classes=4 items=10 monsters=5 npcs=3 skills=12 maps=1 · 아트 chars/monsters/npc/items/skills=4/5/3/10/12
+[ok]   월드: map=dawn_plaza 16x9 legend=11종(타일 16) monsterSpawns=10 npcs=3 player=7,5
+[ok]   build: warnings-as-errors 통과
+[ok]   test: Passed!  - Failed:     0, Passed:   330
+== 결과: PASS ==

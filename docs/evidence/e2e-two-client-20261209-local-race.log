@@ -1,0 +1,28 @@
+=== 두 클라이언트 E2E 로컬 실행 중 관측: close 직후 resume 경합 (결함 5-1 근거) ===
+observedAt: 2026-12-09 08:00:09 +0900 (KST)
+server: local RedmoonM.Host 2ccff70, ws://127.0.0.1:5656/ws, seed=mvp
+simulator: tools/RedmoonM.ClientSim --scenario two (수정 전 판본)
+symptom: resume 로그인 성공 응답 후 모든 요청 SessionExpired
+
+--- excerpt (from /workspace/.sim-build/two-local-8.log) ---
+[TWO] disconnect #1: A(131,140) hp=0 ~ B(128,140) 거리=3, A sees B=True
+[B] CLOSE (소켓 종료)
+[A] ENTITY_LEAVE ids=[100,101,102,103,104,105,106,108,109,111,114,112,107,110]
+[TWO] disconnect #1: #1: 거리=3 사라짐=0ms A안정=False(A 127,99 hp=90) EntityLeave=+7ms
+[TWO] 검증 무효 → B를 다시 붙여 재시도
+[B] CONNECT ws://127.0.0.1:5656/ws
+[TWO] B 재접속 OK entity=114 pos=128,140
+[TWO] reconnect 준비: A 128,140 → 127,132 (B 127,99, 거리=42)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)
+[B] ERROR SessionExpired 먼저 로그인해 주세요 (related=Move)

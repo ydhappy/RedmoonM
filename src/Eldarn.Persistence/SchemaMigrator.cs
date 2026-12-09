@@ -82,6 +82,17 @@ public static class SchemaMigrator
         );
         """,
         """
+        CREATE TABLE IF NOT EXISTS "economy_idempotency" (
+            "Id" INTEGER NOT NULL CONSTRAINT "PK_economy_idempotency" PRIMARY KEY AUTOINCREMENT,
+            "CharacterId" INTEGER NOT NULL,
+            "RequestKey" TEXT NOT NULL,
+            "Kind" TEXT NOT NULL,
+            "ResultJson" TEXT NOT NULL DEFAULT '',
+            "ResultHash" TEXT NOT NULL DEFAULT '',
+            "CreatedAtUtc" TEXT NOT NULL
+        );
+        """,
+        """
         CREATE TABLE IF NOT EXISTS "quest_progress" (
             "Id" INTEGER NOT NULL CONSTRAINT "PK_quest_progress" PRIMARY KEY AUTOINCREMENT,
             "CharacterId" INTEGER NOT NULL,
@@ -104,6 +115,8 @@ public static class SchemaMigrator
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_blocks_CharacterId_BlockedName" ON "blocks" ("CharacterId", "BlockedName");""",
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_attendance_CharacterId_Day" ON "attendance" ("CharacterId", "Day");""",
         """CREATE UNIQUE INDEX IF NOT EXISTS "IX_quest_progress_CharacterId_QuestId" ON "quest_progress" ("CharacterId", "QuestId");""",
+        """CREATE UNIQUE INDEX IF NOT EXISTS "IX_economy_idempotency_CharacterId_RequestKey" ON "economy_idempotency" ("CharacterId", "RequestKey");""",
+        """CREATE INDEX IF NOT EXISTS "IX_economy_idempotency_CreatedAtUtc" ON "economy_idempotency" ("CreatedAtUtc");""",
     };
 
     /// <summary>Columns added after 0.1.0: (table, column, column definition).</summary>
@@ -128,6 +141,9 @@ public static class SchemaMigrator
         ("audit_logs", "IpAddress", "\"IpAddress\" TEXT NOT NULL DEFAULT ''"),
         ("audit_logs", "Result", "\"Result\" TEXT NOT NULL DEFAULT 'ok'"),
         ("operators", "LastLoginIp", "\"LastLoginIp\" TEXT NOT NULL DEFAULT ''"),
+        // 2026-12-09: 재화 원장 종류 구분(지급·차감·보상)과 금액 집계
+        ("economy_idempotency", "Direction", "\"Direction\" TEXT NOT NULL DEFAULT ''"),
+        ("economy_idempotency", "GoldDelta", "\"GoldDelta\" INTEGER NOT NULL DEFAULT 0"),
     };
 
     /// <summary>

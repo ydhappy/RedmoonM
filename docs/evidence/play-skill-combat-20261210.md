@@ -56,8 +56,8 @@
 
 | 구분 | 전 | 후 | 근거 |
 | --- | --- | --- | --- |
-| `assets/` 전체(바이트) | 39.62MB | **36.37MB** | `du` 로는 38M+8.5M+… → 35M+9.0M |
-| `assets/art/` | 31.1MB | 27.75MB | `art/bg.png` 3.26MB 제거 |
+| `assets/` 전체(바이트) | 39.63MiB (41,553,893B) | **36.37MiB (38,140,784B)** | −3.26MiB (−8.2%) |
+| `assets/art/` | 31.00MiB (du 38M) | 27.75MiB (du 35M) | `art/bg.png` 3,413,109B 제거 |
 | `assets/audio/` | 8.33MB | 8.33MB | 무변경(BGM 5곡·SFX 27종, 재인코딩은 손실) |
 
 - 삭제: `art/bg.png` — 코드가 디코드만 하고 그리지 않는 고아 자산. 타이틀 배경은 `res/drawable-nodpi/eldarn_title.webp`.

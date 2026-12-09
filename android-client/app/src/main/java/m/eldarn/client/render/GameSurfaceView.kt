@@ -14,6 +14,7 @@ import android.view.SurfaceHolder
 import android.view.SurfaceView
 import m.eldarn.client.game.MoveSpeed
 import m.eldarn.client.game.chebyshev
+import m.eldarn.client.game.manhattan
 import m.eldarn.client.net.GameClient
 import m.eldarn.client.protocol.ProtocolConstants
 import kotlin.math.abs
@@ -50,7 +51,17 @@ class GameSurfaceView @JvmOverloads constructor(
 
         fun onOpenSettings()
 
+        /** 스킬 칸을 눌렀다 — 판정·전송·연출은 화면([GameSurfaceView])이 이미 마쳤다. 알림만 받는다. */
+        fun onSkill(index: Int)
+
+        /** 아직 열리지 않은 기능(스킬 창 등). */
         fun onSkillLocked()
+
+        /** 스킬 창 — 지금 직업의 스킬 3종과 비용·쿨다운·사거리를 보여 준다. */
+        fun onOpenSkillBook()
+
+        /** 사망 팝업의 "지금 일어난다" — Respawn(60) 은 화면이 보낸 뒤 알린다. */
+        fun onRespawn()
 
         fun onQuest()
 
@@ -448,6 +459,16 @@ class GameSurfaceView @JvmOverloads constructor(
             return
         }
 
+        // ---------------- 사망: 부활 버튼만 받는다(그 밖의 터치는 안내만)
+        if (client?.state?.dead == true) {
+            if (geometry.deathButtonRect.contains(x, y)) {
+                requestRespawn()
+            } else {
+                actions?.onNotice("쓰러져 있다 · 부활 버튼을 누르거나 잠시 기다린다")
+            }
+            return
+        }
+
         // ---------------- HUD
         val hit = geometry.hitTest(x, y, input.chatExpanded)
         if (hit != null) {
@@ -470,9 +491,7 @@ class GameSurfaceView @JvmOverloads constructor(
                 HudTarget.SKILL -> {
                     input.pressedTarget = HudTarget.SKILL
                     input.pressedIndex = hit.index
-                    fx.skill(System.currentTimeMillis(), hit.index)
-                    onSfx?.invoke(SkillCatalog.forClass(classIndex).getOrNull(hit.index)?.sfx ?: "sfx-02-swing", 1f)
-                    actions?.onSkillLocked()
+                    castSkill(hit.index)
                 }
 
                 HudTarget.AUTO -> {
@@ -506,12 +525,73 @@ class GameSurfaceView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 스킬 한 칸 — 판정(`SkillRules`) → 전송(`MvpUseSkill` 68) → 시전 모션·VFX·SFX.
+     * MP·쿨다운·사거리는 서버가 최종 판정하고, 응답(149)의 값으로 화면이 확정된다.
+     */
+    private fun castSkill(index: Int) {
+        val state = client?.state ?: return
+        val spec = SkillCatalog.forClass(classIndex).getOrNull(index) ?: run {
+            actions?.onSkillLocked()
+            return
+        }
+        val target = state.targetId?.let { state.entity(it) }
+        val now = System.currentTimeMillis()
+        val check = SkillRules.check(
+            spec = spec,
+            self = state.self,
+            target = target,
+            nowMs = now,
+            cooldownReadyAtMs = state.cooldownReadyAt(spec.id),
+            inWorld = state.inWorld,
+            dead = state.dead,
+        )
+        SkillRules.message(check, spec, target)?.let {
+            actions?.onNotice(it)
+            return
+        }
+        val me = state.self ?: return
+        val angle = if (target != null) {
+            Direction8.angleDeg(target.mover.toX - me.mover.toX, target.mover.toY - me.mover.toY)
+        } else {
+            Direction8.angleDeg(0f, -1f) // 대상 없는 스킬은 바라보는 방향(위)으로 터뜨린다
+        }
+        val targetId = SkillRules.targetIdOf(spec, target)
+
+        // 시전 연출은 누른 즉시(응답을 기다리지 않는다). 거절되면 화면이 서버 문구를 띄운다.
+        // 효과는 대상 스킬이면 대상 발밑, 자기·범위 스킬이면 내 발밑에서 터진다.
+        val effectX = if (spec.needsTarget && target != null) target.mover.toX else me.mover.toX
+        val effectY = if (spec.needsTarget && target != null) target.mover.toY else me.mover.toY
+        fx.skill(now, index, effectX, effectY)
+        fx.attackAngleDeg = angle
+        onSfx?.invoke("sfx-04-cast", 0.7f)
+        onSfx?.invoke(spec.sfx, 1f)
+        onCombat?.invoke(true)
+        main.removeCallbacks(combatOff)
+        main.postDelayed(combatOff, COMBAT_DUCK_MS)
+        performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+
+        if (client?.useSkill(spec.id, targetId, now) != true) {
+            actions?.onNotice("${spec.name} · 지금은 보낼 수 없다")
+            return
+        }
+        actions?.onSkill(index)
+    }
+
+    /** 부활 버튼 — Respawn(60) 을 보낸다. 서버가 받으면 142 로 HP/MP 가 확정된다. */
+    fun requestRespawn() {
+        if (client?.requestRespawn() == true) {
+            onSfx?.invoke("sfx-05-ui-tap", 1f)
+            actions?.onRespawn()
+        }
+    }
+
     /** 드롭다운 12항목(4열 × 3행) 동작. 상단 아이콘 행을 없애고 그 기능을 그대로 옮겼다. */
     private fun dispatchMenu(index: Int) {
         when (index) {
             0 -> actions?.onOpenCharacter()
             1 -> actions?.onOpenInventory()
-            2 -> actions?.onSkillLocked()
+            2 -> actions?.onOpenSkillBook()
             3 -> actions?.onQuest()
             4 -> actions?.onGuild()
             5 -> actions?.onNotice("지도는 준비 중입니다")
@@ -532,6 +612,9 @@ class GameSurfaceView @JvmOverloads constructor(
         val y = event.getY(index)
         val quickTap = SystemClock.elapsedRealtime() - downAt < 300
         val isJoystick = pointerId == joystickPointer
+
+        // 쓰러진 동안에는 탭으로 이동·대상을 고르지 않는다(부활이 먼저다).
+        if (client?.state?.dead == true) return
 
         if (pointerId == attackPointer) {
             main.removeCallbacks(attackRepeat)
@@ -568,7 +651,7 @@ class GameSurfaceView @JvmOverloads constructor(
             if (!movingLoopScheduled) return
             val state = client?.state
             val me = state?.self
-            if (state == null || me == null || !state.inWorld || !input.joystickActive) {
+            if (state == null || me == null || !state.inWorld || !input.joystickActive || state.dead) {
                 main.postDelayed(this, 120)
                 return
             }
@@ -627,6 +710,10 @@ class GameSurfaceView @JvmOverloads constructor(
         val state = client?.state ?: return
         val me = state.self ?: return
         if (!state.inWorld) return
+        if (state.dead) {
+            actions?.onNotice("쓰러진 상태에서는 공격할 수 없다")
+            return
+        }
         if (System.currentTimeMillis() < state.rateLimitedUntilMs) return
 
         val selected = state.targetId?.let { state.entity(it) }
@@ -635,7 +722,7 @@ class GameSurfaceView @JvmOverloads constructor(
             actions?.onNotice("사거리 ${ProtocolConstants.ATTACK_RANGE}타일 안에 대상이 없습니다")
             return
         }
-        val distance = chebyshev(me.mover.toX, me.mover.toY, target.mover.toX, target.mover.toY)
+        val distance = manhattan(me.mover.toX, me.mover.toY, target.mover.toX, target.mover.toY)
         if (distance > ProtocolConstants.ATTACK_RANGE) {
             actions?.onNotice("${target.name} 까지 ${distance}타일 · 사거리 밖입니다")
             return

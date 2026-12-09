@@ -4,12 +4,15 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import m.eldarn.client.game.ChatLine
+import m.eldarn.client.game.CombatPing
 import m.eldarn.client.game.GameState
 import m.eldarn.client.lifecycle.AppLifecyclePolicy
 import m.eldarn.client.protocol.CharacterListMsg
 import m.eldarn.client.protocol.CharacterSummary
 import m.eldarn.client.protocol.ChatBroadcastMsg
 import m.eldarn.client.protocol.ClientMessages
+import m.eldarn.client.protocol.CombatEventMsg
+import m.eldarn.client.protocol.DeathNoticeMsg
 import m.eldarn.client.protocol.EnterWorldMsg
 import m.eldarn.client.protocol.EntityEnterMsg
 import m.eldarn.client.protocol.EntityLeaveMsg
@@ -21,11 +24,16 @@ import m.eldarn.client.protocol.LoginResultMsg
 import m.eldarn.client.protocol.MailContentMsg
 import m.eldarn.client.protocol.MailResultMsg
 import m.eldarn.client.protocol.MapChangeResultMsg
+import m.eldarn.client.protocol.MvpEffectMsg
 import m.eldarn.client.protocol.Op
 import m.eldarn.client.protocol.PongMsg
 import m.eldarn.client.protocol.ProtocolException
 import m.eldarn.client.protocol.ServerError
+import m.eldarn.client.protocol.SkillCastResultMsg
+import m.eldarn.client.protocol.StatUpdateMsg
 import m.eldarn.client.protocol.WorldSnapshotMsg
+import m.eldarn.client.render.SkillCatalog
+import m.eldarn.client.render.SkillSpec
 import m.eldarn.client.util.Prefs
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -91,6 +99,18 @@ class GameClient(private val prefs: Prefs) {
 
         /** 우편 본문(155) — 정본 개정 85bf8d1. 2단계 우편 화면이 쓴다. */
         fun onMailContent(content: MailContentMsg) {}
+
+        /**
+         * 전투 확정 결과 1건(140 또는 149의 대상 1건). 화면은 이 값으로 데미지·치명타·회복 수치를 낸다.
+         * 상태(GameState)에도 같은 것이 쌓이므로 화면이 필요 없으면 무시해도 된다.
+         */
+        fun onCombat(ping: CombatPing) {}
+
+        /** 내가 쓰러졌다(141). 부활 카운트다운·화면을 띄워야 한다. */
+        fun onDeath(notice: DeathNoticeMsg) {}
+
+        /** 부활·능력치 갱신(142)으로 사망 상태가 풀렸다. */
+        fun onRespawned() {}
     }
 
     val state = GameState()
@@ -133,6 +153,9 @@ class GameClient(private val prefs: Prefs) {
 
     /** 프로세스 재시작 뒤 재개 토큰으로 이어 붙이는 첫 연결인지. */
     private var coldResumeAttempt = false
+
+    /** 마지막으로 보낸 스킬 id — 거절(ErrorResult)을 받으면 그 스킬의 낙관적 쿨다운을 푼다. */
+    private var pendingSkillId = 0
 
     /** EnterWorld 요청 뒤 EnterWorldResult를 아직 받지 않았는지(스냅샷 선도착 판별). */
     private var enterWorldResultSeen = true
@@ -617,6 +640,28 @@ class GameClient(private val prefs: Prefs) {
         sendRaw(ClientMessages.attack(targetEntityId, sequence))
     }
 
+    /**
+     * 스킬 사용 — MVP 프로필의 주 경로 `MvpUseSkill(68)`.
+     * 쿨다운은 누르는 순간 낙관적으로 걸고, 서버 `MvpEffect(149)` 의 `cooldownMs`·`mpLeft` 로 확정한다.
+     * 거절되면 `handleErrorCode` 가 그 스킬의 쿨다운을 푼다.
+     */
+    fun useSkill(skillId: Int, targetId: Int, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (phase != Phase.IN_WORLD) return false
+        if (state.dead) return false
+        val spec: SkillSpec = SkillCatalog.of(skillId) ?: return false
+        pendingSkillId = skillId
+        state.setCooldown(skillId, nowMs + spec.cooldownMs)
+        val sent = sendRaw(ClientMessages.mvpUseSkill(skillId, targetId))
+        if (!sent) state.clearCooldown(skillId)
+        return sent
+    }
+
+    /** 부활 요청(60). 서버가 자동 부활시키기 전에 먼저 일어선다. */
+    fun requestRespawn(): Boolean {
+        if (characterId <= 0L) return false
+        return sendRaw(ClientMessages.respawn())
+    }
+
     /** 채팅은 초당 3회까지만 보낸다(설계서 07 §3.5). */
     fun sendChat(text: String, scope: Int = ChatBroadcastMsg.SCOPE_LOCAL): Boolean {
         val trimmed = text.trim()
@@ -777,6 +822,89 @@ class GameClient(private val prefs: Prefs) {
                 }
                 Op.EFFECTS_UPDATE -> Unit
 
+                // ---- 전투·스킬·사망 (정본 140 · 149 · 119 · 141 · 142)
+                Op.COMBAT_EVENT -> {
+                    val event = CombatEventMsg.parse(frame.body)
+                    val now = System.currentTimeMillis()
+                    val miss = event.damage == 0 && !event.critical && !event.killed
+                    val ping = CombatPing(
+                        attackerId = event.attackerEntityId,
+                        targetId = event.targetEntityId,
+                        damage = event.damage,
+                        critical = event.critical,
+                        killed = event.killed,
+                        kind = event.damageKind,
+                        skillId = event.skillId,
+                        hpLeft = event.targetHpLeft,
+                        atMs = now,
+                        heal = false,
+                        miss = miss,
+                    )
+                    state.pushCombat(ping)
+                    if (state.self?.entityId == event.targetEntityId) state.applyHp(event.targetHpLeft)
+                    listener?.onCombat(ping)
+                }
+
+                Op.MVP_EFFECT -> {
+                    val effect = MvpEffectMsg.parse(frame.body)
+                    val now = System.currentTimeMillis()
+                    val spec = SkillCatalog.of(effect.skillId)
+                    val selfId = state.self?.entityId ?: -1
+                    state.applyMp(effect.mpLeft)
+                    state.setCooldown(effect.skillId, if (effect.cooldownMs > 0) now + effect.cooldownMs else 0L)
+                    for (target in effect.targets) {
+                        val heal = spec?.onSelf == true && target.entityId == selfId && target.damage > 0
+                        val ping = CombatPing(
+                            attackerId = selfId,
+                            targetId = target.entityId,
+                            damage = target.damage,
+                            critical = target.critical,
+                            killed = target.killed,
+                            kind = CombatEventMsg.KIND_MAGIC,
+                            skillId = effect.skillId.toString(),
+                            hpLeft = target.hpLeft,
+                            atMs = now,
+                            heal = heal,
+                        )
+                        state.pushCombat(ping)
+                        if (target.entityId == selfId) state.applyHp(target.hpLeft)
+                        listener?.onCombat(ping)
+                    }
+                }
+
+                Op.SKILL_CAST_RESULT -> {
+                    val result = SkillCastResultMsg.parse(frame.body)
+                    val now = System.currentTimeMillis()
+                    val spec = SkillCatalog.resolve(result.skillId)
+                    state.applyMp(result.mpLeft)
+                    if (spec != null) {
+                        state.setCooldown(
+                            spec.id,
+                            if (result.success && result.cooldownMs > 0) now + result.cooldownMs else 0L,
+                        )
+                    }
+                    if (!result.success) {
+                        listener?.onError(result.code, result.message, Op.SKILL_CAST)
+                    } else if (result.message.isNotBlank()) {
+                        state.appendSystem(result.message, now)
+                    }
+                }
+
+                Op.DEATH_NOTICE -> {
+                    val notice = DeathNoticeMsg.parse(frame.body)
+                    val now = System.currentTimeMillis()
+                    state.markDead(notice.killerName, notice.penaltyExp, notice.respawnSeconds, now)
+                    if (notice.message.isNotBlank()) state.appendSystem(notice.message, now)
+                    listener?.onDeath(notice)
+                }
+
+                Op.STAT_UPDATE -> {
+                    val stats = StatUpdateMsg.parse(frame.body)
+                    val wasDead = state.dead
+                    state.applyStats(stats.hp, stats.maxHp, stats.mp, stats.maxMp)
+                    if (wasDead && !state.dead) listener?.onRespawned()
+                }
+
                 Op.MAIL_RESULT -> listener?.onMailResult(MailResultMsg.parse(frame.body))
                 Op.MAIL_CONTENT -> listener?.onMailContent(MailContentMsg.parse(frame.body))
                 Op.CHAT_BROADCAST -> {
@@ -936,6 +1064,10 @@ class GameClient(private val prefs: Prefs) {
             else -> {
                 if (code == ServerError.RATE_LIMITED) {
                     state.markRateLimited(System.currentTimeMillis())
+                }
+                // 스킬이 거절되면 누를 때 걸어 둔 낙관적 쿨다운을 푼다(다시 바로 누를 수 있게).
+                if (relatedOpcode == Op.MVP_USE_SKILL || relatedOpcode == Op.SKILL_CAST) {
+                    if (pendingSkillId > 0) state.clearCooldown(pendingSkillId)
                 }
                 listener?.onNotice(text)
                 state.appendSystem(text)

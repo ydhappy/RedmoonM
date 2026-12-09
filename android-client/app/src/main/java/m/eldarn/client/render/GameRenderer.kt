@@ -14,6 +14,8 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import m.eldarn.client.BuildConfig
 import m.eldarn.client.game.ChatLine
+import m.eldarn.client.game.CombatPing
+import m.eldarn.client.game.GainPing
 import m.eldarn.client.game.GameState
 import m.eldarn.client.game.MoveSpeed
 import m.eldarn.client.game.RenderEntity
@@ -166,6 +168,17 @@ class GameRenderer(
     private var lastAttackAtMs = 0L
     private var lastSkillAtMs = 0L
     private var lastSelfHitAtMs = 0L
+
+    /** 서버 전투 결과(140·149)를 꺼내 담는 재사용 버퍼. */
+    private val combatIn = ArrayList<CombatPing>(32)
+    private val gainsIn = ArrayList<GainPing>(8)
+
+    /** 마지막으로 전투 결과를 받은 시각 — 이 값이 최근이면 HP 차이 추정을 쉰다(중복 수치 방지). */
+    private var lastCombatAtMs = 0L
+
+    /** 레벨업 배너·연출 1회 트리거. */
+    private var lastLevelUpSeen = 0L
+    private var levelUpBannerUntil = 0L
 
     private var camX = Float.NaN
     private var camY = Float.NaN
@@ -341,6 +354,11 @@ class GameRenderer(
         }
         updateIsoCamera()
 
+        // 서버가 확정한 전투·보상 결과를 수치·피격·소리로 옮긴다(그리기 전에).
+        consumeCombat(state, fx, nowMs)
+        consumeGains(state, nowMs)
+        checkLevelUp(state, nowMs)
+
         // 화면 흔들림은 **월드 레이어에만** 건다(HUD·조이스틱은 고정).
         val shakeX = cam.shakeX * geo.scale
         val shakeY = cam.shakeY * geo.scale
@@ -373,6 +391,7 @@ class GameRenderer(
         }
         drawJoystick(canvas, input)
         drawHud(canvas, state, input, fx, nowMs, fps, dropped)
+        drawDeathOverlay(canvas, state, nowMs)
     }
 
     private fun drawTerrainOnly(canvas: Canvas) {
@@ -420,10 +439,13 @@ class GameRenderer(
         advance: Boolean,
     ) {
         val selfInfo = state.self ?: return
-        if (advance && lastSelfHp >= 0 && selfInfo.hp < lastSelfHp) {
+        // 예전에는 스냅샷 HP 감소를 보고 수치를 추정했다. 이제 서버 CombatEvent(140)가 정본이므로
+        // 최근 전투 결과를 받은 직후에는 추정하지 않는다(같은 피해에 수치가 두 개 뜨는 것을 막는다).
+        val inferFromHp = nowMs - lastCombatAtMs > 450L
+        if (advance && inferFromHp && lastSelfHp >= 0 && selfInfo.hp < lastSelfHp) {
             val damage = lastSelfHp - selfInfo.hp
             fx.selfHit(nowMs)
-            spawnNumber(nowMs, selfInfo.mover.x(nowMs), selfInfo.mover.y(nowMs), damage, friendly = false)
+            spawnNumber(nowMs, selfInfo.mover.x(nowMs), selfInfo.mover.y(nowMs), damage, toSelf = true)
             onSfx?.invoke("sfx-07-hurt", 1f)
             cam.impulse(2.4f, 80L, nowMs)
         }
@@ -512,17 +534,21 @@ class GameRenderer(
                     if (fx.attackAtMs > 0 && nowMs - fx.attackAtMs < MotionState.ATTACK_MS) {
                         rec.motion.startAttack(fx.attackAtMs)
                     }
+                    // 스킬 시전 모션 — 누른 시각부터 CAST 재생 창(720ms) 동안.
+                    if (fx.skillAtMs > 0 && nowMs - fx.skillAtMs < MotionPlay.fitMs(Motion.CAST)) {
+                        rec.motion.startCast(fx.skillAtMs)
+                    }
                     rec.motion.update(dtMs, moving, input.joyX, input.joyY, max(speedTiles, if (moving) MoveSpeed.TILES_PER_SECOND else 0f), entity.hp, nowMs)
                 } else {
                     rec.motion.update(dtMs, moving, vdx * 100f, vdy * 100f, speedTiles, entity.hp, nowMs)
                 }
-                // 피격 감지(HP 감소) → 피격 모션 + 스파크 + 데미지 수치 + 타격음
-                if (rec.lastHp >= 0 && entity.hp < rec.lastHp && !isSelf) {
+                // 피격 감지(HP 감소) — 서버 이벤트가 최근이면 이 추정은 쉔다.
+                if (inferFromHp && rec.lastHp >= 0 && entity.hp < rec.lastHp && !isSelf) {
                     val damage = rec.lastHp - entity.hp
                     rec.motion.startHit(nowMs)
                     rec.hitFlashUntil = nowMs + HIT_FLASH_MS
                     spawnFx("hit_spark", nowMs, rec.x, rec.y, 90f, 1f)
-                    spawnNumber(nowMs, rec.x, rec.y, damage, friendly = entity.kind == 1)
+                    spawnNumber(nowMs, rec.x, rec.y, damage, toSelf = false)
                     onSfx?.invoke(if (entity.kind == 1) "sfx-26-monster-hurt" else "sfx-03-hit", 0.9f)
                     if (entity.hp <= 0) {
                         onSfx?.invoke("sfx-27-monster-death", 0.9f)
@@ -1118,24 +1144,30 @@ class GameRenderer(
     private var lastSelfHp = -1
     private var lastStepSeq = 0L
 
-    // ------------------------------------------------------------------ 데미지 수치
+    // ------------------------------------------------------------------ 데미지·회복 수치
 
-    /** 떠오르는 데미지 수치 1개(재사용 풀). */
+    /** 떠오르는 수치 1개(재사용 풀). 값이 아니라 **글자**를 들고 있어 MISS·EXP·골드도 같은 길로 난다. */
     private class FloatNum {
         var active = false
         var wx = 0f
         var wy = 0f
         var startMs = 0L
-        var value = 0
-
-        /** true = 내가 준 피해(밝은 숫자), false = 내가 받은 피해(붉은 숫자). */
-        var friendly = true
+        var text = ""
+        var kind = 0
+        var rise = 1f
     }
 
-    private val floatNums = Array(24) { FloatNum() }
+    private val floatNums = Array(32) { FloatNum() }
 
-    private fun spawnNumber(nowMs: Long, wx: Float, wy: Float, value: Int, friendly: Boolean) {
-        if (value <= 0) return
+    /** 수치 종류 — 색과 크기가 다르다. */
+    private val KIND_DAMAGE = 0
+    private val KIND_CRIT = 1
+    private val KIND_HEAL = 2
+    private val KIND_MISS = 3
+    private val KIND_GAIN = 4
+    private val KIND_SELF_HIT = 5
+
+    private fun spawnFloat(nowMs: Long, wx: Float, wy: Float, text: String, kind: Int, rise: Float = 1f) {
         var slot: FloatNum? = null
         for (n in floatNums) {
             if (!n.active) {
@@ -1148,8 +1180,22 @@ class GameRenderer(
         n.wx = wx
         n.wy = wy
         n.startMs = nowMs
-        n.value = value
-        n.friendly = friendly
+        n.text = text
+        n.kind = kind
+        n.rise = rise
+    }
+
+    private fun spawnNumber(nowMs: Long, wx: Float, wy: Float, value: Int, toSelf: Boolean, critical: Boolean = false) {
+        if (value <= 0) return
+        spawnFloat(
+            nowMs, wx, wy, value.toString(),
+            when {
+                critical -> KIND_CRIT
+                toSelf -> KIND_SELF_HIT
+                else -> KIND_DAMAGE
+            },
+            rise = if (critical) 1.25f else 1f,
+        )
     }
 
     private fun drawFloatingNumbers(canvas: Canvas, nowMs: Long) {
@@ -1161,18 +1207,181 @@ class GameRenderer(
                 continue
             }
             val sx = worldToScreenX(n.wx, n.wy)
-            val sy = worldToScreenY(n.wx, n.wy) - tp(28f) - e * tp(34f)
+            val sy = worldToScreenY(n.wx, n.wy) - tp(28f) - e * tp(34f) * n.rise
             val alpha = if (e < 0.55f) 1f else (1f - (e - 0.55f) / 0.45f).coerceIn(0f, 1f)
             textPaint.textAlign = Paint.Align.CENTER
-            textPaint.textSize = tp(if (n.value >= 100) 17f else 15f)
+            val size = when (n.kind) {
+                KIND_CRIT -> 22
+                KIND_GAIN -> 12
+                else -> if (n.text.length >= 3) 17 else 15
+            }
+            textPaint.textSize = tp(size.toFloat())
+            val color = when (n.kind) {
+                KIND_CRIT -> HudTokens.GOLD_LIGHT
+                KIND_HEAL -> HudTokens.EXP
+                KIND_MISS -> HudTokens.MUTED
+                KIND_GAIN -> HudTokens.GOLD_LIGHT
+                KIND_SELF_HIT -> HudTokens.DANGER
+                else -> HudTokens.PAPER
+            }
             textPaint.color = HudTokens.withAlpha(HudTokens.INK, 0.85f * alpha)
-            canvas.drawText(n.value.toString(), sx + 1.5f, sy + 1.5f, textPaint)
-            textPaint.color = HudTokens.withAlpha(
-                if (n.friendly) HudTokens.PAPER else HudTokens.DANGER,
-                alpha,
-            )
-            canvas.drawText(n.value.toString(), sx, sy, textPaint)
+            canvas.drawText(n.text, sx + 1.5f, sy + 1.5f, textPaint)
+            textPaint.color = HudTokens.withAlpha(color, alpha)
+            canvas.drawText(n.text, sx, sy, textPaint)
         }
+    }
+
+    // ------------------------------------------------------------------ 서버 전투 결과 소비
+
+    /**
+     * 140 `CombatEvent` / 149 `MvpEffect` 의 대상 1건을 화면 사건으로 바꿔다.
+     * 수치·피격 모션·스파크·소리를 **한 곳에서** 내므로 같은 피해에 두 번 그리는 일이 없다.
+     */
+    private fun consumeCombat(state: GameState, fx: FxState, nowMs: Long) {
+        combatIn.clear()
+        if (state.drainCombat(combatIn) == 0) return
+        val selfId = state.self?.entityId ?: -1
+        lastCombatAtMs = nowMs
+        for (p in combatIn) {
+            val entity = state.entity(p.targetId)
+            val rec = recs[p.targetId]
+            val wx = entity?.mover?.x(nowMs) ?: rec?.x?.takeIf { !it.isNaN() } ?: camX
+            val wy = entity?.mover?.y(nowMs) ?: rec?.y?.takeIf { !it.isNaN() } ?: camY
+
+            if (p.heal) {
+                if (p.damage > 0) spawnFloat(nowMs, wx, wy, "+${p.damage}", KIND_HEAL)
+                if (rec != null) rec.lastHp = p.hpLeft
+                if (p.targetId == selfId && p.damage > 0) onSfx?.invoke("sfx-24-heal", 1f)
+                continue
+            }
+            if (p.miss) {
+                spawnFloat(nowMs, wx, wy, "MISS", KIND_MISS)
+                continue
+            }
+            val toSelf = p.targetId == selfId
+            spawnNumber(nowMs, wx, wy, p.damage, toSelf, p.critical)
+            if (rec != null) {
+                rec.lastHp = p.hpLeft
+                rec.hitFlashUntil = nowMs + HIT_FLASH_MS
+                if (p.hpLeft > 0) rec.motion.startHit(nowMs) else rec.motion.startDeath(nowMs)
+            }
+            if (p.damage > 0 && !toSelf) {
+                // 내 피격 스파크는 drawVfx 의 fx.selfHit 경로가 한 번만 낸다(중복 금지).
+                spawnFx("hit_spark", nowMs, wx, wy, 90f, 1f)
+                onSfx?.invoke(
+                    when {
+                        toSelf -> "sfx-07-hurt"
+                        entity?.kind == 1 -> "sfx-26-monster-hurt"
+                        else -> "sfx-03-hit"
+                    },
+                    0.9f,
+                )
+            }
+            if (toSelf) {
+                fx.selfHit(nowMs)
+                cam.impulse(2.4f, 80L, nowMs)
+            }
+            if (p.killed) {
+                onSfx?.invoke("sfx-27-monster-death", 0.9f)
+                cam.impulse(1.6f, 70L, nowMs)
+            }
+        }
+    }
+
+    /** 경험치·골드가 늘었을 때 내 발 위에 짧게 알린다("＋12 EXP · ＋3 G"). */
+    private fun consumeGains(state: GameState, nowMs: Long) {
+        gainsIn.clear()
+        if (state.drainGains(gainsIn) == 0) return
+        val me = state.self ?: return
+        val wx = me.mover.x(nowMs)
+        val wy = me.mover.y(nowMs)
+        var goldPlayed = false
+        for (gain in gainsIn) {
+            val text = buildString {
+                if (gain.exp > 0) append("+").append(gain.exp).append(" EXP")
+                if (gain.gold > 0L) {
+                    if (isNotEmpty()) append(" · ")
+                    append("+").append(gain.gold).append(" G")
+                }
+            }
+            if (text.isEmpty()) continue
+            spawnFloat(nowMs, wx, wy, text, KIND_GAIN, rise = 1.7f)
+            if (gain.gold > 0L && !goldPlayed) {
+                goldPlayed = true
+                onSfx?.invoke("sfx-11-gold", 0.6f)
+            }
+        }
+    }
+
+    /** 레벨업 — 한 번만 빛기둥·종소리·배너를 낸다. */
+    private fun checkLevelUp(state: GameState, nowMs: Long) {
+        val at = state.levelUpAtMs
+        if (at <= 0L || at == lastLevelUpSeen) return
+        lastLevelUpSeen = at
+        levelUpBannerUntil = nowMs + 2_600L
+        val me = state.self ?: return
+        spawnFx("levelup_pillar", nowMs, me.mover.x(nowMs), me.mover.y(nowMs), 90f, 1f)
+        onSfx?.invoke("sfx-06-levelup", 1f)
+        cam.impulse(1.2f, 120L, nowMs)
+    }
+
+    /** 레벨업 배너 — 화면 위 1/4 지점에 금색 한 줄. */
+    private fun drawLevelUpBanner(canvas: Canvas, state: GameState, nowMs: Long) {
+        if (nowMs >= levelUpBannerUntil) return
+        val left = levelUpBannerUntil - nowMs
+        val alpha = (left / 600f).coerceIn(0f, 1f)
+        val level = if (state.levelUpLevel > 0) state.levelUpLevel else state.self?.level ?: 0
+        val label = "레벨 업!  Lv $level"
+        textPaint.textSize = tp(HudTokens.TYPE_SUBTITLE.toFloat())
+        textPaint.textAlign = Paint.Align.CENTER
+        val cy = (geo.screenH * 0.24f).roundToInt()
+        val w = textPaint.measureText(label) + tp(72f)
+        val r = IntRect((geo.screenW / 2 - w / 2).roundToInt(), cy - tp(34f).toInt(),
+            (geo.screenW / 2 + w / 2).roundToInt(), cy + tp(12f).toInt())
+        panel(canvas, r, "panel-alert-combat", (alpha * 255).toInt().coerceIn(0, 255))
+        text(canvas, label, geo.screenW / 2f, cy.toFloat(), HudTokens.TYPE_SUBTITLE,
+            HudTokens.withAlpha(HudTokens.GOLD_LIGHT, alpha), Paint.Align.CENTER, serif = true, shadow = true)
+    }
+
+    /**
+     * 사망 오버레이 — 화면을 어둡게 덮고 이유·패밌티·남은 시간·부활 버튼을 보여 준다.
+     * 입력은 [GameSurfaceView] 가 `deathButtonRect` 안의 터치만 받는다.
+     */
+    private fun drawDeathOverlay(canvas: Canvas, state: GameState, nowMs: Long) {
+        if (!state.dead) return
+        val s = geo.scale
+        fill.shader = null
+        fill.color = HudTokens.withAlpha(HudTokens.INK, 0.62f)
+        canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
+
+        val card = geo.deathPanelRect
+        panel(canvas, card, "panel-alert-combat")
+        stroke.color = HudTokens.withAlpha(HudTokens.DANGER, 0.85f)
+        stroke.strokeWidth = tp(2f)
+        canvas.drawRect(card.left.toFloat(), card.top.toFloat(), card.right.toFloat(), card.bottom.toFloat(), stroke)
+
+        text(canvas, "쓰러섰다", card.centerX.toFloat(), card.top + (64 * s), HudTokens.TYPE_TITLE,
+            HudTokens.DANGER, Paint.Align.CENTER, serif = true, shadow = true)
+        val killer = state.deathKiller.ifBlank { "알 수 없는 손" }
+        text(canvas, clipped("$killer 에게 쓰러섰다", card.width - (72 * s), HudTokens.TYPE_BODY),
+            card.centerX.toFloat(), card.top + (104 * s), HudTokens.TYPE_BODY, HudTokens.PAPER, Paint.Align.CENTER, shadow = true)
+        if (state.deathPenaltyExp > 0) {
+            text(canvas, "경험치 -${formatNumber(state.deathPenaltyExp.toLong())}",
+                card.centerX.toFloat(), card.top + (132 * s), HudTokens.TYPE_CAPTION, HudTokens.MUTED, Paint.Align.CENTER, shadow = true)
+        }
+        val left = state.respawnInSeconds(nowMs)
+        text(canvas,
+            if (left > 0) "${left}초 뒤 저절로 일어난다" else "곧 일어난다",
+            card.centerX.toFloat(), card.top + (160 * s), HudTokens.TYPE_CAPTION, HudTokens.GOLD_LIGHT,
+            Paint.Align.CENTER, shadow = true)
+
+        val button = geo.deathButtonRect
+        panel(canvas, button, "panel-tooltip-inventory")
+        stroke.color = HudTokens.GOLD_LIGHT
+        stroke.strokeWidth = tp(2f)
+        canvas.drawRect(button.left.toFloat(), button.top.toFloat(), button.right.toFloat(), button.bottom.toFloat(), stroke)
+        text(canvas, "지금 일어난다", button.centerX.toFloat(), button.centerY + tp(6f), HudTokens.TYPE_BODY,
+            HudTokens.GOLD_LIGHT, Paint.Align.CENTER, serif = true, shadow = true)
     }
 
     private var vignetteShader: Shader? = null
@@ -1235,7 +1444,10 @@ class GameRenderer(
             lastSkillAtMs = fx.skillAtMs
             val spec = SkillCatalog.forClass(selfClassIndex).getOrNull(fx.skillIndex)
             val self = recs[selfEntityId]
-            if (spec != null) spawnFx(spec.vfx, nowMs, self?.x ?: camX, self?.y ?: camY, fx.attackAngleDeg, 1f)
+            // 대상 스킬은 대상 발밑에서, 자기·범위 스킬은 내 발밑에서 터진다(FxState 가 좌표를 정한다).
+            val x = if (!fx.skillTargetX.isNaN()) fx.skillTargetX else (self?.x ?: camX)
+            val y = if (!fx.skillTargetY.isNaN()) fx.skillTargetY else (self?.y ?: camY)
+            if (spec != null) spawnFx(spec.vfx, nowMs, x, y, fx.attackAngleDeg, 1f)
         }
         if (fx.selfHitAtMs != lastSelfHitAtMs) {
             lastSelfHitAtMs = fx.selfHitAtMs
@@ -1309,6 +1521,7 @@ class GameRenderer(
      */
     private fun combatActive(state: GameState, nowMs: Long): Boolean {
         if (lastAttackAtMs > 0L && nowMs - lastAttackAtMs < COMBAT_HOLD_MS) return true
+        if (lastSkillAtMs > 0L && nowMs - lastSkillAtMs < COMBAT_HOLD_MS) return true
         val me = state.self ?: return false
         for (e in state.entities) {
             if (e.kind != 1) continue
@@ -1347,10 +1560,11 @@ class GameRenderer(
         drawMinimap(canvas, state)
         drawQuickSlots(canvas, input)
         drawExpBar(canvas, state, me)
-        drawActionButtons(canvas, input)
+        drawActionButtons(canvas, state, input, nowMs)
         drawTargetCard(canvas, state)
         drawMenuTrigger(canvas, input)
         if (input.menuOpen) drawDropdown(canvas, input)
+        drawLevelUpBanner(canvas, state, nowMs)
         drawNotice(canvas, state, nowMs)
         // 계측 줄은 디버그 빌드에서만(릴리스 화면에 진단 텍스트를 남기지 않는다).
         if (BuildConfig.DEBUG) drawStatusLine(canvas, state, fps, dropped)
@@ -1830,25 +2044,67 @@ class GameRenderer(
 
     private fun drawExpBar(canvas: Canvas, state: GameState, me: m.eldarn.client.game.SelfInfo) {
         val r = geo.expRect
-        val ratio = ((me.exp % 1000) / 1000f).coerceIn(0f, 1f)
+        // 서버 곡선(expToNext = round(60 × L^1.55)) 그대로 — 바와 숫자가 같은 기준을 쓴다.
+        val need = m.eldarn.client.game.ExpCurve.expToNext(me.level)
+        val ratio = m.eldarn.client.game.ExpCurve.ratio(me.exp, me.level)
         bar(canvas, r, ratio, "exp")
         val label = geo.expLabelRect
-        val pct100 = (ratio * 10000).roundToInt()
-        text(canvas, "EXP ${pct100 / 100}.${(pct100 % 100).toString().padStart(2, '0')}%",
-            label.right.toFloat(), label.bottom.toFloat(), HudTokens.TYPE_CAPTION, HudTokens.PAPER, Paint.Align.RIGHT, shadow = true)
+        val textValue = if (need > 0) {
+            "EXP ${formatNumber(me.exp.toLong())} / ${formatNumber(need.toLong())}"
+        } else {
+            "EXP 최고 레벨"
+        }
+        text(canvas, textValue, label.right.toFloat(), label.bottom.toFloat(), HudTokens.TYPE_CAPTION,
+            HudTokens.PAPER, Paint.Align.RIGHT, shadow = true)
     }
 
     // ---- 전투 버튼(원형)
 
-    private fun drawActionButtons(canvas: Canvas, input: InputState) {
+    /**
+     * 전투 버튼(스킬 3칸 + AUTO + 공격).
+     * 스킬 칸은 **재사용 대기 부채꼴 + 남은 초 + MP 비용**을 함께 보여 준다.
+     * MP 가 모자란 칸은 MP색 테두리로 표시하고 아이콘을 흐리게 한다(누르면 안내 문구가 뜨다).
+     */
+    private fun drawActionButtons(canvas: Canvas, state: GameState, input: InputState, nowMs: Long) {
         val disabled = input.menuOpen
+        val specs = SkillCatalog.forClass(selfClassIndex)
+        val me = state.self
+        val dead = state.dead
         for (i in 0 until geo.skillCircles.size) {
             val c = geo.skillCircles[i]
+            val spec = specs.getOrNull(i)
             val isPressed = pressed(input, HudTarget.SKILL, i)
-            drawRoundButton(canvas, c, isPressed, disabled, HudTokens.PANEL_EDGE)
+            val leftMs = if (spec != null) state.cooldownLeftMs(spec.id, nowMs) else 0L
+            val cooling = leftMs > 0L
+            val noMp = spec != null && me != null && spec.mpCost > 0 && me.mp < spec.mpCost
+            val edge = if (noMp) HudTokens.MP else HudTokens.PANEL_EDGE
+            drawRoundButton(canvas, c, isPressed, disabled || cooling || dead, edge)
+
             val inset = px(12)
             val box = IntRect(c.cx - c.radius + inset, c.cy - c.radius + inset, c.cx + c.radius - inset, c.cy + c.radius - inset)
-            actionIcon(i)?.let { drawIconIn(canvas, it, box, if (disabled) (255 * HudTokens.ALPHA_DISABLED).toInt() else 255) }
+            val iconAlpha = when {
+                disabled || dead -> (255 * HudTokens.ALPHA_DISABLED).toInt()
+                cooling || noMp -> 150
+                else -> 255
+            }
+            actionIcon(i)?.let { drawIconIn(canvas, it, box, iconAlpha) }
+
+            // 재사용 대기 — 시계방향으로 남은 비율을 어둡게 덮고 가운데에 남은 초를 쓴다.
+            if (cooling && spec != null) {
+                val ratio = state.cooldownRatio(spec.id, spec.cooldownMs, nowMs)
+                fill.shader = null
+                fill.color = HudTokens.withAlpha(HudTokens.INK, 0.66f)
+                rect.set(c.cx - c.radius.toFloat(), c.cy - c.radius.toFloat(), c.cx + c.radius.toFloat(), c.cy + c.radius.toFloat())
+                canvas.drawArc(rect, -90f, 360f * ratio, true, fill)
+                text(canvas, "${(leftMs + 999L) / 1000L}", c.cx.toFloat(), c.cy + tp(6f),
+                    HudTokens.TYPE_BODY, HudTokens.WHITE, Paint.Align.CENTER, shadow = true)
+            } else if (spec != null) {
+                // MP 비용 — 모자라면 붉게.
+                text(canvas, "${spec.mpCost}", c.cx.toFloat(), c.cy + tp(6f), HudTokens.TYPE_CAPTION,
+                    HudTokens.withAlpha(if (noMp) HudTokens.DANGER else HudTokens.MP, 0.95f), Paint.Align.CENTER, shadow = true)
+            }
+            text(canvas, "${i + 1}", (c.cx - c.radius * 0.72f), (c.cy - c.radius * 0.52f), HudTokens.TYPE_CAPTION,
+                HudTokens.GOLD_LIGHT, Paint.Align.CENTER, shadow = true)
         }
         val a = geo.autoCircle
         drawRoundButton(canvas, a, pressed(input, HudTarget.AUTO), disabled, HudTokens.MUTED)
@@ -1859,7 +2115,7 @@ class GameRenderer(
 
         val at = geo.attackCircle
         val attackPressed = pressed(input, HudTarget.ATTACK) || input.attackPressed
-        drawRoundButton(canvas, at, attackPressed, disabled, HudTokens.DANGER)
+        drawRoundButton(canvas, at, attackPressed, disabled || dead, HudTokens.DANGER)
         val glyph = (HudTokens.ICON_GRID * 3.2f * geo.scale).roundToInt()
         stroke.color = HudTokens.withAlpha(HudTokens.PAPER, 0.95f)
         stroke.strokeWidth = tp(3f)
@@ -1915,7 +2171,8 @@ class GameRenderer(
         val s = geo.scale
         val card = geo.targetCardRect
         panel(canvas, card, "panel-alert-combat")
-        val distance = chebyshev(me.mover.toX, me.mover.toY, entity.mover.toX, entity.mover.toY)
+        // 서버 전투 거리(맨해튼)로 보여 준다 — 카드에 적힌 숫자가 곧 사거리 판정이다.
+        val distance = m.eldarn.client.game.manhattan(me.mover.toX, me.mover.toY, entity.mover.toX, entity.mover.toY)
         text(canvas, clipped("${entity.name} Lv.${entity.level}", card.width - (170 * s), HudTokens.TYPE_CAPTION),
             card.left + (14 * s), card.top + (20 * s), HudTokens.TYPE_CAPTION, HudTokens.PAPER, shadow = true)
         text(canvas, "HP ${entity.hp}/${entity.maxHp} · ${distance}타일", card.right - (14 * s), card.top + (20 * s), HudTokens.TYPE_CAPTION,

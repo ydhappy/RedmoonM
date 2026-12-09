@@ -322,6 +322,13 @@ def check_protocol() -> None:
         # 첨부는 count× (string itemCode, string itemName, int32 quantity) 로 펼쳐 읽는다.
         "MailContentMsg": ["int64", "string", "string", "int64", "string", "int64", "int32",
                            "string", "string", "int32", "bool"],
+        # 전투·스킬·사망 — 정본 §5 (140·141·142·119·149). 149 는 count×대상 5필드까지 펼친다.
+        "CombatEventMsg": ["int32", "int32", "int32", "bool", "bool", "byte", "string", "int32"],
+        "DeathNoticeMsg": ["string", "string", "int32", "int32", "int32"],
+        "StatUpdateMsg": ["int32"] * 15,
+        "SkillCastResultMsg": ["bool", "uint16", "string", "string", "int32", "bool", "int32", "int32", "int32"],
+        "MvpEffectMsg": ["int32", "string", "int32", "int32", "int32", "int32", "int32",
+                         "int32", "int32", "int32", "bool", "bool"],
     }
     messages = open(os.path.join(JAVA, "m", "eldarn", "client", "protocol", "Messages.kt"), encoding="utf-8").read()
     for cls, want in expected.items():
@@ -343,7 +350,7 @@ def check_protocol() -> None:
         got = list(seq)
         if got != want:
             fail(f"필드 순서 불일치 {cls}: 클라이언트 {got} / 정본 {want}")
-    notes.append(f"메시지 필드 순서 {len(expected)}종 대조 (정본 개정 85bf8d1 포함)")
+    notes.append(f"메시지 필드 순서 {len(expected)}종 대조 (정본 개정 85bf8d1 + 전투·스킬 5종)")
 
 
 # ---------------------------------------------------------------- 6~8. 도메인 규칙

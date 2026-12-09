@@ -21,6 +21,13 @@ class FxState {
     @Volatile
     var skillIndex: Int = 0
 
+    /** 스킬 효과가 터지는 월드 좌표(대상 스킬이면 대상 발밑, 자기 스킬이면 내 발밑). */
+    @Volatile
+    var skillTargetX: Float = Float.NaN
+
+    @Volatile
+    var skillTargetY: Float = Float.NaN
+
     /** 화면 플래시 시작 시각(스킬 발동 0.15초). */
     @Volatile
     var flashAtMs: Long = 0L
@@ -34,10 +41,12 @@ class FxState {
         attackAngleDeg = angleDeg
     }
 
-    fun skill(nowMs: Long, index: Int = 0) {
+    fun skill(nowMs: Long, index: Int = 0, targetX: Float = Float.NaN, targetY: Float = Float.NaN) {
         skillAtMs = nowMs
         flashAtMs = nowMs
         skillIndex = index
+        skillTargetX = targetX
+        skillTargetY = targetY
     }
 
     fun selfHit(nowMs: Long) {

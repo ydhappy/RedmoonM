@@ -10,7 +10,6 @@ import java.io.IOException
  * onDraw 에서 디코드하지 않는다(프레임당 할당·GC 금지).
  *
  * 자산 경로는 이 저장소의 `assets/art` 규약을 그대로 따른다.
- *  - art/bg.png                        배경 원화(화면 cover)
  *  - art/dir/{class}-{0..7}-{dir}.png   8방향 × 4클래스 = 32장
  *  - art/chars-0..3 / monsters-0..4 / npc-0..2 / items-0..9 / skills-0..11
  */
@@ -42,8 +41,6 @@ class SpriteBank(private val assets: AssetManager) {
         return bitmap
     }
 
-    fun background(): Bitmap? = get(BG)
-
     fun directionSprite(classIndex: Int, directionIndex: Int): Bitmap? {
         val cls = CLASS_NAMES[classIndex.coerceIn(0, CLASS_NAMES.size - 1)]
         val dir = Direction8.NAMES[directionIndex.coerceIn(0, 7)]
@@ -74,12 +71,11 @@ class SpriteBank(private val assets: AssetManager) {
         return ok to CLASS_NAMES.size * 8
     }
 
-    /** HUD 가 쓰는 아이콘(아이템 10·스킬 12·몬스터 5·NPC 3·배경)까지 미리 읽는다. */
+    /** HUD 가 쓰는 아이콘(아이템 10·스킬 12·몬스터 5·NPC 3)까지 미리 읽는다. */
     fun preloadAll(): Pair<Int, Int> {
         var ok = 0
         var expected = 0
         val loaders: List<() -> Bitmap?> = buildList {
-            add { background() }
             for (c in CLASS_NAMES.indices) for (d in 0 until 8) add { directionSprite(c, d) }
             for (i in 0 until 4) add { charSprite(i) }
             for (i in 0 until 5) add { monsterSprite(i) }
@@ -95,7 +91,10 @@ class SpriteBank(private val assets: AssetManager) {
     }
 
     companion object {
-        const val BG = "art/bg.png"
+        /**
+         * 배경 원화 `art/bg.png`(3.4MB)는 화면 어디에도 그리지 않던 고아 자산이라
+         * 2026-12-10 경량화에서 제거했다(타이틀 배경은 `res/drawable-nodpi/eldarn_title.webp`).
+         */
 
         /** 인덱스 → 자산 접두어. 서버 직업 id(0~8)를 4종 아트로 매핑한다. */
         val CLASS_NAMES = arrayOf("knight", "archer", "mage", "priest")

@@ -31,11 +31,13 @@ import m.eldarn.client.audio.GameAudio
 import m.eldarn.client.audio.MusicDirector
 import m.eldarn.client.game.ChatLine
 import m.eldarn.client.game.Classes
+import m.eldarn.client.game.CombatPing
 import m.eldarn.client.net.GameClient
 import m.eldarn.client.net.NetworkMonitor
 import m.eldarn.client.perf.FrameLogger
 import m.eldarn.client.protocol.CharacterListMsg
 import m.eldarn.client.protocol.ChatBroadcastMsg
+import m.eldarn.client.protocol.DeathNoticeMsg
 import m.eldarn.client.protocol.EnterWorldMsg
 import m.eldarn.client.protocol.InventoryListMsg
 import m.eldarn.client.protocol.LoginResultMsg
@@ -570,7 +572,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                 selectedCharacterId = character.id
                 selectedCharacterName = character.name
                 // 8방향 아트(기사·궁수·술사·사제)로 직업을 맞춘다.
-                surface.setSelfClassIndex(m.eldarn.client.render.SpriteBank.classIndexOfJob(character.characterClass))
+                playClassIndex = m.eldarn.client.render.SpriteBank.classIndexOfJob(character.characterClass)
+                surface.setSelfClassIndex(playClassIndex)
                 client.setCharacterForResume(character.id, character.name)
                 client.enterWorld(character.id, character.name)
                 showStartPanel(false)
@@ -613,6 +616,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     private var selectedClassId = Classes.DEFAULT_ID
+
+    /** 지금 월드에서 조종 중인 캐릭터의 아트 클래스(0~3) — 스킬 3칸 선택에 쓴다. */
+    private var playClassIndex = 0
 
     /** 네 갈래 직업 — 2열. 고른 길만 금빛 테두리로 남긴다. */
     private fun buildClassGrid() {
@@ -799,7 +805,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         selectedCharacterId = target.id
         selectedCharacterName = target.name
         // 자동 입장도 수동 입장과 같은 8방향 아트를 쓰도록 직업을 맞춘다.
-        surface.setSelfClassIndex(m.eldarn.client.render.SpriteBank.classIndexOfJob(target.characterClass))
+        playClassIndex = m.eldarn.client.render.SpriteBank.classIndexOfJob(target.characterClass)
+        surface.setSelfClassIndex(playClassIndex)
         client.setCharacterForResume(target.id, target.name)
         client.enterWorld(target.id, target.name)
         showStartPanel(false)
@@ -919,6 +926,27 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         showNoticeBanner(text)
     }
 
+    /** 전투 결과는 렌더 스레드가 GameState 큐에서 직접 꺼낸다(여기서는 아무 일도 하지 않는다). */
+    override fun onCombat(ping: CombatPing) = Unit
+
+    /** 쓰러졌다 — 화면은 캔버스 사망 팝업이 맡고, 여기서는 소리·패널 정리·안내만 한다. */
+    override fun onDeath(notice: DeathNoticeMsg) {
+        surface.closeMenu()
+        showChatSheet(false)
+        inventorySheet.visibility = View.GONE
+        menuSheet.visibility = View.GONE
+        audio.playSfx("sfx-08-death", 1f)
+        val killer = notice.killerName.ifBlank { "알 수 없는 손" }
+        val penalty = if (notice.penaltyExp > 0) " · 경험치 -${notice.penaltyExp}" else ""
+        showNoticeBanner("${killer} 에게 쓰러졌다$penalty")
+    }
+
+    /** 부활했다(142 StatUpdate). */
+    override fun onRespawned() {
+        audio.playSfx("sfx-17-portal", 0.6f)
+        showNoticeBanner("일어났다 · 호흡을 고른다")
+    }
+
     override fun onError(code: Int, text: String, relatedOpcode: Int) {
         val message = text.ifBlank { ServerError.describe(code) }
         when (code) {
@@ -1034,7 +1062,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             } else {
                 state.targetId = hit.id
                 val me = state.self
-                val distance = if (me == null) 0 else m.eldarn.client.game.chebyshev(
+                val distance = if (me == null) 0 else m.eldarn.client.game.manhattan(
                     me.mover.toX, me.mover.toY, hit.mover.toX, hit.mover.toY,
                 )
                 client.state.showNotice("${hit.name} 고름 · 거리 ${distance}타일")
@@ -1061,7 +1089,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private fun attackEntity(target: m.eldarn.client.game.RenderEntity) {
         val state = client.state
         val me = state.self ?: return
-        val distance = m.eldarn.client.game.chebyshev(
+        val distance = m.eldarn.client.game.manhattan(
             me.mover.toX, me.mover.toY, target.mover.toX, target.mover.toY,
         )
         if (distance > ProtocolConstants.ATTACK_RANGE) {
@@ -1112,7 +1140,56 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     override fun onSkillLocked() {
-        Toast.makeText(this, "아직 열리지 않은 길이다", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "스킬 창은 다음 판에서 열린다", Toast.LENGTH_SHORT).show()
+    }
+
+    /** 스킬 한 칸을 눌렀다 — 판정·전송·연출은 [GameSurfaceView] 가 이미 마쳤다. */
+    override fun onSkill(index: Int) {
+        val spec = m.eldarn.client.render.SkillCatalog.forClass(playClassIndex).getOrNull(index)
+        val me = client.state.self
+        if (spec != null && me != null) {
+            // 연출은 화면이 이미 띄웠다. 여기서는 "무엇을 몇 MP 로 썼는지"만 조용히 남긴다.
+            client.state.appendSystem("${spec.name} · MP -${spec.mpCost}")
+        }
+    }
+
+    /** 사망 팝업의 부활 버튼을 눌렀다(Respawn(60) 은 화면이 이미 보냈다). */
+    override fun onRespawn() {
+        showNoticeBanner("일어서는 중…")
+    }
+
+    /** 스킬 창 — 직업별 3종의 비용·쿨다운·사거리와 지금 남은 쿨다운. */
+    override fun onOpenSkillBook() {
+        val now = System.currentTimeMillis()
+        val me = client.state.self
+        val skills = m.eldarn.client.render.SkillCatalog.forClass(playClassIndex)
+        val text = buildString {
+            for ((index, spec) in skills.withIndex()) {
+                val left = client.state.cooldownLeftMs(spec.id, now)
+                append("${index + 1}. ").append(spec.name)
+                append("  MP ").append(spec.mpCost)
+                append(" · 쿨 ").append(spec.cooldownMs / 1000).append("초")
+                if (spec.rangeTiles > 0) append(" · 사거리 ").append(spec.rangeTiles).append("타일")
+                else append(" · 자기 자신")
+                append("\n   ")
+                append(
+                    when {
+                        me == null -> "월드에 들어와야 쓸 수 있다"
+                        me.mp < spec.mpCost -> "마나 부족 (지금 ${me.mp})"
+                        left > 0 -> "재사용까지 ${(left + 999) / 1000}초"
+                        spec.needsTarget && client.state.targetId == null -> "대상을 고른 뒤 쓴다"
+                        else -> "지금 쓸 수 있다"
+                    }
+                )
+                append("\n")
+            }
+            append("\nMP ${me?.mp ?: 0}/${me?.maxMp ?: 0}")
+        }
+        AlertDialog.Builder(this)
+            .setTitle("스킬 · ${Classes.nameOf(playClassIndex)}")
+            .setMessage(text)
+            .setPositiveButton(getString(R.string.action_close), null)
+            .show()
     }
 
     override fun onOpenCharacter() {

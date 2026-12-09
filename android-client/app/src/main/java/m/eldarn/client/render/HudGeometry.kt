@@ -301,6 +301,24 @@ class HudGeometry(
         expRect.top - px(LayoutContract.EXP_LABEL_GAP),
     )
 
+    /** 사망 팝업(화면 정중앙). 부활 카운트다운·이유를 담고 화면을 어둡게 덮는다. */
+    val deathPanelRect: IntRect = run {
+        val w = (560 * scale).roundToInt()
+        val h = (320 * scale).roundToInt()
+        val left = (safeLeft + safeRight) / 2 - w / 2
+        val top = (safeTop + safeBottom) / 2 - h / 2
+        IntRect(left, top, left + w, top + h)
+    }
+
+    /** 사망 팝업의 "지금 일어난다" 버튼(터치 120px=48dp 이상). */
+    val deathButtonRect: IntRect = run {
+        val w = maxOf(px(300), px(LayoutContract.TOUCH) * 2)
+        val h = maxOf(px(96), px(LayoutContract.TOUCH))
+        val left = deathPanelRect.centerX - w / 2
+        val top = deathPanelRect.bottom - px(40) - h
+        IntRect(left, top, left + w, top + h)
+    }
+
     // ---------------------------------------------------------------- 터치
 
     /** 채팅 사각형(접힘/펼침). 아래 기준선은 고정이라 펼치면 위로 자란다. */

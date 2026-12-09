@@ -236,6 +236,188 @@ class EntityLeaveMsg(val ids: List<Int>) {
     }
 }
 
+/**
+ * 전투 이벤트(140) — 기본 공격·몬스터 타격·스킬 피해의 확정 결과.
+ * damageKind: 0 물리 · 1 마법 · 2 광역 · 3 보스 · 4 기타.
+ * damage 0 + !critical + !killed 이면 회피(MISS)다(PvP 한정, 몬스터는 항상 맞는다).
+ */
+class CombatEventMsg(
+    val attackerEntityId: Int,
+    val targetEntityId: Int,
+    val damage: Int,
+    val critical: Boolean,
+    val killed: Boolean,
+    val damageKind: Int,
+    val skillId: String,
+    val targetHpLeft: Int,
+) {
+    companion object {
+        const val KIND_PHYSICAL = 0
+        const val KIND_MAGIC = 1
+        const val KIND_AOE = 2
+        const val KIND_BOSS = 3
+        const val KIND_OTHER = 4
+
+        fun parse(body: ByteArray): CombatEventMsg {
+            val r = PacketReader(body)
+            return CombatEventMsg(
+                attackerEntityId = r.readInt32(),
+                targetEntityId = r.readInt32(),
+                damage = r.readInt32(),
+                critical = r.readBool(),
+                killed = r.readBool(),
+                damageKind = r.readByte(),
+                skillId = r.readString(),
+                targetHpLeft = r.readInt32(),
+            )
+        }
+    }
+}
+
+/** 사망 통보(141) — 쓰러진 본인에게만 온다. respawnSeconds 뒤 서버가 자동 부활시킨다. */
+class DeathNoticeMsg(
+    val killerName: String,
+    val message: String,
+    val penaltyExp: Int,
+    val respawnSeconds: Int,
+    val honorChange: Int,
+) {
+    companion object {
+        fun parse(body: ByteArray): DeathNoticeMsg {
+            val r = PacketReader(body)
+            return DeathNoticeMsg(
+                killerName = r.readString(),
+                message = r.readString(),
+                penaltyExp = r.readInt32(),
+                respawnSeconds = r.readInt32(),
+                honorChange = r.readInt32(),
+            )
+        }
+    }
+}
+
+/** 능력치 갱신(142) — 부활·장비 변경 뒤 HP/MP 확정치. */
+class StatUpdateMsg(
+    val str: Int,
+    val spr: Int,
+    val dex: Int,
+    val pow: Int,
+    val statPoints: Int,
+    val honor: Int,
+    val attackPhysical: Int,
+    val attackMagic: Int,
+    val defense: Int,
+    val accuracy: Int,
+    val evasion: Int,
+    val hp: Int,
+    val maxHp: Int,
+    val mp: Int,
+    val maxMp: Int,
+) {
+    companion object {
+        fun parse(body: ByteArray): StatUpdateMsg {
+            val r = PacketReader(body)
+            return StatUpdateMsg(
+                str = r.readInt32(),
+                spr = r.readInt32(),
+                dex = r.readInt32(),
+                pow = r.readInt32(),
+                statPoints = r.readInt32(),
+                honor = r.readInt32(),
+                attackPhysical = r.readInt32(),
+                attackMagic = r.readInt32(),
+                defense = r.readInt32(),
+                accuracy = r.readInt32(),
+                evasion = r.readInt32(),
+                hp = r.readInt32(),
+                maxHp = r.readInt32(),
+                mp = r.readInt32(),
+                maxMp = r.readInt32(),
+            )
+        }
+    }
+}
+
+/** 스킬 시전 결과(119) — 정본 22 `SkillCast` 응답. */
+class SkillCastResultMsg(
+    val success: Boolean,
+    val code: Int,
+    val message: String,
+    val skillId: String,
+    val damage: Int,
+    val critical: Boolean,
+    val targetsHit: Int,
+    val mpLeft: Int,
+    val cooldownMs: Int,
+) {
+    companion object {
+        fun parse(body: ByteArray): SkillCastResultMsg {
+            val r = PacketReader(body)
+            return SkillCastResultMsg(
+                success = r.readBool(),
+                code = r.readUInt16(),
+                message = r.readString(),
+                skillId = r.readString(),
+                damage = r.readInt32(),
+                critical = r.readBool(),
+                targetsHit = r.readInt32(),
+                mpLeft = r.readInt32(),
+                cooldownMs = r.readInt32(),
+            )
+        }
+    }
+}
+
+/** MVP 스킬이 맞춘 대상 하나(149 안). */
+class MvpEffectTargetMsg(
+    val entityId: Int,
+    val damage: Int,
+    val hpLeft: Int,
+    val killed: Boolean,
+    val critical: Boolean,
+)
+
+/**
+ * MVP 스킬 결과(149) — 정본 68 `MvpUseSkill` 응답. MVP 프로필의 실제 스킬 경로다.
+ * 회복 스킬의 `damage` 는 회복량이다.
+ */
+class MvpEffectMsg(
+    val skillId: Int,
+    val code: String,
+    val x: Int,
+    val y: Int,
+    val mpLeft: Int,
+    val cooldownMs: Int,
+    val targets: List<MvpEffectTargetMsg>,
+) {
+    companion object {
+        fun parse(body: ByteArray): MvpEffectMsg {
+            val r = PacketReader(body)
+            val skillId = r.readInt32()
+            val code = r.readString()
+            val x = r.readInt32()
+            val y = r.readInt32()
+            val mpLeft = r.readInt32()
+            val cooldownMs = r.readInt32()
+            val count = r.readInt32()
+            if (count < 0 || count > 32) throw ProtocolException("스킬 대상 수가 이상합니다: $count")
+            val targets = ArrayList<MvpEffectTargetMsg>(count)
+            repeat(count) {
+                targets.add(
+                    MvpEffectTargetMsg(
+                        entityId = r.readInt32(),
+                        damage = r.readInt32(),
+                        hpLeft = r.readInt32(),
+                        killed = r.readBool(),
+                        critical = r.readBool(),
+                    )
+                )
+            }
+            return MvpEffectMsg(skillId, code, x, y, mpLeft, cooldownMs, targets)
+        }
+    }
+}
+
 /** 우편 결과(128) — 읽음·수령·삭제 응답. */
 class MailResultMsg(
     val success: Boolean,
@@ -453,6 +635,34 @@ object ClientMessages {
         w.writeUInt16(sequence and 0xFFFF)
         return FrameCodec.encode(Op.ATTACK, w.toByteArray())
     }
+
+    /**
+     * MvpUseSkill(68){int32 skillId, int32 targetId(0 = 자기 자신)} — MVP 프로필의 주 스킬 경로.
+     * 응답은 MvpEffect(149)다(대상별 피해·치명타·처치·남은 HP).
+     */
+    fun mvpUseSkill(skillId: Int, targetId: Int): ByteArray {
+        val w = PacketWriter()
+        w.writeInt32(skillId)
+        w.writeInt32(targetId)
+        return FrameCodec.encode(Op.MVP_USE_SKILL, w.toByteArray())
+    }
+
+    /**
+     * SkillCast(22){string skillId, int32 targetEntityId, int32 targetX, int32 targetY, uint16 sequence} —
+     * 정본 경로(습득한 스킬만). 응답은 SkillCastResult(119).
+     */
+    fun skillCast(skillId: String, targetEntityId: Int, targetX: Int, targetY: Int, sequence: Int): ByteArray {
+        val w = PacketWriter()
+        w.writeString(skillId)
+        w.writeInt32(targetEntityId)
+        w.writeInt32(targetX)
+        w.writeInt32(targetY)
+        w.writeUInt16(sequence and 0xFFFF)
+        return FrameCodec.encode(Op.SKILL_CAST, w.toByteArray())
+    }
+
+    /** Respawn(60) — 빈 바디. */
+    fun respawn(): ByteArray = FrameCodec.encode(Op.RESPAWN, ByteArray(0))
 
     /** ChatRequestEx(text, scope, target). target 은 귓속말(5)에서만 쓰고, 아니면 "". */
     fun chat(text: String, scope: Int, target: String = ""): ByteArray {

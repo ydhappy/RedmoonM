@@ -232,6 +232,11 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private var loadingEnteredAt = 0L
 
     private fun showLoading(show: Boolean) {
+        // 재개가 빨라 스냅샷이 이미 도착한 뒤에 부르는 경우 — 빈 로딩을 띄우지 않는다.
+        if (show && client.phase == GameClient.Phase.IN_WORLD && client.state.self != null) {
+            loadingOverlay.visibility = View.GONE
+            return
+        }
         loadingOverlay.visibility = if (show) View.VISIBLE else View.GONE
         if (show) {
             loadingEnteredAt = System.currentTimeMillis()

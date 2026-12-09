@@ -9,6 +9,7 @@ rm -rf "$LOG"; mkdir -p "$LOG"
 rm -f "$RUN/eldarn.db" "$RUN/eldarn.db-wal" "$RUN/eldarn.db-shm"
 
 cd "$(dirname "$0")/.."
+ROOT=$(pwd)
 export Game__DatabasePath="$RUN/eldarn.db"
 export Game__StartingGold=20000
 export Game__BindAddress=127.0.0.1
@@ -19,9 +20,9 @@ export ASPNETCORE_ENVIRONMENT=Development
 DOTNET=/workspace/.dotnet/dotnet
 SIM="$DOTNET tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll"
 
-$DOTNET src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --contentRoot src/Eldarn.Host --urls http://127.0.0.1:5556 > "$LOG/host.log" 2>&1 &
+$DOTNET src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --contentRoot "$ROOT/src/Eldarn.Host" --urls http://127.0.0.1:5556 > "$LOG/host.log" 2>&1 &
 HOST_PID=$!
-$DOTNET src/Eldarn.Manager/bin/Release/net8.0/Eldarn.Manager.dll --contentRoot src/Eldarn.Manager --urls http://127.0.0.1:8080 > "$LOG/manager.log" 2>&1 &
+$DOTNET src/Eldarn.Manager/bin/Release/net8.0/Eldarn.Manager.dll --contentRoot "$ROOT/src/Eldarn.Manager" --urls http://127.0.0.1:8080 > "$LOG/manager.log" 2>&1 &
 MANAGER_PID=$!
 
 for i in $(seq 1 40); do

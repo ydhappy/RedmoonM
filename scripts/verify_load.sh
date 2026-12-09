@@ -5,13 +5,14 @@ export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 RUN=/workspace/run; LOG=$RUN/logs-load; rm -rf "$LOG"; mkdir -p "$LOG"
 rm -f "$RUN/load.db" "$RUN/load.db-wal" "$RUN/load.db-shm"
 cd "$(dirname "$0")/.."
+ROOT=$(pwd)
 export Game__DatabasePath="$RUN/load.db"
 export Game__BindAddress=127.0.0.1
 export Game__InternalKey=dev-internal-key-change-me
 export Game__HostBaseUrl=http://127.0.0.1:5556
 DOTNET=/workspace/.dotnet/dotnet
 SIM="$DOTNET tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll"
-$DOTNET src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --contentRoot src/Eldarn.Host --urls http://127.0.0.1:5556 > "$LOG/host.log" 2>&1 &
+$DOTNET src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --contentRoot "$ROOT/src/Eldarn.Host" --urls http://127.0.0.1:5556 > "$LOG/host.log" 2>&1 &
 HOST_PID=$!
 for i in $(seq 1 40); do curl -s --noproxy '*' http://127.0.0.1:5556/health >/dev/null 2>&1 && break; sleep 1; done
 BEFORE=$(curl -s --noproxy '*' http://127.0.0.1:5556/metrics | grep -E "^eldarn_frames_(in|out)_total" | tr '\n' ' ')

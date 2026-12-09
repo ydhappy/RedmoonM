@@ -2,10 +2,10 @@
 
 - 작업일: 2026-12-10 (KST)
 - 브랜치: `client-eldarn` (기준 `751b8c7`)
-- 적용 자산: ① 캐릭터 4직업×8방향×10모션 · ② 몬스터 5종×8방향×5모션 · ③ 아이소 타일 284종 + 루프 40 + 수관
+- 적용 자산: ① 캐릭터 4직업×8방향×10모션 · ② 몬스터 5종×8방향×5모션 · ③ 아이소 타일 288종 + 루프 40 + 수관
   - ③은 **2026-12-10 보완본**(`work/eldarn-art-tech001-tiles/`, `eldarn-art-tech001-tiles-v1.zip` 4.5MB) 기준으로 재편입했다.
 - 편입 경로: `android-client/tools/build_tech001_assets.py` (assets 복사 + `Tech001Tables.kt` 생성)
-- 검수: `android-client/tools/art_gate_v2.py` **16검사 전부 PASS**
+- 검수: `android-client/tools/art_gate_v2.py` **25검사 전부 PASS**
 
 ---
 
@@ -16,7 +16,7 @@
 | 캐릭터 10모션 상태머신 + 8방향 + draw-order | `render/MotionState.kt`(10모션 enum·재생 창), `iso/DrawOrder.kt`(320행 표), `render/GameRenderer.drawTechCharacter` | 37건 Kotlin 시험 통과 · 공격 8프레임이 420ms 창 안에서 전부 재생 |
 | 이동 4.0타일/초 유지 + 이동 잔효과 | `game/MoveSpeed.kt` **무변경**, `iso/FootprintFx.kt`(발자국·먼지·잔상) | 시험: 1초 걷기 8~10스텝, 발자국 링버퍼·수명, 달리기 먼지·잔상 |
 | 몬스터 5종×8방향×5모션 + 접지 그림자 분리 + 배율표 | `render/Tech001Bank`, `GameRenderer.drawTechMonster`, `render/Tech001Monsters.kt` | 표시 신체높이 49·65·97·130·194px(4.5~18%) 시험 잠금 |
-| 아이소 타일 284 + 8프레임 루프 + 수관 분리·페이드 | `iso/TilePalette.kt`, `iso/WorldDecor.kt`, `render/IsoWorldRenderer.kt`, `iso/FootprintFx.CanopyFade` | 게이트 G5(반복 0~0.75%) · G7(페이드 알파 0.42) |
+| 아이소 타일 288 + 8프레임 루프 + 수관 분리·페이드 | `iso/TilePalette.kt`, `iso/WorldDecor.kt`, `render/IsoWorldRenderer.kt`, `iso/FootprintFx.CanopyFade` | 게이트 G5(반복 0~0.75%) · G7(페이드 알파 0.42) |
 | 1920×1080 골든 씬 3종 | `android-client/tools/golden/GoldenScenes.kt` | `docs/evidence/tech001-golden/scene-{1,2,3}-*.png` + `report.json` |
 
 ---
@@ -73,7 +73,7 @@
 
 - 기존 서버 인덱스(0 늑대·1 해골·2 슬라임·3 오크·4 골렘) ↔ ② 순서 대응은 `render/Tech001Monsters.kt`(시험 잠금).
 
-## 6. 아이소 타일 284종 · 루프 · 수관
+## 6. 아이소 타일 288종(평면 지붕 판 4종 포함) · 루프 · 수관
 
 - `iso/TilePalette.kt` — 지형 코드(0~14) → 재질 → 타일.
   - 물: 육지 이웃이 하나라도 있으면 `shore_mXX`(비트 = 육지 이웃), 없으면 물 기본 + **8프레임 루프** 덧그림.
@@ -93,7 +93,7 @@
 |---|---:|---:|---|
 | 캐릭터 아틀라스 | 12 | 12.2MB | 직업 페이지 2장(2048² ARGB ≈ 16MB/장) 지연 디코드, 내 직업만 유지 |
 | 몬스터 | 2,000 | 12.5MB | 필요한 프레임만 디코드 |
-| 타일·수관 | 284 | 1.3MB | 지연 캐시 |
+| 타일·수관 | 288 | 1.3MB | 지연 캐시 |
 | 루프 | 40 | 0.2MB | 지연 캐시 |
 | **합계** | **2,337** | **25.9MB** | 몬스터 프레임 LRU 96장(≈7.5MB) · 청크 LRU 16장(≈8MB) |
 
@@ -131,7 +131,7 @@ G4 외곽선   검은 외곽선(V<0.03) 최대 0.444% · 총 4px · 표본 18
 G5 반복     0.75% / 0.00% / 0.27% (≤3%)
 G6 캐릭터   135.0px = 12.50%
 G7 수관     3-canopy 페이드 24장 · 최소알파 0.42
-G8 자산     타일 284 · 루프 40 · 몬스터 2,000 · 캐릭터 아틀라스 12
+G8 자산     타일 288 · 루프 40 · 몬스터 2,000 · 캐릭터 아틀라스 12
 ```
 
 ## 10. 알려진 한계 (숨기지 않고 기록)

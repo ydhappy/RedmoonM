@@ -110,11 +110,11 @@ object TilePalette {
      * 기본 변형 선택 — **좌표 해시**로 섞되 이웃과 같은 변형이 붙지 않게 한다.
      *
      * 이전 식 `(3u+5v+coarse) % n` 은 이웃과 겹치지 않는 대신 **대각선으로 같은 변형이
-     * 이어져** 판석 바닥에 줄무늬 띠가 보였다(육안 검수 3번). 지금은 2×2 블록 해시에
-     * 패리티(0..3)를 더한다.
-     *  · 같은 2×2 블록 안 네 칸은 서로 다른 네 값을 갖는다.
-     *  · 동·서·남·북 이웃은 패리티가 ±1 달라 값이 절대 같지 않다.
-     *  · 블록 해시가 2칸마다 새로 뽑히므로 대각선 띠도 남지 않는다.
+     * 이어져** 판석 바닥에 줄무늬 띠가 보였다(육안 검수 3번). 2×2 블록(9406454)에서도
+     * 광장 판석에 대각선 반복이 남아(2026-12-10 요청) **4×4 블록**으로 넓혔다.
+     *  · 같은 4×4 블록 안 열여섯 칸은 서로 다른 오프셋(0..15)을 받는다.
+     *  · 오프셋은 블록마다 (홀수 배율, 시작값)이 달라 블록 경계에서도 대각선이 이어지지 않는다.
+     *  · 동·남 이웃과 값이 겹치면 [variantIndex] 가 한 칸씩 밀어 절대 같지 않게 한다.
      */
     fun variantIndex(u: Int, v: Int, count: Int): Int {
         if (count <= 1) return 0
@@ -129,28 +129,20 @@ object TilePalette {
         return base
     }
 
+    /** 변형 블록 한 변의 칸 수 — 4×4(256px)마다 해시를 새로 뽑는다. */
+    const val VARIANT_BLOCK = 4
+
     private fun blockVariant(u: Int, v: Int, count: Int): Int {
-        val bu = Math.floorDiv(u, 2)
-        val bv = Math.floorDiv(v, 2)
+        val bu = Math.floorDiv(u, VARIANT_BLOCK)
+        val bv = Math.floorDiv(v, VARIANT_BLOCK)
         val block = (IsoGrid.hash01(bu, bv, 29) * count).toInt().coerceIn(0, count - 1)
-        val parity = (u and 1) + 2 * (v and 1)
-        // 패리티 → 변형 오프셋 순서를 블록마다 섞는다. 고정 순서(0,1,2,3)로 두면
-        // 2×2 블록마다 같은 방향의 밝기 배열이 생겨 대각선 띠로 보인다.
-        val p = (IsoGrid.hash01(bu, bv, 37) * PERM.size).toInt().coerceIn(0, PERM.size - 1)
-        return (block + PARITY_PERM[p][parity]) % count
+        val cell = ((u and 3) shl 2) or (v and 3)                 // 블록 안 0..15
+        // 오프셋 = (cell × 홀수 + 시작값) & 15 — 홀수 배수라 블록 안 열여섯 칸이 모두 다르다.
+        val p = (IsoGrid.hash01(bu, bv, 37) * 8).toInt().coerceIn(0, 7)
+        val q = (IsoGrid.hash01(bu, bv, 41) * 16).toInt().coerceIn(0, 15)
+        val off = (cell * (2 * p + 1) + q) and 15
+        return (block + off % count) % count
     }
-
-    /** 네 패리티 순서 — 블록마다 하나를 골라 쓴다. */
-    private val PARITY_PERM = arrayOf(
-        intArrayOf(0, 1, 2, 3),
-        intArrayOf(0, 2, 1, 3),
-        intArrayOf(1, 0, 3, 2),
-        intArrayOf(2, 3, 0, 1),
-        intArrayOf(3, 1, 2, 0),
-        intArrayOf(1, 3, 0, 2),
-    )
-
-    private val PERM = PARITY_PERM
 
     /**
      * 기본 타일 **좌우 반전** 여부 — 참이면 그릴 때 수평으로 뒤집는다.

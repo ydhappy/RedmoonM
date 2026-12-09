@@ -75,6 +75,20 @@ object TerrainLight {
         return top + (bot - top) * fy
     }
 
+    /** 512px 얼룩 **밝은 점** 알파 — 판석(광장)은 한 단계 더, 숲은 조금 더 올렸다(2026-12-10 요청). */
+    fun blotchLightAlpha(tone: Int): Float = when (tone) {
+        TONE_STONE -> 0.095f      // 이전 0.075
+        TONE_FOREST -> 0.084f     // 이전 0.075
+        else -> 0.075f
+    }
+
+    /** 512px 얼룩 **어두운 점** 알파 — 밝은 점과 같은 방향으로 함께 올린다. */
+    fun blotchDarkAlpha(tone: Int): Float = when (tone) {
+        TONE_STONE -> 0.130f      // 이전 0.105
+        TONE_FOREST -> 0.116f     // 이전 0.105
+        else -> 0.105f
+    }
+
     /**
      * 512px 얼룩의 채널 배율. 밝은 얼룩은 톤 쪽으로 색이 돌고, 어두운 얼룩은 눌린다.
      * 숲은 초록 쪽(수관 그늘/볕), 석조는 따뜻한 쪽(햇볕 든 판석)으로 기울인다.
@@ -83,14 +97,16 @@ object TerrainLight {
         val b = blotch(u, v)
         when (tone) {
             TONE_FOREST -> {
-                out[0] = 1f + 0.075f * b
-                out[1] = 1f + 0.115f * b
-                out[2] = 1f + 0.055f * b
+                // 전투 씬 잔디의 512px 얼룩 대비를 조금 더(2026-12-10 요청).
+                out[0] = 1f + 0.085f * b
+                out[1] = 1f + 0.130f * b
+                out[2] = 1f + 0.062f * b
             }
             TONE_STONE -> {
-                out[0] = 1f + 0.045f * b
-                out[1] = 1f + 0.038f * b
-                out[2] = 1f + 0.028f * b
+                // 광장 판석의 대각선 반복을 더 깨도록 512px 얼룩을 한 단계 상향(2026-12-10 요청).
+                out[0] = 1f + 0.058f * b
+                out[1] = 1f + 0.049f * b
+                out[2] = 1f + 0.036f * b
             }
             else -> {
                 out[0] = 1f + 0.045f * b

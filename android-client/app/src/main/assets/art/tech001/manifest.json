@@ -43,9 +43,9 @@
   ]
  },
  "inventory": {
-  "bytes": 27148115,
-  "files": 2337,
-  "mb": 25.89
+  "bytes": 27143625,
+  "files": 2341,
+  "mb": 25.88
  },
  "monsters": {
   "count": 5,
@@ -77,7 +77,7 @@
   ]
  },
  "tiles": {
-  "count": 284,
+  "count": 288,
   "loop_groups": {
    "brazier": 8,
    "brazier_glow": 8,

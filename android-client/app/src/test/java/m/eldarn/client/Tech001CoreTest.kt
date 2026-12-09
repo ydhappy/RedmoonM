@@ -5,6 +5,7 @@ import m.eldarn.client.iso.DrawOrder
 import m.eldarn.client.iso.FootprintFx
 import m.eldarn.client.iso.IsoCamera
 import m.eldarn.client.iso.IsoGrid
+import m.eldarn.client.iso.RoofPanels
 import m.eldarn.client.iso.Tech001Tables
 import m.eldarn.client.iso.TerrainLight
 import m.eldarn.client.iso.TilePalette
@@ -297,10 +298,10 @@ class Tech001CoreTest {
 
     @Test
     fun assetTablesAreConsistent() {
-        assertEquals(284, Tech001Tables.TILE_COUNT)
-        assertEquals(284, Tech001Tables.TILE_IDS.size)
-        assertEquals(284, Tech001Tables.TILE_FILES.size)
-        assertEquals(284, Tech001Tables.TILE_W.size)
+        assertEquals(288, Tech001Tables.TILE_COUNT)
+        assertEquals(288, Tech001Tables.TILE_IDS.size)
+        assertEquals(288, Tech001Tables.TILE_FILES.size)
+        assertEquals(288, Tech001Tables.TILE_W.size)
         assertEquals("캐릭터 프레임/직업 512", 512, Tech001Tables.CHAR_FRAMES_PER_CLASS)
         // 프레임 → 아틀라스 좌표가 페이지(2048) 안에 들어온다.
         var maxIdx = 0
@@ -358,14 +359,14 @@ class Tech001CoreTest {
                 if (TilePalette.variantIndex(u, v, n) == TilePalette.variantIndex(u, v + 1, n)) dupSouth++
             }
         }
-        // 2×2 블록 **안**에서는 절대 겹치지 않고, 블록 경계에서만 해시가 바뀌어 드물게 겹친다.
+        // 4×4 블록 **안**에서는 절대 겹치지 않고, 블록 경계에서만 해시가 바뀌어 드물게 겹친다.
         assertTrue("동쪽 이웃 중복 낮음: $dupEast", dupEast <= 1600 / 20)
         assertTrue("남쪽 이웃 중복 낮음: $dupSouth", dupSouth <= 1600 / 20)
     }
 
     @Test
     fun tileVariantsSpreadAcrossPatches() {
-        // 2×2 블록 패리티 순서를 블록마다 섞었으므로 16×16 안에 변형이 고루 퍼져야 한다.
+        // 4×4 블록 오프셋(홀수 배율·시작값)을 블록마다 섞었으므로 16×16 안에 변형이 고루 퍼져야 한다.
         val seen = HashSet<Int>()
         for (v in 0 until 16) for (u in 0 until 16) seen.add(TilePalette.variantIndex(u, v, 8))
         assertEquals("8변형 전부 사용", 8, seen.size)
@@ -378,6 +379,24 @@ class Tech001CoreTest {
         }
         val ratio = diagSame.toDouble() / (31.0 * 31.0)
         assertTrue("대각선 동일 비율 낮음: $ratio", ratio < 0.20)
+    }
+
+    @Test
+    fun tileVariantBlockIsFourByFour() {
+        // 2026-12-10 요청: 광장 판석 대각선 반복을 더 깨려고 변형 블록을 2×2 → 4×4 로 넓혔다.
+        assertEquals(4, TilePalette.VARIANT_BLOCK)
+        val n = Tech001Tables.MAT_FLAGSTONE.size
+        // 한 4×4 블록 안에서 열여섯 칸의 값이 최소 네 가지 이상으로 흩어진다(8변형 기준 8가지).
+        val seen = HashSet<Int>()
+        for (v in 0 until 4) for (u in 0 until 4) seen.add(TilePalette.variantIndex(u, v, n))
+        assertTrue("4×4 블록 안 변형 가짓수 ${seen.size}", seen.size >= 4)
+        // 블록 경계를 넘는 대각선(같은 변형이 줄줄이) 비율도 2×2 때보다 낮아야 한다.
+        var diagSame = 0
+        for (v in 1 until 41) for (u in 0 until 40) {
+            if (TilePalette.variantIndex(u, v, n) == TilePalette.variantIndex(u + 1, v - 1, n)) diagSame++
+        }
+        val ratio = diagSame.toDouble() / (40.0 * 40.0)
+        assertTrue("대각선 동일 비율 $ratio", ratio < 0.18)
     }
 
     @Test
@@ -508,5 +527,134 @@ class Tech001CoreTest {
             }
         }
         assertTrue("광장에 우물이 배치된다", found > 0)
+    }
+
+    // ---------------------------------------------------------------- 평면 지붕 판 4종(2026-12-10)
+
+    @Test
+    fun roofPanelKindsAreMappedToTiles() {
+        assertEquals(4, RoofPanels.KINDS)
+        assertEquals(RoofPanels.KIND_PLANK, RoofPanels.kindOf("plank"))
+        assertEquals(RoofPanels.KIND_TILE, RoofPanels.kindOf("tile"))
+        assertEquals(RoofPanels.KIND_THATCH, RoofPanels.kindOf("thatch"))
+        assertEquals(RoofPanels.KIND_SLATE, RoofPanels.kindOf("slate"))
+        for (k in 0 until RoofPanels.KINDS) {
+            val idx = RoofPanels.panelTile(k)
+            assertTrue("판 타일 ${RoofPanels.kindName(k)}", idx >= 0)
+            assertEquals("판 타일 이름", "tile.building.roof_flat_" + RoofPanels.kindName(k),
+                Tech001Tables.TILE_IDS[idx])
+            // 판은 64×64 정사각이고 앵커가 다이아몬드 중심(32,16)이다.
+            assertEquals("판 폭", 64, Tech001Tables.TILE_W[idx])
+            assertEquals("판 높이", 64, Tech001Tables.TILE_H[idx])
+            assertEquals("판 앵커 x", 32, Tech001Tables.TILE_AX[idx])
+            assertEquals("판 앵커 y", 16, Tech001Tables.TILE_AY[idx])
+        }
+        // 종류 번호 정규화
+        assertEquals(RoofPanels.KIND_PLANK, RoofPanels.normalize(4))
+        assertEquals(RoofPanels.KIND_SLATE, RoofPanels.normalize(-1))
+    }
+
+    @Test
+    fun roofPanelKindIsDeterministicPerFootprint() {
+        // 같은 자리는 언제나 같은 판 — 네 종류가 모두 나와야 한다.
+        val seen = HashSet<Int>()
+        for (v in 0 until 40) for (u in 0 until 40) {
+            val k = RoofPanels.kindFor(u, v)
+            assertTrue("종류 범위", k in 0 until RoofPanels.KINDS)
+            assertEquals("결정적", k, RoofPanels.kindFor(u, v))
+            seen.add(k)
+        }
+        assertEquals("네 종류 모두 사용", 4, seen.size)
+    }
+
+    @Test
+    fun roofPanelToneJitterStaysWithinSixPercent() {
+        // 판 사이 톤 지터는 ±3% 이내 — 한 판 안(±6%)과 별개로 이웃 판만 살짝 다르게.
+        val steps = HashSet<Int>()
+        for (v in 0 until 30) for (u in 0 until 30) {
+            val g = RoofPanels.panelGain(u, v)
+            assertTrue("지터 범위 $g", g in 0.965f..1.035f)
+            steps.add(RoofPanels.jitterStep(u, v))
+        }
+        assertTrue("지터 단계 ${steps.size}", steps.size >= 3)
+    }
+
+    @Test
+    fun roofDeckSitsOnWallTopAndPanelsTileFootprint() {
+        val cam = IsoCamera(960f, 604.8f, 1f, 46f, 48f)
+        val q = FloatArray(8)
+        // (36,40) 6×4 — 판면은 타일 모서리를 지나 발자국을 정확히 덮는다.
+        RoofPanels.deckQuad(36, 40, 6, 4, cam, q, 73f)
+        val northX = cam.footX(36f, 40f)
+        val northY = cam.footY(36f, 40f) - IsoGrid.HALF_H - 73f
+        assertEquals("북쪽 모서리 x", northX, q[0], 0.01f)
+        assertEquals("북쪽 모서리 y", northY, q[1], 0.01f)
+        // 판면 높이는 2층 벽 꼭대기 + 1px 이어야 벽 꼭대기 띠가 비치지 않는다.
+        val spots = ArrayList<WorldDecor.Spot>()
+        val shadows = ArrayList<WorldDecor.Shadow>()
+        WorldDecor.building(36, 40, 6, 4, 0.30f, spots, shadows, RoofPanels.KIND_TILE)
+        val sh = shadows.first()
+        val wallH = WorldDecor.WALL_H[((0.30f * WorldDecor.WALL_H.size).toInt())]
+        assertEquals("지붕 높이", WorldDecor.STORY_LIFT + wallH + 17f, sh.roofZ, 0.001f)
+        assertEquals("판 종류", RoofPanels.KIND_TILE, sh.roofKind)
+        val deck = spots.first { it.roofDeck }
+        assertEquals("판면 Spot 자리", 36, deck.u)
+        assertEquals("판면 Spot 높이", sh.roofZ, deck.z, 0.001f)
+        assertEquals("판면 폭", 6, deck.wide)
+        assertEquals("판면 깊이", 4, deck.deep)
+        // 판 하나가 발자국 한 칸을 덮는다(6×4 = 24장).
+        assertEquals("판 장수", 24, deck.wide * deck.deep)
+    }
+
+    @Test
+    fun ridgeIsOneLineAndEaveIsDarkerByFourSteps() {
+        val cam = IsoCamera(960f, 604.8f, 1f, 46f, 48f)
+        val q = FloatArray(8)
+        val r = FloatArray(8)
+        val e = FloatArray(8)
+        RoofPanels.deckQuad(36, 40, 6, 4, cam, q, 73f)
+        RoofPanels.ridgeSegments(36, 40, 6, 4, cam, r, 73f)
+        RoofPanels.eaveSegments(36, 40, 6, 4, cam, e, 73f)
+        // 용마루 = 북 → 동, 북 → 서 (뒤쪽 두 변)
+        assertEquals(q[0], r[0], 0.01f)
+        assertEquals(q[2], r[2], 0.01f)
+        assertEquals(q[0], r[4], 0.01f)
+        assertEquals(q[6], r[6], 0.01f)
+        // 처마 = 서 → 남, 남 → 동 (앞쪽 두 변)
+        assertEquals(q[6], e[0], 0.01f)
+        assertEquals(q[4], e[2], 0.01f)
+        assertEquals(q[4], e[4], 0.01f)
+        assertEquals(q[2], e[6], 0.01f)
+        // 용마루는 바탕보다 밝고, 처마는 0.04 어둡다(기준 0.40 → 0.20 차).
+        val base = RoofPanels.baseColor(RoofPanels.KIND_TILE)
+        val ridge = RoofPanels.ridgeRgb(RoofPanels.KIND_TILE, IntArray(3))
+        val eave = RoofPanels.eaveRgb(RoofPanels.KIND_TILE, IntArray(3))
+        assertTrue("용마루 밝게", ridge[1] > base[1])
+        assertTrue("처마 어둡게", eave[1] < base[1])
+        assertEquals("처마 계수", 0.52f, RoofPanels.EAVE_SHADE, 0.0001f)
+        assertEquals("용마루 계수", 1.12f, RoofPanels.RIDGE_GAIN, 0.0001f)
+        // 0.62 → 0.52 는 기준 명도 0.40 에서 정확히 0.04 어둡다.
+        assertEquals("처마 −0.04", 0.04f, (0.62f - RoofPanels.EAVE_SHADE) * 0.40f, 0.001f)
+    }
+
+    @Test
+    fun blotchContrastIsRaisedForPlazaAndCombat() {
+        // 2026-12-10 요청: 광장 판석 얼룩 한 단계 ↑, 전투 잔디 얼룩 조금 ↑ (이전 0.075/0.105).
+        assertTrue(TerrainLight.blotchLightAlpha(TerrainLight.TONE_STONE) > 0.075f)
+        assertTrue(TerrainLight.blotchDarkAlpha(TerrainLight.TONE_STONE) > 0.105f)
+        assertTrue(TerrainLight.blotchLightAlpha(TerrainLight.TONE_FOREST) > 0.075f)
+        assertTrue(TerrainLight.blotchDarkAlpha(TerrainLight.TONE_FOREST) > 0.105f)
+        assertTrue("광장이 숲보다 강하다",
+            TerrainLight.blotchLightAlpha(TerrainLight.TONE_STONE) >
+                TerrainLight.blotchLightAlpha(TerrainLight.TONE_FOREST))
+        // 채널 배율 폭도 한 단계 올라갔다(최대 ±0.058).
+        val out = FloatArray(3)
+        var lo = 9f
+        var hi = -9f
+        for (v in 0 until 64 step 7) for (u in 0 until 64 step 7) {
+            TerrainLight.blotchGain(TerrainLight.TONE_STONE, u.toFloat(), v.toFloat(), out)
+            lo = minOf(lo, out[0]); hi = maxOf(hi, out[0])
+        }
+        assertTrue("판석 얼룩 폭 ${lo}~${hi}", hi >= 1.05f && lo <= 0.96f)
     }
 }

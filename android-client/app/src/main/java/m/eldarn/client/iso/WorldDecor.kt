@@ -47,6 +47,10 @@ object WorldDecor {
             s.tint = 1
             s.sat = 1f
             s.key = 0L
+            s.roofDeck = false
+            s.roofKind = RoofPanels.KIND_PLANK
+            s.wide = 0
+            s.deep = 0
             s.active = true
             return s
         }
@@ -73,11 +77,19 @@ object WorldDecor {
         var sat = 1f
         /** 수관 페이드 키(타일 하나가 여러 수관을 가질 수 있어 u,v 로 만든다). */
         var key = 0L
+        /** 이 Spot 이 **지붕 판면**이면 true — 판을 격자로 까는 일은 렌더러가 [RoofPanels] 로 한다. */
+        var roofDeck = false
+        /** 지붕 판 종류([RoofPanels.KIND_*]). */
+        var roofKind = 0
+        /** 지붕 발자국 크기(판면일 때만). */
+        var wide = 0
+        var deep = 0
         var active = false
     }
 
     /** 건물 하나의 발자국 — 방향성 그림자·지붕면을 그릴 때 쓴다. */
-    class Shadow(val u0: Int, val v0: Int, val wide: Int, val deep: Int, val roof: Int = -1)
+    class Shadow(val u0: Int, val v0: Int, val wide: Int, val deep: Int, val roof: Int = -1,
+                 val roofKind: Int = RoofPanels.KIND_PLANK, val roofZ: Float = ROOF_LIFT)
 
     private fun id(name: String): Int = Tech001Tables.tileIndex(name)
 
@@ -164,7 +176,17 @@ object WorldDecor {
     const val LOOP_BRAZIER_GLOW = 4
 
     private fun pick(list: IntArray, h: Float): Int =
-        if (list.isEmpty()) -1 else list[((h * list.size).toInt()).coerceIn(0, list.size - 1)]
+        if (list.isEmpty()) -1 else list[pickIndex(list, h)]
+
+    private fun pickIndex(list: IntArray, h: Float): Int =
+        if (list.isEmpty()) 0 else ((h * list.size).toInt()).coerceIn(0, list.size - 1)
+
+    /**
+     * 외벽 타일별 벽 높이(px, [WALL_BUILDING] 순서).
+     * 1층 벽 타일은 prism 높이만큼 서고, 2층은 [STORY_LIFT] 만큼 더 올라간다.
+     * 지붕 판면은 **이 꼭대기 바로 위**에 앉아야 벽 꼭대기 띠가 지붕 아래로 비치지 않는다.
+     */
+    val WALL_H = intArrayOf(28, 28, 26, 28, 28, 30, 28, 26)
 
     /**
      * 한 칸의 배치를 [out] 에 덧붙인다(뒤→앞). 아무것도 없으면 그대로 둔다.
@@ -292,10 +314,16 @@ object WorldDecor {
         h: Float,
         out: ArrayList<Spot>,
         shadows: ArrayList<Shadow>? = null,
+        roofKind: Int = -1,
     ) {
         val wall = pick(WALL_BUILDING, h)
+        val wallH = WALL_H[pickIndex(WALL_BUILDING, h)]
         val roof = pick(ROOF, h)
-        shadows?.add(Shadow(u0, v0, wide, deep, roof))
+        val kind = if (roofKind >= 0) RoofPanels.normalize(roofKind) else RoofPanels.kindFor(u0, v0)
+        // 판면 높이 = 2층 벽 꼭대기 + 1px — 판 두께 16px 이 처마로 벽을 덮는다.
+        // 벽 타일의 꼭대기 면은 앵커에서 (벽 높이 + 16)px 위에 있다(타일 캔버스 32+높이+8).
+        val roofZ = STORY_LIFT + wallH + 17f
+        shadows?.add(Shadow(u0, v0, wide, deep, roof, kind, roofZ))
         // 1층 외벽(전체 footprint)
         for (j in 0 until deep) {
             for (i in 0 until wide) {
@@ -310,17 +338,34 @@ object WorldDecor {
             val tile = if (i == wide / 2) WALL_BUILDING[3] else wall
             addObj(out, tile, u0 + i, v0 + deep - 1, 0f, 0xFFFF, 0f, 0f, STORY_LIFT)
         }
-        // 지붕면은 렌더러가 [Shadow.roof] 타일 평균색으로 한 덩어리로 칠한다.
-        // 납품 지붕 타일은 평면 판이 아니라 용마루 정상 조각이라, 바둑판처럼 깔면 작은 피라미드
-        // 장판처럼 보인다(육안 검수 4번) — 그래서 타일을 깔지 않고 지붕"덩어리"로 그린다.
-        addObj(out, CHIMNEY, u0 + wide - 1, v0 - 1, 0f, 0xFFFF, 0f, 0f, ROOF_LIFT + 8f)
+        // 지붕면 — **평면 지붕 판 4종**을 발자국 한 칸마다 한 장씩 깐다.
+        // (납품 지붕 타일은 평면 판이 아니라 용마루 정상 조각이라 바둑판처럼 깔면 작은 피라미드
+        //  장판처럼 보였다 — 육안 검수 4번. 이제 평면 판을 까는 것이 정본이다.)
+        val deck = spot(out, u0, v0)
+        deck.u = u0
+        deck.v = v0
+        deck.layer = CANOPY
+        deck.tile = -1
+        deck.roofDeck = true
+        deck.roofKind = kind
+        deck.wide = wide
+        deck.deep = deep
+        deck.z = roofZ
+        deck.tint = -1
+        deck.scale = 1f
+        deck.key = keyOf(u0, v0, 5)
+        // 굴뚝은 판면 위에 세운다.
+        addObj(out, CHIMNEY, u0 + wide - 1, v0 - 1, 0f, 0xFFFF, 0f, 0f, roofZ + 8f)
     }
 
     /** 2층 벽 높이 — 1층 벽 위에 한 겹 더 쌓는다(px @1080). */
     const val STORY_LIFT = 30f
 
-    /** 지붕 높이 — 2층 벽 꼭대기(30+50)에 처마가 18px 걸치도록 80px. */
+    /** 지붕 높이 — 2층 벽 꼭대기 위로 판면이 앉도록 80px(판 두께 16px 이 처마로 벽을 덮는다). */
     const val ROOF_LIFT = 80f
+
+    /** 판면을 타일 중심면에 그대로 앉힌다(발자국 중심 통과). */
+    const val ROOF_DY = 0f
 
     /** 건물 그림자 오프셋 — 좌하단 방향 −10~18px. */
     const val SHADOW_DX = -14f
@@ -346,12 +391,12 @@ object WorldDecor {
      * 그래서 지붕은 타일 평균색의 **한 덩어리 면**으로 그리고, 용마루 쪽만 밝게 준다.
      */
     fun buildingRoofPolygon(u0: Int, v0: Int, wide: Int, deep: Int, out: FloatArray) {
-        rectPolygon(u0, v0, u0 + wide, v0 + deep, ROOF_LIFT, 0f, -6f, out)
+        rectPolygon(u0, v0, u0 + wide, v0 + deep, ROOF_LIFT, 0f, ROOF_DY, out)
     }
 
     /** 지붕 뒷동(용마루 쪽) 면 — 지붕 경사를 읽히게 하는 밝은 부분. */
     fun buildingRoofUpper(u0: Int, v0: Int, wide: Int, deep: Int, out: FloatArray) {
-        rectPolygon(u0, v0, u0 + wide, v0 + kotlin.math.max(1, (deep + 1) / 2), ROOF_LIFT, 0f, -6f, out)
+        rectPolygon(u0, v0, u0 + wide, v0 + kotlin.math.max(1, (deep + 1) / 2), ROOF_LIFT, 0f, ROOF_DY, out)
     }
 
     /** 타일 사각형 (u0,v0)-(u1,v1) 의 네 모서리를 화면 좌표로 — 위 → 오른쪽 → 아래 → 왼쪽. */

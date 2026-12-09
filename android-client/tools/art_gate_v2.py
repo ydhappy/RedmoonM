@@ -21,6 +21,8 @@
   G12 우물 채도  : 우물 사각형 평균 S ≤ 0.30               (검수 5)
   G13 수관 변형  : 3-canopy 수관 변형 12종 이상             (검수 6)
   G14 데미지 가독: 데미지 박스에 밝은 글자(V>0.70)와 진한 외곽선(V<0.14)이 함께 있다 (검수 7)
+  G15 지붕·벽 명도: 지붕 p50 0.408±0.02 · 벽 p50 0.451±0.02 · 벽 p90 ≤ 0.53 (지붕 < 벽)
+  G16 평면 지붕 판: 자산에 64×64 판 4종(널판·기와·짚·석판)이 있고 광장 지붕이 판으로 깔린다
 
 사용법:
     python3 android-client/tools/art_gate_v2.py                     # 세 장 모두(auto)
@@ -264,7 +266,7 @@ def check_assets(assets):
     if not os.path.exists(man_path):
         return report("G8 자산", False, "manifest.json 없음")
     man = json.load(open(man_path, encoding="utf-8"))
-    ok = (man["tiles"]["count"] == 284 and man["monsters"]["frames"] == 1000 and
+    ok = (man["tiles"]["count"] == 288 and man["monsters"]["frames"] == 1000 and
           man["tiles"]["loops"] == 40 and man["chars"]["files"] == 12)
 
     def count(sub):
@@ -275,7 +277,7 @@ def check_assets(assets):
 
     tiles_n, loops_n = count("tiles"), count("loops")
     mons_n, chars_n = count("monsters"), count("chars")
-    ok = ok and tiles_n == 284 and loops_n == 40 and mons_n == 2000 and chars_n == 12
+    ok = ok and tiles_n == 288 and loops_n == 40 and mons_n == 2000 and chars_n == 12
     return report("G8 자산", ok, "타일 %d · 루프 %d · 몬스터 %d(그림자 포함) · 캐릭터 아틀라스 %d" % (
         tiles_n, loops_n, mons_n, chars_n))
 
@@ -399,6 +401,61 @@ def check_damage(img, rep):
                   "박스 %d개 · 글자/외곽선 공존%s" % (len(boxes), (" · " + " · ".join(detail)) if detail else ""))
 
 
+def _quad_mask(shape, quad):
+    return _mask_quad(shape, quad)
+
+
+def check_roof_wall(img, rep):
+    """G15 — 평면 지붕 판과 벽의 명도 관계(김유담 님 실측 기준).
+
+    · 지붕 p50 0.408 ±0.02 — 벽보다 살짝 어둡다.
+    · 벽 p50 0.451 ±0.02 — 모르타르 명도 상한 0.52 를 낮춰도 중간값은 유지한다.
+    · 벽 p90 ≤ 0.53 — 흰 줄눈이 64px 격자처럼 뜨지 않게(상한 0.52 + 여유 0.01).
+    """
+    rq = rep.get("roofQuad")
+    wqs = rep.get("wallQuads")
+    if not rq or not wqs:
+        return report("G15 지붕·벽", False, "report 에 roofQuad/wallQuads 없음")
+    shp = (img.shape[0], img.shape[1])
+    v = img.max(axis=-1)
+    m_roof = _mask_quad(shp, rq)
+    m_wall = np.zeros(shp, dtype=bool)
+    for wq in wqs:
+        m_wall |= _mask_quad(shp, wq)
+    if int(m_roof.sum()) < 2000 or int(m_wall.sum()) < 2000:
+        return report("G15 지붕·벽", False, "지붕 %dpx 벽 %dpx (표본 부족)" % (m_roof.sum(), m_wall.sum()))
+    roof_p50 = float(np.percentile(v[m_roof], 50))
+    wall_p50 = float(np.percentile(v[m_wall], 50))
+    wall_p90 = float(np.percentile(v[m_wall], 90))
+    ok = (abs(roof_p50 - 0.408) <= 0.02 and abs(wall_p50 - 0.451) <= 0.02
+          and wall_p90 <= 0.53 and roof_p50 < wall_p50)
+    return report("G15 지붕·벽", ok,
+                  "지붕 p50 %.3f (0.408±0.02) · 벽 p50 %.3f (0.451±0.02) · 벽 p90 %.3f (≤0.53) · 지붕<벽 %s" % (
+                      roof_p50, wall_p50, wall_p90, roof_p50 < wall_p50))
+
+
+def check_roof_panels(assets, rep):
+    """G16 — 평면 지붕 판 4종이 자산에 있고, 광장 지붕이 그 판으로 깔렸다."""
+    root = os.path.join(assets, "art", "tech001", "tiles")
+    kinds = ("plank", "tile", "thatch", "slate")
+    missing, bad = [], []
+    for k in kinds:
+        p = os.path.join(root, "tile_building_roof_flat_%s.png" % k)
+        if not os.path.exists(p):
+            missing.append(k)
+            continue
+        im = Image.open(p)
+        if im.size != (64, 64):
+            bad.append("%s %s" % (k, im.size))
+    n = int(rep.get("roofPanels", 0))
+    kind = rep.get("roofKind", "")
+    ok = not missing and not bad and n > 0 and kind in kinds
+    return report("G16 지붕 판", ok,
+                  "64×64 판 4종 %s · 광장 지붕 %s %d장%s%s" % (
+                      "OK" if not missing and not bad else "없음/규격밖 %s %s" % (missing, bad),
+                      kind, n, "" if not missing else " · 누락 %s" % missing, ""))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--scenes", default=DEFAULT_SCENES)
@@ -450,6 +507,8 @@ def main():
             ok &= check_plaza_saturation(img, key)
             ok &= check_building_shadow(img, rep)
             ok &= check_well(img, rep)
+            ok &= check_roof_wall(img, rep)
+            ok &= check_roof_panels(args.assets, rep)
         if key == "3-canopy":
             ok &= check_canopy_variants(rep)
         if key == "2-combat":

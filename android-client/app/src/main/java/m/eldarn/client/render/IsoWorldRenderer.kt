@@ -6,6 +6,7 @@ import android.graphics.Color
 import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
@@ -15,6 +16,7 @@ import android.graphics.Shader
 import m.eldarn.client.iso.CanopyFade
 import m.eldarn.client.iso.IsoCamera
 import m.eldarn.client.iso.IsoGrid
+import m.eldarn.client.iso.RoofPanels
 import m.eldarn.client.iso.Tech001Tables
 import m.eldarn.client.iso.TerrainLight
 import m.eldarn.client.iso.TilePalette
@@ -286,8 +288,8 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
                     TerrainLight.TONE_STONE -> 0xFFFFECC6.toInt()
                     else -> 0xFFD8E4A0.toInt()
                 }
-                if (b > 0f) softSpot(c, x, y, rad, light, 0.075f * b) else
-                    softSpot(c, x, y, rad, 0xFF1A1814.toInt(), 0.105f * -b)
+                if (b > 0f) softSpot(c, x, y, rad, light, TerrainLight.blotchLightAlpha(tone) * b) else
+                    softSpot(c, x, y, rad, 0xFF1A1814.toInt(), TerrainLight.blotchDarkAlpha(tone) * -b)
             }
         }
         val dap = TerrainLight.dappleRange(u0, u1, v0, v1)
@@ -404,6 +406,11 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         fadedCanopies = 0
         lastCanopyAlpha = 1f
         for (s in canopy) {
+            if (s.roofDeck) {
+                // 평면 지붕 판 — 골든 렌더러와 같은 [RoofPanels] 좌표식·같은 판 타일을 쓴다.
+                drawRoofDeck(canvas, cam, s)
+                continue
+            }
             val frames = if (s.loopGroup >= 0) Tech001Tables.LOOP_FILES.getOrNull(s.loopGroup)?.size ?: 1 else 1
             val b = if (s.loopGroup >= 0) {
                 val fps = Tech001Tables.LOOP_FPS.getOrNull(s.loopGroup) ?: 6f
@@ -431,6 +438,91 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         for (s in glows) {
             drawSpot(canvas, cam, s, 1f, nowMs)
         }
+    }
+
+    /**
+     * 지붕 판면 — [WorldDecor.ROOF_LIFT] 위에 **평면 지붕 판 4종**을 발자국 한 칸씩 깐다.
+     * 색·좌표·용마루·처마 규칙은 [RoofPanels] 하나만 본다(골든 씬 렌더러와 같은 표).
+     */
+    private fun drawRoofDeck(canvas: Canvas, cam: IsoCamera, sp: WorldDecor.Spot) {
+        val kind = sp.roofKind
+        val quad = RoofPanels.deckQuad(sp.u, sp.v, sp.wide, sp.deep, cam, roofQuad, sp.z)
+        val base = RoofPanels.baseColor(kind)
+        val cs = canvas.save()
+        roofPath.reset()
+        roofPath.moveTo(quad[0], quad[1])
+        roofPath.lineTo(quad[2], quad[3])
+        roofPath.lineTo(quad[4], quad[5])
+        roofPath.lineTo(quad[6], quad[7])
+        roofPath.close()
+        roofPaint.color = Color.rgb(base[0], base[1], base[2])
+        canvas.drawPath(roofPath, roofPaint)
+        val panelTile = RoofPanels.panelTile(kind)
+        val b = tileBmp(panelTile)
+        if (b != null) {
+            val ax = Tech001Tables.TILE_AX[panelTile]
+            val ay = Tech001Tables.TILE_AY[panelTile]
+            for (j in 0 until sp.deep) {
+                for (i in 0 until sp.wide) {
+                    val u = sp.u + i
+                    val v = sp.v + j
+                    val x = cam.footX(u.toFloat(), v.toFloat()) - ax * cam.scale
+                    val y = cam.footY(u.toFloat(), v.toFloat()) - ay * cam.scale -
+                        (sp.z + WorldDecor.ROOF_DY) * cam.scale
+                    dst.set(x, y, x + b.width * cam.scale, y + b.height * cam.scale)
+                    canvas.drawBitmap(b, null, dst, panelPaint(RoofPanels.panelGain(u, v)))
+                }
+            }
+        }
+        // 용마루 1px(뒤쪽 두 변) · 처마 1px(앞쪽 두 변)
+        val ridge = RoofPanels.ridgeRgb(kind, rgbScratch)
+        val rseg = RoofPanels.ridgeSegments(sp.u, sp.v, sp.wide, sp.deep, cam, segScratch, sp.z)
+        roofPaint.color = Color.rgb(ridge[0], ridge[1], ridge[2])
+        roofPaint.strokeWidth = 1f
+        for (k in 0 until 2) {
+            canvas.drawLine(rseg[k * 4], rseg[k * 4 + 1], rseg[k * 4 + 2], rseg[k * 4 + 3], roofPaint)
+        }
+        val eave = RoofPanels.eaveRgb(kind, rgbScratch)
+        val eseg = RoofPanels.eaveSegments(sp.u, sp.v, sp.wide, sp.deep, cam, segScratch, sp.z)
+        roofPaint.color = Color.rgb(eave[0], eave[1], eave[2])
+        for (k in 0 until 2) {
+            canvas.drawLine(eseg[k * 4], eseg[k * 4 + 1], eseg[k * 4 + 2], eseg[k * 4 + 3], roofPaint)
+        }
+        canvas.restoreToCount(cs)
+    }
+
+    private val roofQuad = FloatArray(8)
+    private val segScratch = FloatArray(8)
+    private val rgbScratch = IntArray(3)
+    private val roofPath = Path()
+    private val roofPaint = Paint().apply {
+        isAntiAlias = false
+        isFilterBitmap = false
+        isDither = false
+        style = Paint.Style.FILL
+    }
+
+    /** 판 톤 지터 페인트(±3%) — 배율별로 캐시한다. */
+    private val panelPaints = HashMap<Int, Paint>(8)
+
+    private fun panelPaint(gain: Float): Paint {
+        val key = kotlin.math.round(gain * 1000f).toInt()
+        panelPaints[key]?.let { return it }
+        val m = ColorMatrix()
+        m.set(floatArrayOf(
+            gain, 0f, 0f, 0f, 0f,
+            0f, gain, 0f, 0f, 0f,
+            0f, 0f, gain, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ))
+        val p = Paint().apply {
+            isAntiAlias = false
+            isFilterBitmap = false
+            isDither = false
+            colorFilter = ColorMatrixColorFilter(m)
+        }
+        panelPaints[key] = p
+        return p
     }
 
     private fun drawAnchored(canvas: Canvas, b: Bitmap, s: WorldDecor.Spot, cam: IsoCamera, alpha: Int, p: Paint) {

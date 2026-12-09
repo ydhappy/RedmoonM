@@ -15,6 +15,7 @@ import m.eldarn.client.iso.DrawOrder
 import m.eldarn.client.iso.FootprintFx
 import m.eldarn.client.iso.IsoCamera
 import m.eldarn.client.iso.IsoGrid
+import m.eldarn.client.iso.RoofPanels
 import m.eldarn.client.iso.Tech001Tables
 import m.eldarn.client.iso.TerrainLight
 import m.eldarn.client.iso.TilePalette
@@ -259,11 +260,12 @@ object GoldenScenes {
                 val x = cam.footX(cu, cv)
                 val y = cam.footY(cu, cv)
                 if (x < -2f * rad || x > W + 2f * rad || y < -2f * rad || y > H + 2f * rad) continue
+                val tone = toneAt(s, cu.toInt(), cv.toInt())
                 if (b > 0f) {
-                    val color = if (toneAt(s, cu.toInt(), cv.toInt()) == TerrainLight.TONE_STONE) warm else leaf
-                    softSpot(g, x, y, rad, color, 0.075f * b)
+                    val color = if (tone == TerrainLight.TONE_STONE) warm else leaf
+                    softSpot(g, x, y, rad, color, TerrainLight.blotchLightAlpha(tone) * b)
                 } else {
-                    softSpot(g, x, y, rad, Color(26, 24, 20), 0.105f * -b)
+                    softSpot(g, x, y, rad, Color(26, 24, 20), TerrainLight.blotchDarkAlpha(tone) * -b)
                 }
                 drawn++
             }
@@ -319,8 +321,10 @@ object GoldenScenes {
     private val avgCache = HashMap<String, Color>()
 
     /**
-     * 건물 방향성 그림자 — 발자국을 좌하단(−14px, +8px)으로 밀어 그린다(육안 검수 4번).
-     * 2.5D 높이감을 만들려 벽면 아래에 어두운 띠가 깔리고, 그 위에 지붕 덩어리 면을 깐다.
+     * 건물 **바닥 그림자** — 발자국을 좌하단(−14px, +8px)으로 밀어 지면에 깐다(육안 검수 4번).
+     *
+     * 지붕은 여기서 그리지 않는다. 지붕은 [WorldDecor.building] 이 만든 판면 Spot(로프 데크)이고,
+     * 벽(오브젝트) 뒤에 오는 수관 패스에서 [drawRoofDeck] 이 **평면 지붕 판 4종**으로 깐다.
      */
     private fun drawBuildingShadows(
         g: Graphics2D,
@@ -337,8 +341,8 @@ object GoldenScenes {
         val oy = cam.footY(0f, 0f)
         val old = g.color
         for ((i, sh) in shadows.withIndex()) {
-            WorldDecor.buildingFootPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
             if (i == 0) {
+                WorldDecor.buildingFootPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
                 var fx0 = Int.MAX_VALUE
                 var fy0 = Int.MAX_VALUE
                 var fx1 = Int.MIN_VALUE
@@ -354,29 +358,6 @@ object GoldenScenes {
                     listOf((ox + poly[it * 2] * cam.scale).toInt(), (oy + poly[it * 2 + 1] * cam.scale).toInt())
                 }
             }
-            WorldDecor.buildingShadowPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
-            for (k in 0 until 4) {
-                xs[k] = (ox + poly[k * 2] * cam.scale).toInt()
-                ys[k] = (oy + poly[k * 2 + 1] * cam.scale).toInt()
-            }
-            // 지붕 덩어리 — 타일 이음매 틈으로 바닥이 비치지 않도록 지붕면을 먼저 채운다.
-            val roofColor = if (sh.roof >= 0) averageColor(Tech001Tables.TILE_FILES[sh.roof]) else Color(52, 41, 33)
-            WorldDecor.buildingRoofPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
-            for (k in 0 until 4) {
-                xs[k] = (ox + poly[k * 2] * cam.scale).toInt()
-                ys[k] = (oy + poly[k * 2 + 1] * cam.scale).toInt()
-            }
-            g.color = Color((roofColor.red * 0.86f).toInt(), (roofColor.green * 0.86f).toInt(),
-                (roofColor.blue * 0.86f).toInt())
-            g.fillPolygon(xs, ys, 4)
-            // 처마 테 — 지붕 덩어리의 외곽을 어둡게 그어 판이 아니라 두께로 읽히게 한다.
-            g.color = Color(
-                (roofColor.red * 0.62f).toInt(),
-                (roofColor.green * 0.62f).toInt(),
-                (roofColor.blue * 0.62f).toInt(),
-            )
-            g.stroke = BasicStroke(2f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)
-            g.drawPolygon(xs, ys, 4)
             WorldDecor.buildingShadowPolygon(sh.u0, sh.v0, sh.wide, sh.deep, poly)
             for (k in 0 until 4) {
                 xs[k] = (ox + poly[k * 2] * cam.scale).toInt()
@@ -413,9 +394,110 @@ object GoldenScenes {
         g.color = old
     }
 
+    /**
+     * **지붕 판면** — [WorldDecor.ROOF_LIFT] 높이에 평면 지붕 판을 발자국 한 칸씩 깐다.
+     *
+     * 1) 바탕면(밑칠) — 판 사이 1px 틈으로 아래가 비치지 않게 판 평균색으로 채운다.
+     * 2) 판 — 64×64 판 4종(널판·기와·짚·석판)을 (u,v) 격자마다. 판마다 ±5.5% 톤 지터(이웃 판 구분).
+     * 3) 용마루 — 뒤쪽 두 변 **1px 만** 밝게([RoofPanels.RIDGE_GAIN]).
+     * 4) 처마 — 앞쪽 두 변 1px, 이전(0.62)보다 0.04 어두운 [RoofPanels.EAVE_SHADE].
+     */
+    private fun drawRoofDeck(g: Graphics2D, cam: IsoCamera, sp: WorldDecor.Spot, report: MutableMap<String, Any>) {
+        val kind = sp.roofKind
+        val base = RoofPanels.baseColor(kind)
+        val quad = RoofPanels.deckQuad(sp.u, sp.v, sp.wide, sp.deep, cam, FloatArray(8), sp.z)
+        val xs = IntArray(4)
+        val ys = IntArray(4)
+        for (k in 0 until 4) {
+            xs[k] = quad[k * 2].toInt()
+            ys[k] = quad[k * 2 + 1].toInt()
+        }
+        // 1) 바탕면
+        g.color = Color(base[0], base[1], base[2])
+        g.fillPolygon(xs, ys, 4)
+        // 2) 판 — 뒤(북) → 앞(남), 서 → 동
+        val panelTile = RoofPanels.panelTile(kind)
+        val path = Tech001Tables.TILE_FILES.getOrNull(panelTile) ?: ""
+        val gain = FloatArray(3)
+        for (j in 0 until sp.deep) {
+            for (i in 0 until sp.wide) {
+                val u = sp.u + i
+                val v = sp.v + j
+                val pg = RoofPanels.panelGain(u, v)
+                gain[0] = pg; gain[1] = pg; gain[2] = pg
+                val b = graded(path, gain) ?: continue
+                val px = cam.footX(u.toFloat(), v.toFloat()) - Tech001Tables.TILE_AX[panelTile] * cam.scale
+                val py = cam.footY(u.toFloat(), v.toFloat()) - Tech001Tables.TILE_AY[panelTile] * cam.scale -
+                    sp.z * cam.scale + WorldDecor.ROOF_DY * cam.scale
+                blit(g, b, px, py, cam.scale)
+            }
+        }
+        // 3) 용마루 1px — 뒤쪽 두 변
+        val ridge = RoofPanels.ridgeRgb(kind, IntArray(3))
+        val rseg = RoofPanels.ridgeSegments(sp.u, sp.v, sp.wide, sp.deep, cam, FloatArray(8), sp.z)
+        g.color = Color(ridge[0], ridge[1], ridge[2])
+        g.stroke = BasicStroke(1f, BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER)
+        for (k in 0 until 2) {
+            g.drawLine(
+                rseg[k * 4].toInt(), rseg[k * 4 + 1].toInt(),
+                rseg[k * 4 + 2].toInt(), rseg[k * 4 + 3].toInt(),
+            )
+        }
+        // 4) 처마 1px — 앞쪽 두 변
+        val eave = RoofPanels.eaveRgb(kind, IntArray(3))
+        val eseg = RoofPanels.eaveSegments(sp.u, sp.v, sp.wide, sp.deep, cam, FloatArray(8), sp.z)
+        g.color = Color(eave[0], eave[1], eave[2])
+        for (k in 0 until 2) {
+            g.drawLine(
+                eseg[k * 4].toInt(), eseg[k * 4 + 1].toInt(),
+                eseg[k * 4 + 2].toInt(), eseg[k * 4 + 3].toInt(),
+            )
+        }
+        if (!report.containsKey("roofQuad")) {
+            report["roofQuad"] = (0 until 4).flatMap { listOf(xs[it], ys[it]) }
+            report["roofKind"] = RoofPanels.kindName(kind)
+            report["roofPanel"] = panelTile
+            report["roofPanels"] = sp.wide * sp.deep
+            report["ridgeRgb"] = ridge.toList()
+            report["eaveRgb"] = eave.toList()
+            // 벽면(남서·남동) — 게이트가 벽 p50·p90 을 재는 사각형(지붕 아래 70px)
+            report["wallQuads"] = listOf(wallQuad(sp.u, sp.v, sp.wide, sp.deep, cam, sp.z, sw = true),
+                wallQuad(sp.u, sp.v, sp.wide, sp.deep, cam, sp.z, sw = false))
+        }
+    }
+
+    /** 건물 앞면 벽 사각형 — 남서면(u0,v1 선) · 남동면(u1 선). 높이는 지붕 아래까지. */
+    private fun wallQuad(
+        u0: Int, v0: Int, wide: Int, deep: Int, cam: IsoCamera, roofZ: Float, sw: Boolean,
+    ): List<Int> {
+        val zTop = roofZ - 1f
+        fun pt(u: Float, v: Float, z: Float): List<Int> = listOf(
+            cam.footX(u, v).toInt(),
+            (cam.footY(u, v) - IsoGrid.HALF_H - z).toInt(),
+        )
+        return if (sw) {
+            val a = pt(u0.toFloat(), (v0 + deep).toFloat(), 0f)
+            val b = pt((u0 + wide).toFloat(), (v0 + deep).toFloat(), 0f)
+            val c = pt((u0 + wide).toFloat(), (v0 + deep).toFloat(), zTop)
+            val d = pt(u0.toFloat(), (v0 + deep).toFloat(), zTop)
+            a + b + c + d
+        } else {
+            val a = pt((u0 + wide).toFloat(), v0.toFloat(), 0f)
+            val b = pt((u0 + wide).toFloat(), (v0 + deep).toFloat(), 0f)
+            val c = pt((u0 + wide).toFloat(), (v0 + deep).toFloat(), zTop)
+            val d = pt((u0 + wide).toFloat(), v0.toFloat(), zTop)
+            a + b + c + d
+        }
+    }
+
     // ------------------------------------------------------------------ 장식
 
-    private fun collectSpots(s: Scene, cam: IsoCamera, extra: List<WorldDecor.Spot>): List<WorldDecor.Spot> {
+    private fun collectSpots(
+        s: Scene,
+        cam: IsoCamera,
+        extra: List<WorldDecor.Spot>,
+        shadows: List<WorldDecor.Shadow> = emptyList(),
+    ): List<WorldDecor.Spot> {
         val r = cam.visibleRange(W, H)
         val out = ArrayList<WorldDecor.Spot>(1024)
         val scratch = ArrayList<WorldDecor.Spot>(8)
@@ -425,6 +507,15 @@ object GoldenScenes {
                 scratch.clear()
                 WorldDecor.collect(s.grid[v * s.w + u], u, v, s.grid, s.w, s.h, scratch)
                 out.addAll(scratch)
+            }
+        }
+        // 건물 발자국 안의 지면 장식은 지붕·벽에 가려 어중간하게 비친다(뒤에 놓인 천막 끝이
+        // 지붕 위로 삐져나오는 등) — 건물이 앉은 칸의 장식은 배치하지 않는다.
+        if (shadows.isNotEmpty()) {
+            out.removeAll { sp ->
+                shadows.any { sh ->
+                    sp.u >= sh.u0 && sp.u < sh.u0 + sh.wide && sp.v >= sh.v0 && sp.v < sh.v0 + sh.deep
+                }
             }
         }
         out.addAll(extra)
@@ -629,10 +720,12 @@ object GoldenScenes {
         }
         when (name) {
             "1-plaza" -> {
-                // 광장을 감싸는 집 3채(남향 벽 + 지붕). 벽 높이 58px + 좌하단 그림자로 2.5D.
-                WorldDecor.building(36, 40, 6, 4, 0.30f, extra, shadows)
-                WorldDecor.building(52, 40, 5, 4, 0.62f, extra, shadows)
-                WorldDecor.building(38, 54, 5, 3, 0.18f, extra, shadows)
+                // 광장을 감싸는 집 3채 + 헛간 1채. 지붕은 **평면 지붕 판 4종**을 하나씩 쓴다.
+                // (기와 · 널판 · 석판 · 짚 — 네 종류가 모두 화면에 나오는 것이 검수 조건)
+                WorldDecor.building(36, 40, 6, 4, 0.30f, extra, shadows, RoofPanels.KIND_TILE)
+                WorldDecor.building(52, 40, 5, 4, 0.62f, extra, shadows, RoofPanels.KIND_PLANK)
+                WorldDecor.building(38, 54, 5, 3, 0.18f, extra, shadows, RoofPanels.KIND_SLATE)
+                WorldDecor.building(33, 50, 3, 2, 0.74f, extra, shadows, RoofPanels.KIND_THATCH)
                 // 중앙 우물 + 시장 노점
                 spot(46, 47, "tile.decor.well", WorldDecor.OBJECT)
                 spot(43, 50, "tile.building.awning", WorldDecor.OBJECT)
@@ -704,7 +797,7 @@ object GoldenScenes {
         drawBlotch(g, scene, cam, report)
         if (tone == TerrainLight.TONE_FOREST) drawDapple(g, scene, cam, report)
         drawBuildingShadows(g, shadows, extra, cam, report)
-        val spots = collectSpots(scene, cam, extra)
+        val spots = collectSpots(scene, cam, extra, shadows)
         drawDecals(g, spots, cam)
 
         // 발자국·먼지(전투·광장 연출용)
@@ -810,6 +903,11 @@ object GoldenScenes {
         val bx = IntArray(4)
         val byy = IntArray(4)
         for (sp in canopies.sortedBy { spotKey(it) }) {
+            if (sp.roofDeck) {
+                // 지붕 판면 — 평면 지붕 판 4종. 수관 페이드 대상이 아니다(건물은 비치지 않는다).
+                drawRoofDeck(g, cam, sp, report)
+                continue
+            }
             if (sp.loopGroup >= 0) {
                 val b = img(Tech001Tables.LOOP_FILES[sp.loopGroup][0]) ?: continue
                 drawAnchored(g, b, sp, cam, 1f)

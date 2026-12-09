@@ -540,14 +540,37 @@ class IsoWorldRenderer(private val bank: Tech001Bank) {
         used.alpha = oldAlpha
     }
 
-    /** 장식별 페인트 — 수관 색 단(하이라이트)과 우물 물 저채도는 같은 규칙([TerrainLight]). */
+    /** 장식별 페인트 — 수관 색 단(하이라이트)·우물 물 저채도·벽 음영은 같은 규칙([TerrainLight]). */
     private fun paintFor(s: WorldDecor.Spot, p: Paint): Paint {
         if (p !== paint) return p
         if (s.sat < 0.999f) {
             satObj.colorFilter = satFilter(s.sat)
             return satObj
         }
+        if (s.shade < 0.999f) return shadePaint(s.shade)
         if (s.variant >= 0 && s.tint in 0..2) return canopyPaint(s.tint)
+        return p
+    }
+
+    /** 광원 반대편 면의 RGB 배율 페인트([WorldDecor.EAST_SHADE]) — 골든 렌더러의 graded() 와 같은 곱. */
+    private val shadePaints = HashMap<Float, Paint>()
+
+    private fun shadePaint(shade: Float): Paint {
+        shadePaints[shade]?.let { return it }
+        val m = ColorMatrix()
+        m.set(floatArrayOf(
+            shade, 0f, 0f, 0f, 0f,
+            0f, shade, 0f, 0f, 0f,
+            0f, 0f, shade, 0f, 0f,
+            0f, 0f, 0f, 1f, 0f,
+        ))
+        val p = Paint().apply {
+            isAntiAlias = false
+            isFilterBitmap = false
+            isDither = false
+            colorFilter = ColorMatrixColorFilter(m)
+        }
+        shadePaints[shade] = p
         return p
     }
 

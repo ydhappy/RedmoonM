@@ -46,6 +46,7 @@ object WorldDecor {
             s.variant = -1
             s.tint = 1
             s.sat = 1f
+            s.shade = 1f
             s.key = 0L
             s.roofDeck = false
             s.roofKind = RoofPanels.KIND_PLANK
@@ -75,6 +76,11 @@ object WorldDecor {
         var tint = 1
         /** 색 채도 배율. 1.0 이면 그대로, 작을수록 회색 쪽(우물 물). */
         var sat = 1f
+        /**
+         * RGB 배율 — **광원(좌상단) 반대편 면**을 살짝 어둡게 하는 음영.
+         * 1.0 이면 그대로, [EAST_SHADE] 면 오른쪽(남동) 면이 한 단 어둡다.
+         */
+        var shade = 1f
         /** 수관 페이드 키(타일 하나가 여러 수관을 가질 수 있어 u,v 로 만든다). */
         var key = 0L
         /** 이 Spot 이 **지붕 판면**이면 true — 판을 격자로 까는 일은 렌더러가 [RoofPanels] 로 한다. */
@@ -165,7 +171,6 @@ object WorldDecor {
         id("tile.building.roof_thatch"), id("tile.building.roof_hip_d"),
     )
     private val CHIMNEY = id("tile.building.chimney")
-    private val AWNING = intArrayOf(id("tile.building.awning"), id("tile.building.awning_b"))
     private val SIGN = id("tile.building.sign_board")
 
     /** 루프 그룹 인덱스([Tech001Tables.LOOP_GROUPS] 순서). */
@@ -243,8 +248,9 @@ object WorldDecor {
                 else if (h1 < 0.012f) addObj(out, pick(BARREL, h2), u, v, h3, 0xFFFF)
                 else if (h1 < 0.018f) addObj(out, pick(CRATE, h2), u, v, h3, 0xFFFF)
                 else if (h1 < 0.022f) addObj(out, CART, u, v, h3, 0xFFFF)
-                else if (h1 < 0.030f) addObj(out, pick(AWNING, h2), u, v, h3, 0xFFFF)
-                else if (h1 < 0.034f) addObj(out, SIGN, u, v, h3, 0xFFFF)
+                // 노천 천막(awning)은 광장 잡화에서 뺐다 — 받침 기둥 없이 붉은 줄무늬 판만 떠 보여
+                // 오른쪽 집 뒤에서 어색한 붉은 얼룩으로 읽혔다(2026-12-10 요청).
+                else if (h1 < 0.028f) addObj(out, SIGN, u, v, h3, 0xFFFF)
             }
             6 -> { // 산
                 when {
@@ -324,21 +330,26 @@ object WorldDecor {
         // 벽 타일의 꼭대기 면은 앵커에서 (벽 높이 + 16)px 위에 있다(타일 캔버스 32+높이+8).
         val roofZ = STORY_LIFT + wallH + 17f
         shadows?.add(Shadow(u0, v0, wide, deep, roof, kind, roofZ))
-        // 1층 외벽(전체 footprint)
+        // 1층 외벽(전체 footprint). 오른쪽(남동) 면은 광원 반대편이라 한 단 어둡게 깐다.
         for (j in 0 until deep) {
             for (i in 0 until wide) {
                 val front = j == deep - 1
                 val tile = if (front && i == wide / 2) WALL_BUILDING[3] else wall
-                addObj(out, tile, 
-                    u0 + i, v0 + j, 0f, 0xFFFF)
+                addObj(out, tile,
+                    u0 + i, v0 + j, 0f, 0xFFFF, shade = if (i == wide - 1) EAST_SHADE else 1f)
             }
         }
-        // 2층 외벽(앞면 한 줄) — 벽을 그대로 30px 위에 한 겹 더 쌓아 2.5D 높이를 만든다.
-        // (오른쪽 면까지 ㄱ자로 올리는 안은 벽 p50 이 0.44 → 0.48 로 올라가 김유담 님 기준
-        //  0.451 을 벗어나므로 쓰지 않는다. 그 면의 1층 벽 꼭대기 띠는 남는 대신 지붕이 벽에 앉는다.)
+        // 2층 외벽 — **ㄱ자**로 올린다: 앞(남서) 면 한 줄 + 오른쪽(남동) 면 한 줄이 모서리에서 만난다.
+        //  앞면만 올리던 이전 안은 오른쪽 면의 1층 벽 **꼭대기 면**이 지붕 아래 가로 띠로 비쳐
+        //  측면이 비어 보였다(2026-12-10 결함). ㄱ자로 두 면을 올리면 그 띠가 벽면으로 채워진다.
+        //  벽 p50 0.451±0.02 는 참고치이고, 결함 방지가 우선이라는 김유담 님 측 합의에 따른다.
         for (i in 0 until wide) {
             val tile = if (i == wide / 2) WALL_BUILDING[3] else wall
-            addObj(out, tile, u0 + i, v0 + deep - 1, 0f, 0xFFFF, 0f, 0f, STORY_LIFT)
+            addObj(out, tile, u0 + i, v0 + deep - 1, 0f, 0xFFFF, 0f, 0f, STORY_LIFT,
+                shade = if (i == wide - 1) EAST_SHADE else 1f)
+        }
+        for (j in 0 until deep - 1) {
+            addObj(out, wall, u0 + wide - 1, v0 + j, 0f, 0xFFFF, 0f, 0f, STORY_LIFT, shade = EAST_SHADE)
         }
         // 지붕면 — **평면 지붕 판 4종**을 발자국 한 칸마다 한 장씩 깐다.
         // (납품 지붕 타일은 평면 판이 아니라 용마루 정상 조각이라 바둑판처럼 깔면 작은 피라미드
@@ -362,6 +373,13 @@ object WorldDecor {
 
     /** 2층 벽 높이 — 1층 벽 위에 한 겹 더 쌓는다(px @1080). */
     const val STORY_LIFT = 30f
+
+    /**
+     * 광원(좌상단) 반대편인 **오른쪽(남동) 면**의 음영 배율.
+     * 벽 타일 그림은 좌·우 면 밝기가 거의 같아(plaster 0.458/0.456) 그대로 두면 지붕 아래
+     * 두 면이 같은 톤으로 붙어 입체감이 없다. 오른쪽 면만 6% 어둡게 해 톤 균형을 잡는다.
+     */
+    const val EAST_SHADE = 0.94f
 
     /** 지붕 높이 — 2층 벽 꼭대기 위로 판면이 앉도록 80px(판 두께 16px 이 처마로 벽을 덮는다). */
     const val ROOF_LIFT = 80f
@@ -435,7 +453,7 @@ object WorldDecor {
 
     private fun addObj(
         out: ArrayList<Spot>, tile: Int, u: Int, v: Int, h: Float, alpha: Int,
-        du: Float = 0f, dv: Float = 0f, z: Float = 0f, sat: Float = 1f,
+        du: Float = 0f, dv: Float = 0f, z: Float = 0f, sat: Float = 1f, shade: Float = 1f,
     ) {
         if (tile < 0) return
         val s = spot(out, u, v)
@@ -447,6 +465,7 @@ object WorldDecor {
         s.dv = dv
         s.z = z
         s.sat = sat
+        s.shade = shade
         s.key = keyOf(u, v, 1)
     }
 

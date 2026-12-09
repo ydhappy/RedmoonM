@@ -458,6 +458,8 @@ object GoldenScenes {
             report["roofKind"] = RoofPanels.kindName(kind)
             report["roofPanel"] = panelTile
             report["roofPanels"] = sp.wide * sp.deep
+            // 오른쪽(남동) 면 음영 배율 — 지붕 아래 측면이 벽으로 채워진 뒤의 톤 균형 근거.
+            report["eastShade"] = WorldDecor.EAST_SHADE.toDouble()
             report["ridgeRgb"] = ridge.toList()
             report["eaveRgb"] = eave.toList()
             // 벽면(남서·남동) — 게이트가 벽 p50·p90 을 재는 사각형(지붕 아래 70px)
@@ -539,10 +541,14 @@ object GoldenScenes {
         blit(g, src, x, y, ss, alpha)
     }
 
-    /** 오브젝트 하나 — 채도 보정(우물 물)을 적용해 그린다. */
+    /** 오브젝트 하나 — 채도 보정(우물 물)·광원 반대편 음영([WorldDecor.Spot.shade])을 적용해 그린다. */
     private fun drawObject(g: Graphics2D, sp: WorldDecor.Spot, cam: IsoCamera) {
         val path = Tech001Tables.TILE_FILES.getOrNull(sp.tile) ?: return
-        val src = if (sp.sat < 0.999f) desaturated(path, sp.sat) else img(path)
+        val src = when {
+            sp.sat < 0.999f -> desaturated(path, sp.sat)
+            sp.shade < 0.999f -> graded(path, floatArrayOf(sp.shade, sp.shade, sp.shade))
+            else -> img(path)
+        }
         if (src != null) drawAnchored(g, src, sp, cam)
     }
 
@@ -726,12 +732,11 @@ object GoldenScenes {
                 WorldDecor.building(52, 40, 5, 4, 0.62f, extra, shadows, RoofPanels.KIND_PLANK)
                 WorldDecor.building(38, 54, 5, 3, 0.18f, extra, shadows, RoofPanels.KIND_SLATE)
                 WorldDecor.building(33, 50, 3, 2, 0.74f, extra, shadows, RoofPanels.KIND_THATCH)
-                // 중앙 우물 + 시장 노점
+                // 중앙 우물 + 잡화(궤짝·통). 노천 천막(awning)은 쓰지 않는다 — 받침 기둥이 없어
+                // 붉은 줄무늬 판만 공중에 떠 보인다(2026-12-10 요청: 광장 배치에서 제외).
                 spot(46, 47, "tile.decor.well", WorldDecor.OBJECT)
-                spot(43, 50, "tile.building.awning", WorldDecor.OBJECT)
                 spot(44, 50, "tile.decor.crate", WorldDecor.OBJECT)
                 spot(43, 51, "tile.decor.barrel", WorldDecor.OBJECT)
-                spot(49, 51, "tile.building.awning_b", WorldDecor.OBJECT)
                 spot(50, 52, "tile.decor.crate_b", WorldDecor.OBJECT)
                 spot(49, 52, "tile.decor.barrel_b", WorldDecor.OBJECT)
                 spot(52, 49, "tile.decor.cart", WorldDecor.OBJECT)

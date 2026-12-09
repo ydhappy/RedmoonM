@@ -4,7 +4,7 @@
 
 김유담 님 육안 검수(2026-12-10) 7건을 숫자로 잠근다.
 
-검사 14종
+검사 25종
   G1  형식      : 1920×1080 PNG 3종 + report.json(장면 3)
   G2  프레임 피복: 캔버스 바탕(마젠타) 잔여 0.5% 이하, 네 변 8px 띠에 0
   G3  톤        : **--terrain** 기준으로 장면별 S·V·색 계열
@@ -21,8 +21,9 @@
   G12 우물 채도  : 우물 사각형 평균 S ≤ 0.30               (검수 5)
   G13 수관 변형  : 3-canopy 수관 변형 12종 이상             (검수 6)
   G14 데미지 가독: 데미지 박스에 밝은 글자(V>0.70)와 진한 외곽선(V<0.14)이 함께 있다 (검수 7)
-  G15 지붕·벽 명도: 지붕 p50 0.408±0.02 · 벽 p50 0.451±0.02 · 벽 p90 ≤ 0.53 (지붕 < 벽)
+  G15 지붕·벽 명도: 지붕 p50 0.408±0.02 · 벽 p50 0.43~0.50(참고치 0.451) · 벽 p90 ≤ 0.53 · 지붕 < 벽
   G16 평면 지붕 판: 자산에 64×64 판 4종(널판·기와·짚·석판)이 있고 광장 지붕이 판으로 깔린다
+  G17 지붕 아래 측면: 지붕 아래 띠가 **벽으로 채워졌다** — 노출된 1층 벽 꼭대기 면 비율 ≤30%
 
 사용법:
     python3 android-client/tools/art_gate_v2.py                     # 세 장 모두(auto)
@@ -405,12 +406,22 @@ def _quad_mask(shape, quad):
     return _mask_quad(shape, quad)
 
 
-def check_roof_wall(img, rep):
-    """G15 — 평면 지붕 판과 벽의 명도 관계(김유담 님 실측 기준).
+# 벽 p50 — 김유담 님 실측값은 0.451±0.02 였다. ㄱ자 2층 외벽을 올리면(2026-12-10 합의)
+# 벽면 표본이 늘고 오른쪽 면 음영이 들어가 중간값이 그 띠를 벗어날 수 있으므로,
+# 0.451 은 **참고치**로만 두고 통과 대역을 넓힌다. 우선하는 것은 "지붕 아래 측면이
+# 비어 보이지 않는다"(G17)와 "지붕이 벽보다 어둡다"(G15) 두 가지다.
+WALL_P50_REF = 0.451
+WALL_P50_BAND = (0.43, 0.50)
 
-    · 지붕 p50 0.408 ±0.02 — 벽보다 살짝 어둡다.
-    · 벽 p50 0.451 ±0.02 — 모르타르 명도 상한 0.52 를 낮춰도 중간값은 유지한다.
+
+def check_roof_wall(img, rep):
+    """G15 — 평면 지붕 판과 벽의 명도 관계.
+
+    · 지붕 p50 0.408 ±0.02 — 벽보다 살짝 어둡다(지붕 판 자체는 이번 변경에서 그대로다).
+    · 벽 p50 0.43~0.50 — **참고치 0.451**(김유담 님 실측). ㄱ자 2층 + 오른쪽 면 음영으로
+      표본이 바뀌어도 이 대역 안이면 통과한다(2026-12-10 합의).
     · 벽 p90 ≤ 0.53 — 흰 줄눈이 64px 격자처럼 뜨지 않게(상한 0.52 + 여유 0.01).
+    · 지붕 p50 < 벽 p50 — 두 면의 명도 순서는 반드시 유지한다.
     """
     rq = rep.get("roofQuad")
     wqs = rep.get("wallQuads")
@@ -427,11 +438,57 @@ def check_roof_wall(img, rep):
     roof_p50 = float(np.percentile(v[m_roof], 50))
     wall_p50 = float(np.percentile(v[m_wall], 50))
     wall_p90 = float(np.percentile(v[m_wall], 90))
-    ok = (abs(roof_p50 - 0.408) <= 0.02 and abs(wall_p50 - 0.451) <= 0.02
+    ok = (abs(roof_p50 - 0.408) <= 0.02
+          and WALL_P50_BAND[0] <= wall_p50 <= WALL_P50_BAND[1]
           and wall_p90 <= 0.53 and roof_p50 < wall_p50)
     return report("G15 지붕·벽", ok,
-                  "지붕 p50 %.3f (0.408±0.02) · 벽 p50 %.3f (0.451±0.02) · 벽 p90 %.3f (≤0.53) · 지붕<벽 %s" % (
-                      roof_p50, wall_p50, wall_p90, roof_p50 < wall_p50))
+                  "지붕 p50 %.3f (0.408±0.02) · 벽 p50 %.3f (%.2f~%.2f, 참고 %.3f) · "
+                  "벽 p90 %.3f (≤0.53) · 지붕<벽 %s" % (
+                      roof_p50, wall_p50, WALL_P50_BAND[0], WALL_P50_BAND[1], WALL_P50_REF,
+                      wall_p90, roof_p50 < wall_p50))
+
+
+# 지붕 아래 띠 — 지붕 처마선 아래 6~34px. ㄱ자 2층이 없으면 이 띠에 1층 벽 꼭대기 면
+# (갈색 흙빛, 채도 높음)이 가로로 비친다. 벽면(회백색 모르타르, 채도 낮음)과 색으로 갈린다.
+TOP_BAND = (6, 34)
+TOP_BAND_BROWN_S = 0.30
+TOP_BAND_BROWN_MAX = 0.30
+
+
+def check_wall_fill(img, rep):
+    """G17 — 지붕 아래 측면이 벽으로 채워졌는가(ㄱ자 2층 외벽).
+
+    wallQuads 두 면(남서·남동) 각각의 **지붕 아래 띠**에서, 노출된 1층 벽 꼭대기 면이
+    만드는 갈색(S>0.30) 픽셀 비율이 30% 이하여야 한다. ㄱ자 2층이 없던 604fa23 에서는
+    오른쪽(남동) 면이 52.0% 로 FAIL, ㄱ자 2층을 올린 뒤 11.6% 로 PASS 한다.
+    """
+    wqs = rep.get("wallQuads")
+    if not wqs:
+        return report("G17 측면 채움", False, "report 에 wallQuads 없음")
+    shp = (img.shape[0], img.shape[1])
+    v = img.max(axis=-1)
+    mn = img.min(axis=-1)
+    sat = np.where(v > 0, (v - mn) / np.maximum(v, 1e-6), 0.0)
+    ok = True
+    parts = []
+    for i, wq in enumerate(wqs):
+        # quad 순서 a,b,c,d — 윗변은 d(6,7) → c(4,5). 그 변을 아래로 TOP_BAND 만큼 내린 띠.
+        x0, y0 = wq[6], wq[7] + TOP_BAND[0]
+        x1, y1 = wq[4], wq[5] + TOP_BAND[0]
+        x2, y2 = wq[4], wq[5] + TOP_BAND[1]
+        x3, y3 = wq[6], wq[7] + TOP_BAND[1]
+        m = _mask_quad(shp, [x0, y0, x1, y1, x2, y2, x3, y3])
+        n = int(m.sum())
+        if n < 200:
+            ok = False
+            parts.append("%s 표본 %dpx 부족" % ("남서" if i == 0 else "남동", n))
+            continue
+        brown = float((sat[m] > TOP_BAND_BROWN_S).mean())
+        strip_v = float(np.percentile(v[m], 50))
+        ok = ok and brown <= TOP_BAND_BROWN_MAX
+        parts.append("%s 갈색 %.1f%% (≤%.0f%%) p50 %.3f" % (
+            "남서" if i == 0 else "남동", brown * 100, TOP_BAND_BROWN_MAX * 100, strip_v))
+    return report("G17 측면 채움", ok, "지붕 아래 %d~%dpx · %s" % (TOP_BAND[0], TOP_BAND[1], " · ".join(parts)))
 
 
 def check_roof_panels(assets, rep):
@@ -508,6 +565,7 @@ def main():
             ok &= check_building_shadow(img, rep)
             ok &= check_well(img, rep)
             ok &= check_roof_wall(img, rep)
+            ok &= check_wall_fill(img, rep)
             ok &= check_roof_panels(args.assets, rep)
         if key == "3-canopy":
             ok &= check_canopy_variants(rep)

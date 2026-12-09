@@ -607,6 +607,61 @@ class Tech001CoreTest {
     }
 
     @Test
+    fun secondStoryWrapsAsLShapeAndRightFaceIsShaded() {
+        // 2026-12-10: 2층 외벽을 **ㄱ자**(앞면 한 줄 + 오른쪽 면 한 줄)로 올린다.
+        //  오른쪽 면을 비우면 그 면의 1층 벽 꼭대기 면이 지붕 아래 가로 띠로 비친다(결함).
+        val spots = ArrayList<WorldDecor.Spot>()
+        val shadows = ArrayList<WorldDecor.Shadow>()
+        WorldDecor.building(36, 40, 6, 4, 0.30f, spots, shadows, RoofPanels.KIND_TILE)
+        val upper = spots.filter { it.layer == WorldDecor.OBJECT && it.z == WorldDecor.STORY_LIFT }
+        // 앞(남서) 면 6칸 + 오른쪽(남동) 면 4칸에서 모서리 한 칸을 뺀 3칸 = 9칸.
+        assertEquals("2층 칸 수", 6 + 4 - 1, upper.size)
+        // 앞면 한 줄 — v = v0+deep-1
+        for (i in 0 until 6) {
+            assertTrue("앞면 2층 ($i)", upper.any { it.u == 36 + i && it.v == 43 && it.z == WorldDecor.STORY_LIFT })
+        }
+        // 오른쪽 면 한 줄 — u = u0+wide-1 (모서리 칸은 앞면 줄이 이미 맡는다)
+        for (j in 0 until 3) {
+            assertTrue("오른쪽 2층 ($j)", upper.any { it.u == 41 && it.v == 40 + j && it.z == WorldDecor.STORY_LIFT })
+        }
+        // 모서리 칸이 두 번 쌓이지 않는다(겹치면 그 칸만 두 배로 어둡고 두 배로 두껍다).
+        assertEquals("모서리 중복 없음", 1, upper.count { it.u == 41 && it.v == 43 })
+        // 오른쪽(남동) 면은 광원 반대편 — 1·2층 모두 한 단 어둡다. 나머지 면은 그대로.
+        // 굴뚝(roofZ+8)은 벽이 아니므로 벽 높이(z=0·STORY_LIFT)만 본다.
+        val east = spots.filter {
+            it.layer == WorldDecor.OBJECT && it.u == 41 && (it.z == 0f || it.z == WorldDecor.STORY_LIFT)
+        }
+        assertTrue("오른쪽 면 칸이 있다: ${east.size}", east.size == 4 + 4)
+        assertTrue("오른쪽 면 전부 음영", east.all { it.shade == WorldDecor.EAST_SHADE })
+        val west = spots.filter {
+            it.layer == WorldDecor.OBJECT && it.u < 41 && it.v < 43 && (it.z == 0f || it.z == WorldDecor.STORY_LIFT)
+        }
+        assertTrue("안쪽 벽은 음영 없음", west.isNotEmpty() && west.all { it.shade == 1f })
+        assertTrue("음영은 살짝: ${WorldDecor.EAST_SHADE}", WorldDecor.EAST_SHADE in 0.90f..0.97f)
+    }
+
+    @Test
+    fun plazaDecorHasNoAwning() {
+        // 2026-12-10 요청: 광장 잡화 배치에서 노천 천막(awning)을 뺀다 — 받침 기둥 없이
+        //  붉은 줄무늬 판만 떠 보여 오른쪽 집 뒤에서 어색한 얼룩으로 읽혔다.
+        val awning = Tech001Tables.tileIndex("tile.building.awning")
+        val awningB = Tech001Tables.tileIndex("tile.building.awning_b")
+        val grid = IntArray(64 * 64) { WorldMap.PLAZA }
+        val out = ArrayList<WorldDecor.Spot>()
+        val pool = WorldDecor.SpotPool(4096)
+        var barriers = 0
+        for (v in 0 until 64) {
+            for (u in 0 until 64) {
+                out.clear()
+                WorldDecor.collect(WorldMap.PLAZA, u, v, grid, 64, 64, out, pool)
+                assertTrue("광장에 천막 없음 ($u,$v)", out.none { it.tile == awning || it.tile == awningB })
+                barriers += out.count { it.tile == Tech001Tables.tileIndex("tile.decor.barrel") }
+            }
+        }
+        assertTrue("광장 잡화는 남아 있다: 통 $barriers", barriers > 0)
+    }
+
+    @Test
     fun ridgeIsOneLineAndEaveIsDarkerByFourSteps() {
         val cam = IsoCamera(960f, 604.8f, 1f, 46f, 48f)
         val q = FloatArray(8)

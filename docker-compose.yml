@@ -1,46 +1,46 @@
-# RedmoonM: 게임 서버 + 운영 콘솔
+# Eldarn: 게임 서버 + 운영 콘솔
 # 실행: docker compose up --build   (이 저장소에서는 이미지 빌드를 실제로 검증하지 않았다)
 services:
   game:
     build:
       context: .
-      dockerfile: src/RedmoonM.Host/Dockerfile
-    container_name: redmoon-game
+      dockerfile: src/Eldarn.Host/Dockerfile
+    container_name: eldarn-game
     environment:
       ASPNETCORE_ENVIRONMENT: Production
       Game__BindAddress: 0.0.0.0
       Game__Port: "5555"
       Game__LoginPort: "5554"
-      Game__DatabasePath: /data/redmoon.db
-      Game__InternalKey: ${REDMOON_INTERNAL_KEY:-dev-internal-key-change-me}
+      Game__DatabasePath: /data/eldarn.db
+      Game__InternalKey: ${ELDARN_INTERNAL_KEY:-dev-internal-key-change-me}
       Urls: http://0.0.0.0:5556
     ports:
       - "5554:5554"   # 로그인 TCP
       - "5555:5555"   # 게임 TCP
       - "5556:5556"   # WebSocket(/ws), /health, /metrics
     volumes:
-      - redmoon-data:/data
+      - eldarn-data:/data
     restart: unless-stopped
 
   manager:
     build:
       context: .
-      dockerfile: src/RedmoonM.Manager/Dockerfile
-    container_name: redmoon-manager
+      dockerfile: src/Eldarn.Manager/Dockerfile
+    container_name: eldarn-manager
     environment:
       ASPNETCORE_ENVIRONMENT: Production
-      Game__DatabasePath: /data/redmoon.db
+      Game__DatabasePath: /data/eldarn.db
       Game__HostBaseUrl: http://game:5556
-      Game__InternalKey: ${REDMOON_INTERNAL_KEY:-dev-internal-key-change-me}
+      Game__InternalKey: ${ELDARN_INTERNAL_KEY:-dev-internal-key-change-me}
       Manager__BackupDirectory: /data/backups
       Urls: http://0.0.0.0:8080
     ports:
       - "8080:8080"
     volumes:
-      - redmoon-data:/data
+      - eldarn-data:/data
     depends_on:
       - game
     restart: unless-stopped
 
 volumes:
-  redmoon-data:
+  eldarn-data:

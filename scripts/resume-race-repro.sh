@@ -29,8 +29,8 @@ rm -f "$DB" "$DB-wal" "$DB-shm" "$SOUT"
 Game__SeedProfile=mvp Game__Port=$PORT Game__LoginPort=$LOGIN \
 Game__DatabasePath=$DB Game__InternalKey=dev Game__StartingGold=0 \
 Urls=http://127.0.0.1:$HTTP \
-  ${DOTNET:-dotnet} src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll \
-  --contentRoot "$PWD/src/RedmoonM.Host" > "$SLOG" 2>&1 &
+  ${DOTNET:-dotnet} src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll \
+  --contentRoot "$PWD/src/Eldarn.Host" > "$SLOG" 2>&1 &
 PID=$!
 trap 'kill $PID 2>/dev/null' EXIT
 for _ in $(seq 1 60); do grep -q "TCP game listener" "$SLOG" 2>/dev/null && break; sleep 0.5; done
@@ -40,13 +40,13 @@ sleep 1
 {
   echo "=== 재접속 경합 재현 — 두 클라이언트 E2E + close 처리 지연 (--resume-delay-ms 0) ==="
   echo "startedAt: $(date '+%Y-%m-%d %H:%M:%S %z')"
-  echo "server: local RedmoonM.Host ($(git rev-parse --short HEAD)) ws://127.0.0.1:$HTTP/ws seed=mvp"
+  echo "server: local Eldarn.Host ($(git rev-parse --short HEAD)) ws://127.0.0.1:$HTTP/ws seed=mvp"
   echo "지연 주입: 체크5 직후부터 sqlite 쓰기 락 ${HOLD_MS}ms / 해제 ${GAP_MS}ms × ${CYCLES}회"
   echo
   echo "--- simulator output ---"
 } > "$OUT"
 
-${DOTNET:-dotnet} tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll \
+${DOTNET:-dotnet} tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll \
   --url "ws://127.0.0.1:$HTTP/ws" --scenario two --prefix race \
   --seconds 120 --resume-delay-ms 0 > "$SOUT" 2>&1 &
 SIMPID=$!

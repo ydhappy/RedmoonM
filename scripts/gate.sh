@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RedmoonM 출고 게이트 — AI를 부르지 않고 로컬에서 결정론적으로 검사한다.
+# Eldarn 출고 게이트 — AI를 부르지 않고 로컬에서 결정론적으로 검사한다.
 # 사용법: bash scripts/gate.sh [--quick]
 #   --quick : 빌드/테스트 생략, 시드·비밀·매칭 검사만
 # 종료 코드 0 = 통과. 실패 항목은 [FAIL] 로만 출력한다(로그를 길게 붙이지 않는다).
@@ -17,7 +17,7 @@ say() { printf '%s\n' "$*"; }
 fail() { printf '[FAIL] %s\n' "$*"; FAILED=1; }
 ok() { printf '[ok]   %s\n' "$*"; }
 
-say "== RedmoonM gate (quick=$QUICK) =="
+say "== Eldarn gate (quick=$QUICK) =="
 
 # 1) 시드 검증 (Python 표준 라이브러리만 사용)
 if [ -f scripts/verify_seed.py ]; then
@@ -197,8 +197,8 @@ else
 fi
 
 # 3) 시드↔서버 카탈로그 매칭 (--dump-catalog JSON vs seed-mvp ID 집합 + 아트 개수)
-HOST_DLL=src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll
-ART_ATLAS=${REDMOON_ART_ATLAS:-../art/atlas.json}
+HOST_DLL=src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll
+ART_ATLAS=${ELDARN_ART_ATLAS:-../art/atlas.json}
 DUMP=$(mktemp)
 DUMP_OK=0
 

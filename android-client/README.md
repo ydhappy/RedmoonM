@@ -1,11 +1,11 @@
-# RedmoonM Android 클라이언트 (`android-client`)
+# Eldarn Android 클라이언트 (`android-client`)
 
 폰에 설치해 실행하면 우리 서버(`wss://…/ws`)에 붙어 캐릭터로 월드에 들어가는 **네이티브 Kotlin 앱**입니다.
 WebView 웹 게임이 아닙니다. 월드는 `SurfaceView` + 전용 렌더 스레드가 `Canvas` 2D로 그리고,
 로그인·캐릭터·채팅 입력만 네이티브 뷰를 씁니다(글자 입력에는 IME가 필요합니다).
 
-- 패키지 `m.redmoonm.client` · 앱 이름 `RedmoonM` · minSdk **26** · targetSdk/compileSdk **34**
-- 프로토콜 v1 (`docs/03-프로토콜.md`, `src/RedmoonM.Protocol` 과 바이트 단위 일치)
+- 패키지 `m.eldarn.client` · 앱 이름 `Eldarn` · minSdk **26** · targetSdk/compileSdk **34**
+- 프로토콜 v1 (`docs/03-프로토콜.md`, `src/Eldarn.Protocol` 과 바이트 단위 일치)
 - 기본 서버: `wss://game-production-fce22038.up.railway.app/ws` (`app/build.gradle.kts` 의 `BuildConfig.SERVER_URL`)
 
 ## 화면과 조작
@@ -94,7 +94,7 @@ gradle :app:testDebugUnitTest
 - `GoldenVectorTest` — 예링 님 쪽 `03b-golden-test-vectors.md` 82건: 프레임 경계·거부, C→S 재인코딩 바이트 일치, S→C 필드 디코드, 손상 본문 거부, 512자 규칙
 - `ReconnectPolicyTest` — 정상 resume, 스냅샷 미수신 실패 판정, 5회 후 수동 대기, 폴백, 만료
 - `UpdateLogicTest` — versionCode 비교, sha256, update.json 파싱·검증, 서버 주소 정규화
-- 벡터 리소스: `app/src/test/resources/golden_vectors.json` (생성: `work/redmoonm/test/dump_vectors.py`)
+- 벡터 리소스: `app/src/test/resources/golden_vectors.json` (생성: `work/redmoon/test/dump_vectors.py`)
 
 ## 설계서와 다른 점
 

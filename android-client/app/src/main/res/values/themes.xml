@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Theme.RedmoonM" parent="Theme.AppCompat.NoActionBar">
+    <style name="Theme.Eldarn" parent="Theme.AppCompat.NoActionBar">
         <item name="android:windowBackground">@color/rm_background</item>
         <item name="android:statusBarColor">@color/rm_background</item>
         <item name="android:navigationBarColor">@color/rm_background</item>

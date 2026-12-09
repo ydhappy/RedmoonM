@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Eldarn.Server</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Eldarn.Protocol\Eldarn.Protocol.csproj" />
+    <ProjectReference Include="..\Eldarn.Persistence\Eldarn.Persistence.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Eldarn.Tests" />
+  </ItemGroup>
+</Project>

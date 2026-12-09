@@ -1,9 +1,0 @@
-<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup>
-    <OutputType>Exe</OutputType>
-    <RootNamespace>RedmoonM.ClientSim</RootNamespace>
-  </PropertyGroup>
-  <ItemGroup>
-    <ProjectReference Include="..\..\src\RedmoonM.Protocol\RedmoonM.Protocol.csproj" />
-  </ItemGroup>
-</Project>

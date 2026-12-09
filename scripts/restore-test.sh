@@ -16,14 +16,14 @@ cd "$(dirname "$0")/.." || exit 2
 PORT=5855
 LOGIN_PORT=5854
 HTTP_PORT=5856
-DB=/tmp/redmoon-restore.db
-LOG=/tmp/redmoon-restore-server.log
-DUMP_BEFORE=/tmp/redmoon-restore-before.json
-DUMP_AFTER=/tmp/redmoon-restore-after.json
+DB=/tmp/eldarn-restore.db
+LOG=/tmp/eldarn-restore-server.log
+DUMP_BEFORE=/tmp/eldarn-restore-before.json
+DUMP_AFTER=/tmp/eldarn-restore-after.json
 EVIDENCE=${EVIDENCE:-docs/evidence/restore-$(date +%Y%m%d-%H%M%S).log}
 
-HOST_DLL=src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll
-SIM=tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll
+HOST_DLL=src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll
+SIM=tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll
 mkdir -p "$(dirname "$EVIDENCE")"
 
 exec > >(tee "$EVIDENCE") 2>&1
@@ -37,7 +37,7 @@ start_server() {
   Game__SeedProfile=mvp Game__Port=$PORT Game__LoginPort=$LOGIN_PORT \
   Game__DatabasePath="$DB" Game__InternalKey=dev Game__StartingGold=1000 \
   Urls=http://127.0.0.1:$HTTP_PORT \
-    dotnet "$HOST_DLL" --contentRoot "$PWD/src/RedmoonM.Host" >> "$LOG" 2>&1 &
+    dotnet "$HOST_DLL" --contentRoot "$PWD/src/Eldarn.Host" >> "$LOG" 2>&1 &
   SRV_PID=$!
   for _ in $(seq 1 40); do
     grep -q "TCP game listener" "$LOG" 2>/dev/null && break

@@ -138,7 +138,7 @@ mdef  = round(base.mdef + growth.mdef × (L-1)) + 장비 mdef
   시드를 다시 만들어 해시만 갱신해도 값이 달라지면 `[FAIL]` 이다. 정본을 고칠 때는 정본 → 서버 사본 → 잠금 해시 순서로 갱신한다.
 
 - 덤프는 **스크립트가 생성**한다. 손으로 고치지 않는다:
-  `Game__SeedProfile=mvp dotnet src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll --dump-catalog <path>`
+  `Game__SeedProfile=mvp dotnet src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --dump-catalog <path>`
   → `{profile, version, classes[], items[], monsters[], npcs[], skills[], maps[], spawns{monsters,npcs,playerX,playerY}, formulas{}}`
 - 아트 대조: `../art/atlas.json` 의 `chars`(4) · `monsters`(5) · `npc`(3) · `items`(10) · `skills`(12) 셀 수와 서버 개수가 같아야 한다.
 - 불일치하면 게이트가 실패하고 **어떤 ID 가 어긋났는지**(missing/extra) 출력한다.

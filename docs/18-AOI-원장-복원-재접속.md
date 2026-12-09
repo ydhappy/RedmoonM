@@ -16,8 +16,8 @@
 - 세션마다 마지막 스냅샷의 엔티티 id 집합(`GameSession.AoiKnown`)을 들고 있다가, 새로 들어온 엔티티는
   **`EntityEnter`(S→C 153)**, 빠진 엔티티는 **`EntityLeave`(S→C 154)** 로 한 번만 알린다.
 - 진입 시 `AoiKnown` 을 비워 첫 스냅샷에 전체 목록이 `EntityEnter` 로 나가게 한다(재접속·재입장 포함).
-- 계측: `/metrics` 의 `redmoon_aoi_entities`, `redmoon_aoi_snapshot_bytes`, `redmoon_aoi_entered_total`,
-  `redmoon_aoi_left_total`. `/health` 에도 `aoiRadius`, `aoiEntities`, `aoiSnapshotBytes` 가 실린다.
+- 계측: `/metrics` 의 `eldarn_aoi_entities`, `eldarn_aoi_snapshot_bytes`, `eldarn_aoi_entered_total`,
+  `eldarn_aoi_left_total`. `/health` 에도 `aoiRadius`, `aoiEntities`, `aoiSnapshotBytes` 가 실린다.
 
 ### 1.2 메시지
 | 방향 | 오퍼코드 | 본문 |
@@ -181,7 +181,7 @@ MVP 프로필(몬스터가 스폰 지대에 몰려 있음)에서도 10/10 이 �
 | AOI A1 | 중복 `EnterWorld` 가 `AoiKnown` 을 비워 전체 `EntityEnter` 를 다시 보내지 않는다 | `Aoi_DuplicateEnterWorld_KeepsKnownSetAndDoesNotResendEnterDelta` |
 | AOI A2 | 세션 락(`GameSession.AoiGate`)으로 스냅샷 생성·관심영역 갱신·전송을 직렬화 | `Aoi_ConcurrentSnapshots_DoNotCorruptSessionState` |
 | AOI A3 | 상한 32 / 재충전 하한 28 히스테리시스(`World:AoiRefillThreshold`) | `Aoi_SnapshotCap_UsesHysteresisAtTheBoundary` |
-| AOI A4 | 델타 본문 > 전체 스냅샷 본문이면 델타 생략(폴백), `redmoon_aoi_delta_skipped_total` | `Aoi_LargeLeaveDelta_FallsBackToTheFullSnapshot` |
+| AOI A4 | 델타 본문 > 전체 스냅샷 본문이면 델타 생략(폴백), `eldarn_aoi_delta_skipped_total` | `Aoi_LargeLeaveDelta_FallsBackToTheFullSnapshot` |
 | 원장 B1~B5 | 잔액·소지품·원장 한 트랜잭션 커밋, 저장 실패 노출, 키 충돌 replay, `Direction`·`GoldDelta` 집계, 처치 보상 원자 증가 | `MvpEconomyLedgerTests` 12건 + `Concurrency_MeasurementTable` |
 | 재접속 5-1 | close 처리와 resume 재부착을 세션 수명 게이트로 직렬화 — "성공인데 모든 요청 SessionExpired" 제거 | `ResumeRaceTests` 3건 |
 

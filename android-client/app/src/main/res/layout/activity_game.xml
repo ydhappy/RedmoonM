@@ -13,7 +13,7 @@
     android:layout_height="match_parent"
     android:background="@color/bg_base">
 
-    <m.redmoonm.client.render.GameSurfaceView
+    <m.eldarn.client.render.GameSurfaceView
         android:id="@+id/game_surface"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
@@ -45,7 +45,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="◐ REDMOON"
+                    android:text="◐ ELDARN"
                     android:textColor="@color/accent"
                     android:textSize="20sp"
                     android:textStyle="bold" />
@@ -59,6 +59,14 @@
                     android:text="⚙"
                     android:textColor="@color/text_secondary" />
             </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="@string/app_tagline"
+                android:textColor="@color/text_secondary"
+                android:textSize="11sp" />
 
             <TextView
                 android:id="@+id/notice_banner"

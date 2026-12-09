@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RedmoonM</string>
+    <string name="app_name">엘다른</string>
+    <string name="app_tagline">잊힌 이름 · The Forgotten Name</string>
     <string name="start_subtitle">서버에 접속해 캐릭터를 고르고 월드로 들어갑니다.</string>
     <string name="settings_title">설정</string>
 

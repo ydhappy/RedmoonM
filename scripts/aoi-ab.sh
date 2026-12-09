@@ -8,10 +8,10 @@ cd "$(dirname "$0")/.." || exit 2
 . /workspace/env.sh >/dev/null 2>&1
 
 PORT=5955; LOGIN=5954; HTTP=5956
-LOG=/tmp/redmoon-aoi-ab.log
+LOG=/tmp/eldarn-aoi-ab.log
 EVIDENCE=${EVIDENCE:-docs/evidence/aoi-ab-$(date +%Y%m%d-%H%M%S).log}
-HOST_DLL=src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll
-SIM=tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll
+HOST_DLL=src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll
+SIM=tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll
 mkdir -p "$(dirname "$EVIDENCE")"
 exec > >(tee "$EVIDENCE") 2>&1
 echo "# AOI 방송량 A/B 시험 (${CLIENTS:-10} 클라이언트 × 8초, map-plaza 몬스터 10·NPC 3)"
@@ -25,7 +25,7 @@ run_round() {
   Game__SeedProfile=mvp Game__Port=$PORT Game__LoginPort=$LOGIN \
   Game__DatabasePath=/tmp/aoi-ab.db Game__InternalKey=dev Game__StartingGold=0 \
   World__AoiRadius=$radius Urls=http://127.0.0.1:$HTTP \
-    dotnet "$HOST_DLL" --contentRoot "$PWD/src/RedmoonM.Host" > "$LOG" 2>&1 &
+    dotnet "$HOST_DLL" --contentRoot "$PWD/src/Eldarn.Host" > "$LOG" 2>&1 &
   local pid=$!
   for _ in $(seq 1 40); do grep -q "TCP game listener" "$LOG" 2>/dev/null && break; sleep 0.5; done
   for _ in $(seq 1 40); do curl -sf "http://127.0.0.1:$HTTP/health" >/dev/null 2>&1 && break; sleep 0.5; done
@@ -37,7 +37,7 @@ run_round() {
   local rc=$?
   for _ in $(seq 1 10); do
     curl -s "http://127.0.0.1:$HTTP/metrics" \
-      | grep -E "^redmoon_aoi_(entities|snapshot_bytes|entered_total|left_total)" \
+      | grep -E "^eldarn_aoi_(entities|snapshot_bytes|entered_total|left_total)" \
       | sort > "/tmp/aoi-metrics-${label}.txt"
     [ -s "/tmp/aoi-metrics-${label}.txt" ] && break
     sleep 0.5
@@ -68,18 +68,18 @@ def parse(path):
     return out
 a, b = parse(sys.argv[1]), parse(sys.argv[2])
 rows = [
-    ("redmoon_aoi_entities", "마지막 스냅샷 엔티티 수"),
-    ("redmoon_aoi_snapshot_bytes", "스냅샷 1건 바이트"),
-    ("redmoon_aoi_entered_total", "누적 진입 델타 엔티티"),
-    ("redmoon_aoi_left_total", "누적 이탈 델타 엔티티"),
+    ("eldarn_aoi_entities", "마지막 스냅샷 엔티티 수"),
+    ("eldarn_aoi_snapshot_bytes", "스냅샷 1건 바이트"),
+    ("eldarn_aoi_entered_total", "누적 진입 델타 엔티티"),
+    ("eldarn_aoi_left_total", "누적 이탈 델타 엔티티"),
 ]
 print(f"  {'지표':28} {'A(AOI 12)':>12} {'B(전 영역)':>12} {'차이':>10}")
 for key, label in rows:
     av, bv = a.get(key, 0), b.get(key, 0)
     diff = f"{(av - bv) / bv * 100:+.1f}%" if bv else "n/a"
     print(f"  {label:28} {av:12.0f} {bv:12.0f} {diff:>10}")
-ok = a.get("redmoon_aoi_snapshot_bytes", 0) < b.get("redmoon_aoi_snapshot_bytes", 0)
-print(f"  결과: {'PASS' if ok else 'FAIL'} — AOI 스냅샷이 전 영역보다 {b.get('redmoon_aoi_snapshot_bytes',0) - a.get('redmoon_aoi_snapshot_bytes',0):.0f}B 작음")
+ok = a.get("eldarn_aoi_snapshot_bytes", 0) < b.get("eldarn_aoi_snapshot_bytes", 0)
+print(f"  결과: {'PASS' if ok else 'FAIL'} — AOI 스냅샷이 전 영역보다 {b.get('eldarn_aoi_snapshot_bytes',0) - a.get('eldarn_aoi_snapshot_bytes',0):.0f}B 작음")
 sys.exit(0 if ok else 1)
 PY
 echo "# 증거 파일: $EVIDENCE"

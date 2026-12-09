@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""seed/*.json → src/RedmoonM.Server/Catalogs/CatalogData.g.cs 생성기.
+"""seed/*.json → src/Eldarn.Server/Catalogs/CatalogData.g.cs 생성기.
 
 seed/ 는 다른 작업이 동시에 손볼 수 있으므로 이 스크립트는 읽기만 한다.
 값을 바꾸고 싶으면 seed 를 고친 뒤 이 스크립트를 다시 돌린다.
@@ -13,7 +13,7 @@ import pathlib
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SEED = ROOT / "seed"
-OUT = ROOT / "src" / "RedmoonM.Server" / "Catalogs" / "CatalogData.g.cs"
+OUT = ROOT / "src" / "Eldarn.Server" / "Catalogs" / "CatalogData.g.cs"
 
 SLOT_MAP = {
     "weapon:sword": ("weapon", "weapon"),
@@ -50,9 +50,9 @@ def main() -> None:
     lines.append("// tools/gen_catalogs.py 가 seed/items.json, seed/skills.json 에서 생성했다.")
     lines.append("// 직접 고치지 말고 seed 를 고친 뒤 생성기를 다시 실행한다.")
     lines.append("// </auto-generated>")
-    lines.append("namespace RedmoonM.Server.Catalogs;")
+    lines.append("namespace Eldarn.Server.Catalogs;")
     lines.append("")
-    lines.append("using RedmoonM.Protocol.Messages;")
+    lines.append("using Eldarn.Protocol.Messages;")
     lines.append("")
     lines.append("internal static class CatalogData")
     lines.append("{")

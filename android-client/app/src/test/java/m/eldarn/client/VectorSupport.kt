@@ -40,7 +40,8 @@ object VectorSupport {
             Op.ENTER_WORLD -> ClientMessages.enterWorld(r.readInt64(), r.readInt32())
             Op.MOVE -> ClientMessages.move(r.readInt32(), r.readInt32(), r.readUInt16())
             Op.ATTACK -> ClientMessages.attack(r.readInt32(), r.readUInt16())
-            Op.CHAT -> ClientMessages.chat(r.readString(), r.readByte())
+            // 정본 3필드: string text, uint8 scope, string target(없으면 "")
+            Op.CHAT -> ClientMessages.chat(r.readString(), r.readByte(), r.readString())
             Op.PING -> ClientMessages.ping(r.readInt64())
             else -> throw IllegalArgumentException("C→S 오퍼코드가 아닙니다: $opcode")
         }
@@ -77,7 +78,12 @@ object VectorSupport {
             val r = PacketReader(body)
             val text = r.readString()
             val scope = r.readByte()
-            mapOf("text" to text, "scope" to scope, "utf8Bytes" to text.toByteArray(Charsets.UTF_8).size)
+            // 0.2.0 정본의 target. 구 2필드 본문은 여기서 ProtocolException(정본 위반)이 된다.
+            val target = r.readString()
+            mapOf(
+                "text" to text, "scope" to scope, "target" to target,
+                "utf8Bytes" to text.toByteArray(Charsets.UTF_8).size,
+            )
         }
 
         Op.PING -> {

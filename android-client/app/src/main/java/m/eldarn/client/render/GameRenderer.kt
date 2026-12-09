@@ -109,6 +109,7 @@ class GameRenderer(
 
     private val rect = RectF()
     private val path = Path()
+    private val hudLayerRect = RectF()
 
     // ------------------------------------------------------------------ 상태(재사용)
 
@@ -145,6 +146,12 @@ class GameRenderer(
     private var camY = Float.NaN
     private var lastFrameMs = 0L
 
+    /** 카메라 추적(데드존 0.22타일 · 시간상수 90ms · 최대 지연 2.2타일). */
+    private val cam = CameraFollow()
+
+    /** 소리 재생 요청(화면 쪽에서 SoundManager 로 연결). 두 번째 인자는 게인 배율. */
+    var onSfx: ((String, Float) -> Unit)? = null
+
     private var frost: Bitmap? = null
     private var menuWasOpen = false
 
@@ -166,6 +173,24 @@ class GameRenderer(
         const val CHAT_LINES_COLLAPSED = 1
         const val CHAT_LINES_EXPANDED = 6
         const val CHAT_HINT_EXPAND = "탭하여 대화 펼치기"
+
+        /** 피격 스프라이트 명멸 지속(ms). 원작은 화면 플래시 없이 대상만 밝아진다. */
+        const val HIT_FLASH_MS = 80L
+
+        /** 내가 맞았을 때 화면 둘레에 붉은 비네트를 두르는 시간(ms). */
+        const val HURT_VIGNETTE_MS = 200L
+
+        /** 떠오르는 데미지 수치 수명(ms). */
+        const val NUMBER_MS = 720f
+
+        /** 전투 판정 유지 시간(마지막 공격 후 ms). */
+        const val COMBAT_HOLD_MS = 4_000L
+
+        /** 전투 판정 거리(타일). */
+        const val COMBAT_RANGE_TILES = 6f
+
+        /** 전투 중 프로필·채팅 바 투명도(면적은 그대로, 시야 가림만 줄인다). */
+        const val COMBAT_HUD_ALPHA = 0.45f
     }
 
     // ---- 배경 레이어(로그인 화면용 월드 프리뷰)
@@ -282,17 +307,28 @@ class GameRenderer(
         WorldData.warnOutOfRange(self.mover.toX, self.mover.toY)
         val targetX = self.mover.x(nowMs)
         val targetY = self.mover.y(nowMs)
-        val f = (dtMs / 16.67f).coerceIn(0.2f, 3f)
         if (camX.isNaN()) {
+            cam.snap(targetX, targetY)
             camX = targetX; camY = targetY
         } else {
-            camX += (targetX - camX) * 0.12f * f
-            camY += (targetY - camY) * 0.12f * f
+            cam.update(targetX, targetY, dtMs, nowMs)
+            camX = cam.x; camY = cam.y
         }
 
+        // 화면 흔들림은 **월드 레이어에만** 건다(HUD·조이스틱은 고정).
+        val shakeX = cam.shakeX * geo.scale
+        val shakeY = cam.shakeY * geo.scale
+        val shaking = abs(shakeX) > 0.01f || abs(shakeY) > 0.01f
+        if (shaking) {
+            canvas.save()
+            canvas.translate(shakeX, shakeY)
+        }
         tiles.drawTerrain(canvas, self.mapId, camX, camY, tile, geo.screenW, geo.cameraAnchorY, geo.screenH)
         drawWorldEntities(canvas, state, input, fx, nowMs, dtMs, advance = true)
         drawAmbience(canvas, nowMs, self.mapId)
+        if (shaking) canvas.restore()
+        drawFloatingNumbers(canvas, nowMs)
+        drawHurtVignette(canvas, fx, nowMs)
         if (input.menuOpen) {
             if (!menuWasOpen) {
                 frost = null
@@ -332,7 +368,11 @@ class GameRenderer(
     ) {
         val selfInfo = state.self ?: return
         if (advance && lastSelfHp >= 0 && selfInfo.hp < lastSelfHp) {
+            val damage = lastSelfHp - selfInfo.hp
             fx.selfHit(nowMs)
+            spawnNumber(nowMs, selfInfo.mover.x(nowMs), selfInfo.mover.y(nowMs), damage, friendly = false)
+            onSfx?.invoke("sfx-07-hurt", 1f)
+            cam.impulse(2.4f, 80L, nowMs)
         }
         if (advance) lastSelfHp = selfInfo.hp
 
@@ -407,12 +447,31 @@ class GameRenderer(
                 } else {
                     rec.motion.update(dtMs, moving, vdx * 100f, vdy * 100f, speedTiles, entity.hp, nowMs)
                 }
-                // 피격 감지(HP 감소) → 피격 모션 + 스파크
+                // 피격 감지(HP 감소) → 피격 모션 + 스파크 + 데미지 수치 + 타격음
                 if (rec.lastHp >= 0 && entity.hp < rec.lastHp && !isSelf) {
+                    val damage = rec.lastHp - entity.hp
                     rec.motion.startHit(nowMs)
+                    rec.hitFlashUntil = nowMs + HIT_FLASH_MS
                     spawnFx("hit_spark", nowMs, rec.x, rec.y, 90f, 1f)
+                    spawnNumber(nowMs, rec.x, rec.y, damage, friendly = entity.kind == 1)
+                    onSfx?.invoke(if (entity.kind == 1) "sfx-26-monster-hurt" else "sfx-03-hit", 0.9f)
+                    if (entity.hp <= 0) {
+                        onSfx?.invoke("sfx-27-monster-death", 0.9f)
+                        cam.impulse(1.6f, 70L, nowMs)
+                    }
                 }
                 rec.lastHp = entity.hp
+                // 발소리: 걷기·달리기 중 스텝 두 번에 한 번(초당 4.5회 — 리니지1 실측 간격 0.22초)
+                if (isSelf && (rec.motion.motion == Motion.WALK || rec.motion.motion == Motion.RUN)) {
+                    val seq = rec.motion.stepSeq
+                    if (seq != lastStepSeq) {
+                        lastStepSeq = seq
+                        if (seq % 2L == 0L) {
+                            val gain = if (rec.motion.motion == Motion.RUN) 0.85f else 0.6f
+                            onSfx?.invoke("sfx-01-step", gain)
+                        }
+                    }
+                }
             }
             if (isSelf) {
                 selfScreenX = sx.roundToInt()
@@ -532,8 +591,17 @@ class GameRenderer(
         // 부드러운 타원 그림자(알파 그라디언트) — 하드 엣지 없음.
         val shW = drawW * 1.05f * m.shadowScale
         val shH = (drawH * 0.30f).coerceAtLeast(tp(10f)) * m.shadowScale
-        shadowRect.set(feetX - shW / 2f, feetY - shH * 0.42f, feetX + shW / 2f, feetY + shH * 0.58f)
-        softPaint.alpha = (120 * m.alpha).toInt().coerceIn(0, 255)
+        // 2026-12-09 리니지1 판독: 접지 그림자는 발밑 정중심이 아니라 **좌하단으로 기운 타원**
+        // (원작 오프셋 좌 -8~-18px · 강도 0.03~0.06, 우리 이전 0.026 → 0.055).
+        val shOffX = -drawW * 0.16f
+        val shOffY = drawH * 0.03f
+        shadowRect.set(
+            feetX - shW / 2f + shOffX,
+            feetY - shH * 0.42f + shOffY,
+            feetX + shW / 2f + shOffX,
+            feetY + shH * 0.58f + shOffY,
+        )
+        softPaint.alpha = (168 * m.alpha).toInt().coerceIn(0, 255)
         canvas.drawBitmap(shadowBitmap, null, shadowRect, softPaint)
         softPaint.alpha = 255
 
@@ -549,7 +617,16 @@ class GameRenderer(
             val top = feetY - feetOffset
             rect.set(left, top, left + drawW, top + drawH)
             spritePaint.alpha = (255 * m.alpha).toInt().coerceIn(0, 255)
+            // 피격 명멸: 대상이 맞은 80ms 동안만 획색으로 달아오른다(전면 플래시 없음).
+            val flashing = nowMs < rec.hitFlashUntil
+            if (flashing) {
+                spritePaint.colorFilter = PorterDuffColorFilter(
+                    HudTokens.withAlpha(HudTokens.WHITE, 0.75f),
+                    PorterDuff.Mode.SRC_ATOP,
+                )
+            }
             canvas.drawBitmap(bmp, null, rect, spritePaint)
+            if (flashing) spritePaint.colorFilter = null
             spritePaint.alpha = 255
         } else {
             // 폴백: 기존 8방향 스프라이트(모션 프레임이 없을 때만)
@@ -582,9 +659,9 @@ class GameRenderer(
         }
         val base = if (entity.kind == 1 || entity.kind >= 2) entity.name else "Lv.${entity.level} ${entity.name}"
         val title = if (isTarget) "▶ $base" else base
-        textPaint.textSize = tp(15f)
+        textPaint.textSize = tp(13f)
         textPaint.textAlign = Paint.Align.CENTER
-        val maxNameW = geo.tilePx * 4f
+        val maxNameW = geo.tilePx * 3f
         val nameText = cachedName(entity, title, maxNameW, rec)
         textPaint.color = HudTokens.withAlpha(HudTokens.INK, 0.9f)
         canvas.drawText(nameText, x + 1f, y + 1f, textPaint)
@@ -638,12 +715,105 @@ class GameRenderer(
         if (rec.nameRaw == title && rec.nameMaxW == maxW) return rec.nameText
         rec.nameRaw = title
         rec.nameMaxW = maxW
-        textPaint.textSize = tp(15f)
+        // 그리는 크기(tp(13f))와 같은 크기로 재서 잘라야 잘린 글자가 그대로 보인다.
+        textPaint.textSize = tp(13f)
         rec.nameText = TextClip.ellipsize(title, maxW) { textPaint.measureText(it) }
         return rec.nameText
     }
 
     private var lastSelfHp = -1
+    private var lastStepSeq = 0L
+
+    // ------------------------------------------------------------------ 데미지 수치
+
+    /** 떠오르는 데미지 수치 1개(재사용 풀). */
+    private class FloatNum {
+        var active = false
+        var wx = 0f
+        var wy = 0f
+        var startMs = 0L
+        var value = 0
+
+        /** true = 내가 준 피해(밝은 숫자), false = 내가 받은 피해(붉은 숫자). */
+        var friendly = true
+    }
+
+    private val floatNums = Array(24) { FloatNum() }
+
+    private fun spawnNumber(nowMs: Long, wx: Float, wy: Float, value: Int, friendly: Boolean) {
+        if (value <= 0) return
+        var slot: FloatNum? = null
+        for (n in floatNums) {
+            if (!n.active) {
+                slot = n
+                break
+            }
+        }
+        val n = slot ?: floatNums.minByOrNull { it.startMs } ?: return
+        n.active = true
+        n.wx = wx
+        n.wy = wy
+        n.startMs = nowMs
+        n.value = value
+        n.friendly = friendly
+    }
+
+    private fun drawFloatingNumbers(canvas: Canvas, nowMs: Long) {
+        for (n in floatNums) {
+            if (!n.active) continue
+            val e = (nowMs - n.startMs) / NUMBER_MS
+            if (e >= 1f) {
+                n.active = false
+                continue
+            }
+            val sx = worldToScreenX(n.wx)
+            val sy = worldToScreenY(n.wy) - tp(28f) - e * tp(34f)
+            val alpha = if (e < 0.55f) 1f else (1f - (e - 0.55f) / 0.45f).coerceIn(0f, 1f)
+            textPaint.textAlign = Paint.Align.CENTER
+            textPaint.textSize = tp(if (n.value >= 100) 17f else 15f)
+            textPaint.color = HudTokens.withAlpha(HudTokens.INK, 0.85f * alpha)
+            canvas.drawText(n.value.toString(), sx + 1.5f, sy + 1.5f, textPaint)
+            textPaint.color = HudTokens.withAlpha(
+                if (n.friendly) HudTokens.PAPER else HudTokens.DANGER,
+                alpha,
+            )
+            canvas.drawText(n.value.toString(), sx, sy, textPaint)
+        }
+    }
+
+    private var vignetteShader: Shader? = null
+    private var vignetteW = 0
+    private var vignetteH = 0
+
+    private fun hurtVignetteShader(): Shader? {
+        if (vignetteShader != null && vignetteW == geo.screenW && vignetteH == geo.screenH) return vignetteShader
+        if (geo.screenW <= 0 || geo.screenH <= 0) return null
+        vignetteW = geo.screenW
+        vignetteH = geo.screenH
+        val w = geo.screenW.toFloat()
+        val h = geo.screenH.toFloat()
+        vignetteShader = RadialGradient(
+            w / 2f, h / 2f, max(w, h) * 0.72f,
+            intArrayOf(0x00000000, 0x00000000, HudTokens.withAlpha(HudTokens.DANGER, 0.55f)),
+            floatArrayOf(0f, 0.62f, 1f),
+            Shader.TileMode.CLAMP,
+        )
+        return vignetteShader
+    }
+
+    /** 내가 맞았을 때 화면 둘레만 붉게 물든다(원작은 전면 플래시를 쓰지 않는다). */
+    private fun drawHurtVignette(canvas: Canvas, fx: FxState, nowMs: Long) {
+        val at = fx.selfHitAtMs
+        if (at <= 0L) return
+        val elapsed = nowMs - at
+        if (elapsed < 0L || elapsed > HURT_VIGNETTE_MS) return
+        val shader = hurtVignetteShader() ?: return
+        fill.shader = shader
+        fill.alpha = ((1f - elapsed / HURT_VIGNETTE_MS.toFloat()) * 255).toInt().coerceIn(0, 255)
+        canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
+        fill.shader = null
+        fill.alpha = 255
+    }
 
     // ------------------------------------------------------------------ VFX
 
@@ -697,10 +867,12 @@ class GameRenderer(
 
         // ---- 스킬 발동 화면 플래시(짧게)
         val flashElapsed = nowMs - fx.flashAtMs
-        if (fx.flashAtMs > 0 && flashElapsed in 0..120) {
-            val a = ((1f - flashElapsed / 120f) * 0.32f * 255).toInt().coerceIn(0, 255)
+        // 스킬 발동 섬광: 원작은 화면을 하얗게 밝히지 않는다(발광은 스킬 이펙트에만 붙는다).
+        // 이전 0.32·120ms 전면 백색 → 0.16·80ms 금빛으로 줄였다.
+        if (fx.flashAtMs > 0 && flashElapsed in 0..80) {
+            val a = ((1f - flashElapsed / 80f) * 0.16f * 255).toInt().coerceIn(0, 255)
             fill.shader = null
-            fill.color = HudTokens.withAlpha(HudTokens.WHITE, a / 255f)
+            fill.color = HudTokens.withAlpha(HudTokens.GOLD_LIGHT, a / 255f)
             canvas.drawRect(0f, 0f, geo.screenW.toFloat(), geo.screenH.toFloat(), fill)
         }
     }
@@ -737,12 +909,48 @@ class GameRenderer(
 
     // ------------------------------------------------------------------ HUD
 
+    /**
+     * 전투 중인가 — 최근 4초 안에 공격했거나 6타일 안에 몬스터가 있다.
+     * 프로필 흐림과 BGM 덕킹의 공통 조건이다.
+     */
+    private fun combatActive(state: GameState, nowMs: Long): Boolean {
+        if (lastAttackAtMs > 0L && nowMs - lastAttackAtMs < COMBAT_HOLD_MS) return true
+        val me = state.self ?: return false
+        for (e in state.entities) {
+            if (e.kind != 1) continue
+            if (chebyshev(me.mover.toX, me.mover.toY, e.mover.toX, e.mover.toY) <= COMBAT_RANGE_TILES) return true
+        }
+        return false
+    }
+
     private fun drawHud(canvas: Canvas, state: GameState, input: InputState, fx: FxState, nowMs: Long, fps: Int, dropped: Int) {
         val me = state.self ?: return
         selfEntityId = me.entityId
-        drawProfile(canvas, state)
+        // 전투 중에는 시야를 가리는 상단 프로필·하단 채팅 바를 45%로 흐린다.
+        // (레이아웃 계약 면적은 그대로 — 체감 점유감만 낮춘다. 2026-12-09 리니지1 판독)
+        // 각 패널 크기만큼만 오프스크린 레이어를 쓴다(전체 화면 layer 는 프레임 비용이 크다).
+        val fighting = combatActive(state, nowMs)
+        if (fighting) {
+            val alpha = (255 * COMBAT_HUD_ALPHA).toInt()
+            hudLayerRect.set(
+                geo.profileRect.left.toFloat(), geo.profileRect.top.toFloat(),
+                geo.profileRect.right.toFloat(), geo.profileRect.bottom.toFloat(),
+            )
+            var layer = canvas.saveLayerAlpha(hudLayerRect, alpha)
+            drawProfile(canvas, state)
+            canvas.restoreToCount(layer)
+            hudLayerRect.set(
+                geo.chatRect.left.toFloat(), geo.chatRect.top.toFloat(),
+                geo.chatRect.right.toFloat(), geo.chatRect.bottom.toFloat(),
+            )
+            layer = canvas.saveLayerAlpha(hudLayerRect, alpha)
+            drawChat(canvas, state, input.chatExpanded)
+            canvas.restoreToCount(layer)
+        } else {
+            drawProfile(canvas, state)
+            drawChat(canvas, state, input.chatExpanded)
+        }
         drawMinimap(canvas, state)
-        drawChat(canvas, state, input.chatExpanded)
         drawQuickSlots(canvas, input)
         drawExpBar(canvas, state, me)
         drawActionButtons(canvas, input)

@@ -151,7 +151,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
         surface.client = client
         surface.actions = this
-        surface.onSfx = { id -> audio.playSfx(id) }
+        surface.onSfx = { id, gain -> audio.playSfx(id, gain) }
+        surface.onCombat = { active -> audio.setCombat(active) }
         surface.frameObserver = { nanos ->
             if (::frames.isInitialized) frames.onRenderFrame(nanos)
         }

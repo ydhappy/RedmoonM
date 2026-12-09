@@ -98,6 +98,9 @@ class GameSurfaceView @JvmOverloads constructor(
     private var lastMoveSentAt = 0L
     private var movingLoopScheduled = false
 
+    /** 전투 덕킹 해제 예약. */
+    private val combatOff = Runnable { onCombat?.invoke(false) }
+
     private var fps = 60
     private var droppedFrames = 0
     private var framesInWindow = 0
@@ -108,8 +111,11 @@ class GameSurfaceView @JvmOverloads constructor(
     var client: GameClient? = null
     var actions: Actions? = null
 
-    /** 효과음 재생 훅(GameActivity 가 GameAudio 에 연결한다). */
-    var onSfx: ((String) -> Unit)? = null
+    /** 효과음 재생 훅(GameActivity 가 GameAudio 에 연결한다). 두 번째 인자는 게인 배율. */
+    var onSfx: ((String, Float) -> Unit)? = null
+
+    /** 전투 상태 변화 훅(BGM 덕킹). GameActivity 가 GameAudio.setCombat 에 연결한다. */
+    var onCombat: ((Boolean) -> Unit)? = null
 
     /** 직업 인덱스(0 기사 · 1 궁수 · 2 마법사 · 3 사제) — 연출 선택에 쓴다. */
     private var classIndex = 0
@@ -124,6 +130,8 @@ class GameSurfaceView @JvmOverloads constructor(
         holder.addCallback(this)
         isFocusable = true
         isClickable = true
+        // 렌더러의 발소리·타격음 요청을 그대로 바깥(SoundManager)으로 넘긴다.
+        renderer.onSfx = { id, gain -> onSfx?.invoke(id, gain) }
     }
 
     fun setSafeInsets(top: Int, bottom: Int, left: Int, right: Int) {
@@ -452,7 +460,7 @@ class GameSurfaceView @JvmOverloads constructor(
                     input.pressedTarget = HudTarget.SKILL
                     input.pressedIndex = hit.index
                     fx.skill(System.currentTimeMillis(), hit.index)
-                    onSfx?.invoke(SkillCatalog.forClass(classIndex).getOrNull(hit.index)?.sfx ?: "sfx-02-swing")
+                    onSfx?.invoke(SkillCatalog.forClass(classIndex).getOrNull(hit.index)?.sfx ?: "sfx-02-swing", 1f)
                     actions?.onSkillLocked()
                 }
 
@@ -624,7 +632,11 @@ class GameSurfaceView @JvmOverloads constructor(
         val angle = Direction8.angleDeg(target.mover.toX - me.mover.toX, target.mover.toY - me.mover.toY)
         fx.attack(System.currentTimeMillis(), angle)
         client?.sendAttack(target.id)
-        onSfx?.invoke(SkillCatalog.attackSfx(classIndex))
+        onSfx?.invoke(SkillCatalog.attackSfx(classIndex), 1f)
+        // 전투 중에는 BGM 을 살짝 줄여 타격음·발소리가 묻히지 않게 한다(4초 뒤 복귀).
+        onCombat?.invoke(true)
+        main.removeCallbacks(combatOff)
+        main.postDelayed(combatOff, COMBAT_DUCK_MS)
         performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
     }
 
@@ -636,5 +648,8 @@ class GameSurfaceView @JvmOverloads constructor(
         private const val RUN_INTERVAL_MS = 250L
         private const val ATTACK_DEBOUNCE_MS = 120L
         private const val ATTACK_HOLD_MS = 200L
+
+        /** 전투 진입 후 BGM 덕킹 유지 시간(ms). */
+        private const val COMBAT_DUCK_MS = 4_000L
     }
 }

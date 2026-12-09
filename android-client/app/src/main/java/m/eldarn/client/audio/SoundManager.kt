@@ -26,11 +26,13 @@ class SoundManager(
 
     private val main = Handler(Looper.getMainLooper())
     private var soundPool: SoundPool? = null
-    private val loadedSfx = HashMap<String, Int>()
-    private val lastPlayAt = HashMap<String, Long>()
-    private val lastVariant = HashMap<String, String>()
+    // 렌더 스레드(발소리·타격음)와 메인 스레드(UI 탭)가 동시에 부를 수 있다 — 동시성 안전한 맵을 쓴다.
+    private val loadedSfx = java.util.concurrent.ConcurrentHashMap<String, Int>()
+    private val lastPlayAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+    private val lastVariant = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     /** 로드가 끝나기 전에 요청된 재생(첫 소리 누락 방지). */
-    private val pendingGain = HashMap<Int, Float>()
+    private val pendingGain = java.util.concurrent.ConcurrentHashMap<Int, Float>()
     private val random = java.util.Random()
     @Volatile
     private var preloadStarted = false

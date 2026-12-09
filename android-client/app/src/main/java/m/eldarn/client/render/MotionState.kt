@@ -104,6 +104,16 @@ class MotionState {
     var lungePx: Float = 0f
         private set
 
+    /**
+     * 발소리 트리거용 스텝 카운터. 위상이 π를 넘을 때(=발이 땅에 닿는 순간)마다 1 증가한다.
+     * 걷기 STEP_HZ 9 → 초당 9회. 렌더러는 두 번에 한 번만 재생해 초당 4.5회로 맞춘다
+     * (리니지1 실측 발소리 간격 0.22초 = 초당 4.5회).
+     */
+    var stepSeq: Long = 0L
+        private set
+
+    private var lastStepIndex = 0
+
     private var movingSinceMs = 0L
     private var wasMoving = false
     private var attackStartedMs = 0L
@@ -183,6 +193,11 @@ class MotionState {
                 val runBoost = if (motion == Motion.RUN) RUN_PHASE_BOOST else 1f
                 phase += (dtMs / 1000f) * STEP_HZ * PI.toFloat() * speedFactor * runBoost
                 if (phase > 1_000_000f) phase -= 1_000_000f
+                val stepIndex = (phase / PI.toFloat()).toInt()
+                if (stepIndex != lastStepIndex) {
+                    stepSeq += (stepIndex - lastStepIndex).coerceAtLeast(1).toLong()
+                    lastStepIndex = stepIndex
+                }
                 val k = abs(sin(phase))
                 bouncePx = -k * BOUNCE_PX
                 scaleY = 0.97f + 0.06f * k
@@ -196,6 +211,7 @@ class MotionState {
 
             Motion.IDLE -> {
                 phase = 0f
+                lastStepIndex = 0
                 bouncePx = sin(nowMs / 2000f * 2f * PI.toFloat()) * 1f
                 scaleX = 1f
                 scaleY = 1f

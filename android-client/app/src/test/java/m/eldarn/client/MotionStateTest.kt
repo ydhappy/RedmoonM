@@ -159,4 +159,34 @@ class MotionStateTest {
         assertTrue("상하 이동 회전은 2.5° 까지", maxUp > 2.0f && maxUp <= 2.51f)
         assertEquals("위쪽 방향", Direction8.UP, up.direction)
     }
+
+    /**
+     * 발소리 동기(2026-12-09): 걷기 위상이 π를 넘을 때마다 stepSeq 가 1씩 증가한다.
+     * 9스텝/초 → 1초 걷기에 약 9회. 렌더러는 두 번에 한 번(4.5회/초)만 재생한다.
+     */
+    @Test
+    fun stepSequenceFollowsWalkPhase() {
+        val state = MotionState()
+        var t = 0L
+        repeat(6) {
+            t += 16L
+            state.update(16f, false, 0f, 0f, 0f, 100, t)
+        }
+        assertEquals("정지 중에는 발소리 없음", 0L, state.stepSeq)
+        // 1초 걷기(60프레임 × 16ms = 960ms)
+        var steps = 0L
+        repeat(60) {
+            t += 16L
+            state.update(16f, true, 1f, 0f, 5f, 100, t)
+            steps = state.stepSeq
+        }
+        assertTrue("걷기 1초에 8~10스텝: $steps", steps in 8L..10L)
+        // 정지로 돌아가면 위상이 0으로 돌아가고 카운터는 유지된다.
+        val kept = state.stepSeq
+        repeat(10) {
+            t += 16L
+            state.update(16f, false, 0f, 0f, 0f, 100, t)
+        }
+        assertEquals("정지해도 스텝 카운터는 초기화하지 않는다", kept, state.stepSeq)
+    }
 }

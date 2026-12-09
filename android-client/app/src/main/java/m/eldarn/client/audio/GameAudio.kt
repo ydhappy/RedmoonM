@@ -52,6 +52,7 @@ class GameAudio(
     private var started = false
     private var pausedByFocus = false
     private var receivedNoisy = false
+    private var combat = false
 
     /** 이어폰 분리 시 BGM 즉시 정지(설계서 20 §4). 재개는 사용자가 화면을 다시 열 때. */
     private val noisyReceiver = object : BroadcastReceiver() {
@@ -101,6 +102,17 @@ class GameAudio(
         music.setScene(scene)
     }
 
+    /** 전투 진입·종료에 맞춰 BGM 을 덕킹한다(0.6배). 발소리·타격음이 BGM 에 묻히지 않게. */
+    fun setCombat(active: Boolean) {
+        if (combat == active) return
+        combat = active
+        if (active) {
+            sounds.duck(COMBAT_DUCK_SCALE)
+        } else {
+            sounds.unduck()
+        }
+    }
+
     fun playSfx(id: String, gainScale: Float = 1f, pitch: Float = 1f) {
         sounds.playSfx(id, gainScale, pitch)
     }
@@ -136,6 +148,9 @@ class GameAudio(
 
     companion object {
         private const val TAG = "GameAudio"
+
+        /** 전투 덕킹 시 BGM 배율. */
+        private const val COMBAT_DUCK_SCALE = 0.6f
 
         /** 테스트·진단용: 카탈로그만 읽는다(재생 장치를 만들지 않는다). */
         fun loadCatalog(context: Context): AudioCatalog =

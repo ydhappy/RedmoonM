@@ -2,6 +2,7 @@ package m.eldarn.client
 
 import m.eldarn.client.audio.AudioCatalogLoader
 import m.eldarn.client.render.MotionClips
+import m.eldarn.client.render.MotionState
 import m.eldarn.client.render.SkillCatalog
 import m.eldarn.client.render.WorldMap
 import m.eldarn.client.res.AssetSource
@@ -132,6 +133,16 @@ class ClientAssetContractTest {
         assertEquals(2, MotionClips.index(MotionClips.ATTACK, 200))
         assertEquals(4, MotionClips.index(MotionClips.ATTACK, 9999))
         assertEquals(2, MotionClips.index(MotionClips.IDLE, 1000))
+
+        // 공격 모션은 12fps 5프레임 = 416.7ms — ATTACK_MS 420ms 안에서 마지막 프레임까지 재생된다.
+        // (2026-12-09 김유담 님 지시: 12fps 유지 · ATTACK_MS 320 → 420ms)
+        assertEquals(5, MotionClips.frames(MotionClips.ATTACK))
+        val attackPlayMs = MotionClips.frames(MotionClips.ATTACK) / MotionClips.fps(MotionClips.ATTACK) * 1000f
+        assertEquals(416.7f, attackPlayMs, 0.1f)
+        assertEquals(420L, MotionState.ATTACK_MS)
+        assertTrue("5프레임 ${attackPlayMs}ms 는 ATTACK_MS ${MotionState.ATTACK_MS}ms 안에 끝난다",
+            attackPlayMs <= MotionState.ATTACK_MS)
+        assertEquals(4, MotionClips.index(MotionClips.ATTACK, MotionState.ATTACK_MS - 1))
     }
 
     @Test

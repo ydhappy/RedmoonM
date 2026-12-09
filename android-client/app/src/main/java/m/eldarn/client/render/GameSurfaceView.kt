@@ -12,6 +12,7 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.SurfaceHolder
 import android.view.SurfaceView
+import m.eldarn.client.game.MoveSpeed
 import m.eldarn.client.game.chebyshev
 import m.eldarn.client.net.GameClient
 import m.eldarn.client.protocol.ProtocolConstants
@@ -24,7 +25,9 @@ import kotlin.math.min
  * SurfaceView + **Choreographer** 프레임 콜백(전용 HandlerThread)으로 60fps를 목표로 그린다.
  *
  * 입력 규칙
- *  - HUD 밖을 **끌면** 그 자리에 떠 있는 조이스틱(플로팅)이 생겨 8방향 이동(달리기 = 크게 밀기).
+ *  - HUD 밖을 **끌면** 그 자리에 떠 있는 조이스틱(플로팅)이 생겨 8방향 이동한다.
+ *    이동 속도는 정본 **4.0타일/초** 하나다(1타일/250ms). 크게 밀어도 속도는 같고,
+ *    1.2초 이상 계속 움직이면 달리기 모션으로 바뀐다([m.eldarn.client.game.MoveSpeed]).
  *  - HUD 밖을 **짧게 탭**하면 기존대로 대상 선택/한 번 이동.
  *  - 메뉴는 우하단 트리거(88×88)로 열고, 바깥을 누르거나 뒤로가기로 닫는다.
  *    열려 있으면 공격·스킬 입력을 막고, 게임 틱·이동 입력은 그대로 돈다.
@@ -576,9 +579,9 @@ class GameSurfaceView @JvmOverloads constructor(
                 baseX = serverX
                 baseY = serverY
             }
-            val steps = if (input.running) 4 else 1
-            var targetX = baseX + dirX * steps
-            var targetY = baseY + dirY * steps
+            // 이동 속도 정본 4.0타일/초 — 1회 1타일, 250ms 간격. 크게 밀어도 같은 속도다.
+            var targetX = baseX + dirX
+            var targetY = baseY + dirY
             val distance = maxOf(abs(targetX - serverX), abs(targetY - serverY))
             if (distance > ProtocolConstants.MAX_MOVE_TILES) {
                 val scale = ProtocolConstants.MAX_MOVE_TILES.toFloat() / distance
@@ -586,7 +589,7 @@ class GameSurfaceView @JvmOverloads constructor(
                 targetY = serverY + ((targetY - serverY) * scale).toInt()
             }
 
-            val interval = if (input.running) RUN_INTERVAL_MS else WALK_INTERVAL_MS
+            val interval = MoveSpeed.STEP_INTERVAL_MS
             val now = SystemClock.elapsedRealtime()
             if (now - lastMoveSentAt >= interval) {
                 predictedX = targetX
@@ -594,7 +597,9 @@ class GameSurfaceView @JvmOverloads constructor(
                 lastMoveSentAt = now
                 client?.sendMove(targetX, targetY)
             }
-            main.postDelayed(this, 40)
+            // 다음 전송 시각에 정확히 맞춘다(고정 40ms 폴링은 250ms 를 260~280ms 로 밀어 4.0 보다 느려진다).
+            val wait = interval - (SystemClock.elapsedRealtime() - lastMoveSentAt)
+            main.postDelayed(this, if (wait in 1L until 40L) wait else 40L)
         }
     }
 
@@ -644,8 +649,6 @@ class GameSurfaceView @JvmOverloads constructor(
         const val FRAME_SAMPLE_CAP = 180
         const val TAG_FRAME = "Eldarn/frame"
         private const val TAG = "Eldarn"
-        private const val WALK_INTERVAL_MS = 200L
-        private const val RUN_INTERVAL_MS = 250L
         private const val ATTACK_DEBOUNCE_MS = 120L
         private const val ATTACK_HOLD_MS = 200L
 

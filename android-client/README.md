@@ -39,7 +39,7 @@ JDK/Gradle/Android SDK 가 없어 APK 컴파일과 실기기 실행은 하지 �
 | 요소 | 구현 |
 | --- | --- |
 | 월드 | `render/GameSurfaceView.kt` (렌더 스레드 60fps) + `render/GameRenderer.kt` (타일·엔티티·HUD) |
-| 이동 | 좌하 고정 조이스틱, 데드존 0.20R, 8방향 스냅, 걷기 1타일/200ms · 달리기 4타일/250ms, 1회 8타일 상한 |
+| 이동 | 좌하 고정 조이스틱, 데드존 0.20R, 8방향 스냅, **4.0타일/초(1타일/250ms) 고정** — 크게 밀어도 속도는 같고 1.2초 지속 시 달리기 모션, 1회 8타일 상한 |
 | 공격 | 우하 버튼, 120ms 디바운스, 홀드 시 200ms 연사, 사거리 3타일 밖이면 전송하지 않음 |
 | 대상 | 몬스터 탭 → 대상 카드(이름·Lv·HP·거리), 같은 대상 재탭 = 공격, 빈 땅 탭 = 대상 해제 + 탭 지점으로 이동(≤8타일) |
 | HUD | Lv/이름, HP·MP·EXP 바(라벨+숫자), 골드, RTT, 좌표·채널·접속자, FPS |
@@ -63,7 +63,7 @@ gradle :app:assembleRelease \
   -PdmVersionCode=101 -PdmVersionName=1.0.101
 ```
 
-`-PdmVersionCode/-PdmVersionName` 을 생략하면 `1` / `1.0.0` 으로 빌드됩니다(로컬 확인용).
+`-PdmVersionCode/-PdmVersionName` 을 생략하면 `2` / `0.2.0-mvp` 으로 빌드됩니다(로컬 확인용).
 Gradle wrapper는 저장소에 두지 않았습니다. CI는 `gradle/actions/setup-gradle` 로 같은 버전을 받아 씁니다.
 
 ### GitHub Actions

@@ -3,9 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// CI가 -PdmVersionCode=... -PdmVersionName=... 로 넘긴다. 로컬 기본값은 1 / 1.0.0.
-val dmVersionCode: Int = (findProperty("dmVersionCode") as String?)?.toIntOrNull() ?: 1
-val dmVersionName: String = (findProperty("dmVersionName") as String?) ?: "1.0.0"
+// CI가 -PdmVersionCode=... -PdmVersionName=... 로 넘긴다. 로컬 기본값은 2 / 0.2.0-mvp.
+// 2026-12-09: versionCode 1 이라 앱 업데이트가 인식되지 않던 문제 → 기본값을 2 로 올린다.
+val dmVersionCode: Int = (findProperty("dmVersionCode") as String?)?.toIntOrNull() ?: 2
+val dmVersionName: String = (findProperty("dmVersionName") as String?) ?: "0.2.0-mvp"
 
 android {
     namespace = "m.eldarn.client"

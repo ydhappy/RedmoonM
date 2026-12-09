@@ -15,6 +15,7 @@ import android.graphics.Typeface
 import m.eldarn.client.BuildConfig
 import m.eldarn.client.game.ChatLine
 import m.eldarn.client.game.GameState
+import m.eldarn.client.game.MoveSpeed
 import m.eldarn.client.game.RenderEntity
 import m.eldarn.client.game.chebyshev
 import m.eldarn.client.protocol.ChatBroadcastMsg
@@ -443,7 +444,7 @@ class GameRenderer(
                     if (fx.attackAtMs > 0 && nowMs - fx.attackAtMs < MotionState.ATTACK_MS) {
                         rec.motion.startAttack(fx.attackAtMs)
                     }
-                    rec.motion.update(dtMs, moving, input.joyX, input.joyY, max(speedTiles, if (moving) 5f else 0f), entity.hp, nowMs)
+                    rec.motion.update(dtMs, moving, input.joyX, input.joyY, max(speedTiles, if (moving) MoveSpeed.TILES_PER_SECOND else 0f), entity.hp, nowMs)
                 } else {
                     rec.motion.update(dtMs, moving, vdx * 100f, vdy * 100f, speedTiles, entity.hp, nowMs)
                 }
@@ -567,8 +568,11 @@ class GameRenderer(
         val feetOffset: Float
         if (bmp != null) {
             val isChar = entity.kind == 0
+            val canvasH = bmp.height.toFloat().coerceAtLeast(1f)
             val k = if (isChar) {
-                targetH / EntityScale.CHAR_CANVAS_H
+                // 캐릭터는 **납품 캔버스 높이**에 대한 비율(12.5%)로 그린다 — 80×120 이든 96×144 던
+                // 화면 높이는 항상 같고, 캔버스만 바뀌면 이 계산이 그대로 따라간다.
+                targetH / canvasH
             } else {
                 val bounds = spriteBounds(entity)
                 val visible = (bounds[1] - bounds[0]).coerceAtLeast(1)
@@ -576,10 +580,10 @@ class GameRenderer(
             }
             drawH = bmp.height * k
             drawW = bmp.width * k
-            feetOffset = if (isChar) EntityScale.CHAR_FEET * k else spriteBounds(entity)[1] * k
+            feetOffset = if (isChar) canvasH * EntityScale.CHAR_FEET_RATIO * k else spriteBounds(entity)[1] * k
         } else {
             drawH = targetH
-            drawW = targetH * (80f / 120f)
+            drawW = targetH * EntityScale.CHAR_ASPECT
             feetOffset = drawH
         }
 

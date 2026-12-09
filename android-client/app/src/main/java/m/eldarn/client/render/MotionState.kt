@@ -5,6 +5,7 @@ import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.roundToInt
 import kotlin.math.sin
+import m.eldarn.client.game.MoveSpeed
 
 /**
  * 8방향 스프라이트 인덱스.
@@ -72,7 +73,7 @@ enum class Motion { IDLE, WALK, RUN, ATTACK, HIT, DEAD }
  *  - 회전: sin(phase) * 2.5°(상하) · 2.0°(대각) · 1.5°(좌우)
  *  - 그림자: 바운스 반대로 0.9~1.05
  *  - 정지: 바운스 0, 숨쉬기 ±1px 2초 주기
- *  - 공격 320ms(돌진 12px·90ms → 복귀), 피격 90ms, 사망 600ms 페이드
+ *  - 공격 420ms(5프레임 12fps = 417ms 를 끝까지 재생 · 돌진 12px·90ms → 복귀), 피격 90ms, 사망 600ms 페이드
  */
 class MotionState {
 
@@ -145,7 +146,7 @@ class MotionState {
      * @param moving 이번 프레임에 실제로 이동 중인가(서버 좌표가 움직였는가)
      * @param inputDx 조이스틱 x(-1..1)
      * @param inputDy 조이스틱 y(-1..1)
-     * @param speedTiles 초당 이동 타일(속도 연동)
+     * @param speedTiles 초당 이동 타일(정본 [MoveSpeed.TILES_PER_SECOND] = 4.0)
      * @param hp 현재 HP(0이면 사망 상태)
      */
     fun update(
@@ -272,7 +273,7 @@ class MotionState {
     }
 
     companion object {
-        const val ATTACK_MS = 320L
+        const val ATTACK_MS = 420L
         const val LUNGE_MS = 90L
         const val LUNGE_PX = 12f
         const val HIT_MS = 90L
@@ -280,7 +281,7 @@ class MotionState {
         const val RUN_AFTER_MS = 1_200L
         const val STEP_HZ = 9f
         const val RUN_PHASE_BOOST = 1.6f
-        const val WALK_SPEED_TILES = 5f
+        const val WALK_SPEED_TILES = MoveSpeed.TILES_PER_SECOND
         const val BOUNCE_PX = 3f
     }
 }

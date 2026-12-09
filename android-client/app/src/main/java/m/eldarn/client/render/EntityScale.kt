@@ -3,46 +3,58 @@ package m.eldarn.client.render
 import kotlin.math.roundToInt
 
 /**
- * 화면 표시 크기 정규화(2026-12-09 v2).
+ * 화면 표시 배율 정본(2026-12-09 확정 · 김유담 님 지시).
  *
- * 원화 캔버스 크기가 제각각이라(몬스터 120×120, 캐릭터 80×120) 그대로 2배로 그리면
- * 슬라임이 기사보다 커지는 현상이 생긴다. 그래서 **등급/종류별 표시 높이 상한**을 정해
- * 그 높이에 맞춰 그리고, 가로는 원본 비율을 지킨다. 값은 1920×1080 기준 px.
+ * **납품 캔버스는 그대로 두고, 화면에 그리는 높이만 등급별로 정한다.** 배율(%)은 1920×1080
+ * 설계 좌표계의 **화면 높이(1080px)** 에 대한 비율이다(아트방향 v2 의 "1080p 화면 높이 12% ≈ 130px"
+ * 표기와 같은 기준). 실제 픽셀은 이 값 × [HudGeometry.scale] 로 기기 화면에 맞춰진다.
  *
- *  - 캐릭터: 80×120 캔버스를 1.4배 → 112×168 (이전 2배 = 160×240 은 지형 대비 과대)
- *  - 몬스터: art/monsters-00..04 순서대로 48 · 96 · 110 · 130 · 190
- *  - NPC: 140
- *  - 실제로 그리는 크기는 이 값 × 화면 배율(scale)이고, 발 기준선은 원본 캔버스 좌표를 따른다.
+ * | 대상 | 표시 배율 | 1080 기준 높이 |
+ * | --- | --- | --- |
+ * | 캐릭터 4직업(무쇠성 기사·숲 궁수·유적 술사·호수 사제) | 12.5% | 135px |
+ * | 풀슬라임 `monsters-02` | 4.5% | 49px |
+ * | 들늑대 `monsters-00` | 6.0% | 65px |
+ * | 해골 병사 `monsters-01` | 9.0% | 97px |
+ * | 오크 투사 `monsters-03` | 12.0% | 130px |
+ * | 돌 골렘 `monsters-04` | 18.0% | 194px |
+ * | NPC(이번 지시 범위 밖 — 기존값 유지) | ≈13.0% | 140px |
+ *
+ * 캐릭터 캔버스는 80×120(1단계 납품)과 96×144(아트방향 v2 납품)가 가로:세로 2:3 으로 같다.
+ * 그래서 렌더러는 캔버스 높이로 나눠 그리기만 하고([GameRenderer.drawEntity]), 캔버스가 바뀌어도
+ * 표시 높이는 135px 로 유지된다.
  */
 object EntityScale {
 
+    /** 설계 좌표계 화면 높이(px). 표시 배율(%)의 기준. */
+    const val BASE_H = 1080f
+
+    /** 캐릭터 4직업 표시 높이 비율 — 12.5% 고정. */
+    const val CHAR_HEIGHT_RATIO = 0.125f
+
+    /** 캐릭터 캔버스 가로:세로 = 2:3 (80×120 · 96×144 동일). 스프라이트가 없을 때의 대체 비율. */
+    const val CHAR_ASPECT = 2f / 3f
+
+    /** 발 기준선의 캔버스 높이 대비 비율(80×120 납품 기준 y=117). 캔버스가 커져도 비례해 따라간다. */
+    const val CHAR_FEET_RATIO = 117f / 120f
+
+    /** 캐릭터 표시 높이(px @1080) = 135. */
+    val charHeight: Int = (BASE_H * CHAR_HEIGHT_RATIO).roundToInt()
+
     /**
-     * 캐릭터 캔버스(80×120) 배율. 1.25 → 100×150 = 1080 화면의 13.9%.
-     * (리니지1 실측 8~12% · 우리 이전 22% → 지시로 12~15% 고정. 2026-12-09 아트방향 v2)
+     * 몬스터 5종 표시 높이 비율. 인덱스는 `art/monsters/monsters-00..04` 순서다.
+     * 0 들늑대 6.0% · 1 해골 병사 9.0% · 2 풀슬라임 4.5% · 3 오크 투사 12.0% · 4 돌 골렘 18.0%
      */
-    const val CHAR_SCALE = 1.25f
+    val MONSTER_RATIO = floatArrayOf(0.06f, 0.09f, 0.045f, 0.12f, 0.18f)
 
-    /** 캐릭터 캔버스 높이(px). */
-    const val CHAR_CANVAS_H = 120f
+    /** 몬스터 표시 높이(px @1080) = 65 · 97 · 49 · 130 · 194. */
+    val MONSTER_HEIGHT: IntArray = IntArray(MONSTER_RATIO.size) { (BASE_H * MONSTER_RATIO[it]).roundToInt() }
 
-    /** 캐릭터 발 기준선(캔버스 좌표). */
-    const val CHAR_FEET = 117f
-
-    /**
-     * 몬스터 표시 높이 상한(px @1920). 인덱스는 `art/monsters/monsters-00..04` 순서다.
-     * 0 늑대 96 · 1 해골 110 · 2 슬라임 48 · 3 오크 130 · 4 골렘 190
-     */
-    val MONSTER_HEIGHT = intArrayOf(96, 110, 48, 130, 190)
-
-    /** NPC 표시 높이(px @1920). */
+    /** NPC 표시 높이(px @1080). 이번 지시(캐릭터·몬스터) 범위 밖이라 기존값을 유지한다. */
     const val NPC_HEIGHT = 140
-
-    /** 캐릭터 표시 높이(px @1920) = 168. */
-    val charHeight: Int = (CHAR_CANVAS_H * CHAR_SCALE).roundToInt()
 
     fun monsterHeight(spriteIndex: Int): Int = MONSTER_HEIGHT[((spriteIndex % 5) + 5) % 5]
 
-    /** 종류별 목표 표시 높이(px @1920). kind: 0 플레이어 · 1 몬스터 · 2 이상 NPC. */
+    /** 종류별 목표 표시 높이(px @1080). kind: 0 플레이어 · 1 몬스터 · 2 이상 NPC. */
     fun heightFor(kind: Int, spriteIndex: Int): Int = when (kind) {
         1 -> monsterHeight(spriteIndex)
         2 -> NPC_HEIGHT

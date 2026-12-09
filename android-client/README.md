@@ -4,9 +4,35 @@
 WebView 웹 게임이 아닙니다. 월드는 `SurfaceView` + 전용 렌더 스레드가 `Canvas` 2D로 그리고,
 로그인·캐릭터·채팅 입력만 네이티브 뷰를 씁니다(글자 입력에는 IME가 필요합니다).
 
-- 패키지 `m.eldarn.client` · 앱 이름 `Eldarn` · minSdk **26** · targetSdk/compileSdk **34**
-- 프로토콜 v1 (`docs/03-프로토콜.md`, `src/Eldarn.Protocol` 과 바이트 단위 일치)
+- 패키지 `m.eldarn.client` · 앱 이름 `엘다른` · minSdk **26** · targetSdk/compileSdk **34** · 가로 고정
+- 프로토콜 v1 (`src/Eldarn.Protocol` 바이트 단위 일치 · 정본은 `docs/03-프로토콜-정본.md`, 개정 `85bf8d1`)
 - 기본 서버: `wss://game-production-fce22038.up.railway.app/ws` (`app/build.gradle.kts` 의 `BuildConfig.SERVER_URL`)
+
+## 1단계 (S0~S2) — 이번 판의 시작 흐름
+
+| 단계 | 화면 | 내용 |
+| --- | --- | --- |
+| **S0** | 스플래시 → 타이틀 | 브랜드 원화(`res/drawable-nodpi/eldarn_title.webp`)와 «화면을 눌러 여정을 시작한다». 누르면 S1. 타이틀 전에는 접속하지 않는다 |
+| **S1** | 로그인 · 계정 자동 생성 | 아이디 3자·비밀번호 4자, 첫 로그인은 서버가 계정을 만든다(`LoginResult.accountCreated`). 연결 상태 점(서버와 닿음/두드리는 중/끊김)과 서버 오류 문구 |
+| **S2** | 캐릭터 선택 · 생성 | 네 갈래 직업(0 무쇠성 기사 · 1 숲 궁수 · 2 유적 술사 · 3 호수 사제), 이름 2~12자, 목록에서 `EnterWorld` |
+
+- 직업 id는 `seed/mvp/classes.json`(knight·archer·mage·priest)과 1:1 이다. 서버는 이 네 값만 생성받는다.
+- `EnterWorld` 직후 **첫 스냅샷이 `EnterWorldResult`보다 먼저** 온다(정본 §7.3). 클라이언트는 스냅샷을 그 자리에서 반영하고(`GameClient.snapshotBeforeEnterResult`), 결과가 거절이면 상태를 되돌린다.
+- 엔티티 델타(153/154)·맵 전환(145)·효과(120)도 받아 반영한다(스냅샷이 정본).
+- 정본 개정 `85bf8d1` 반영: 우편 본문 `MailContent(155)` 파서·`MailResult(128)`, 상점 목록 `ShopList(47)`(shopId 4바이트),
+  파티 설정 `PartySettings(80)`(순차·자유, 반경 1~40) 전송 함수를 프로토콜 계층에 두었다. 화면은 2단계다.
+- 버튼·패널은 UI 킷 v2의 9-slice(`res/drawable-nodpi/*.9.png`, 원본 사본은 `assets/art/ui/`)로 그린다.
+  리소스 재생성: `python3 tools/build_stage1_assets.py` (브랜드·UI 킷이 `work/` 에 있을 때).
+
+### 정적 검증 (JDK 없이)
+
+```bash
+python3 android-client/tools/verify_stage1.py
+```
+
+XML 형식 · 리소스 참조 · Kotlin `R.*` · 패키지/클래스 이름 · 프레임 상수 · 오퍼코드 값 · 쓰는 메시지의
+와이어 필드 순서 · 4직업 id · 스냅샷 선도착 처리 · 금지 항목(WebView, 이전 이름)을 대조한다. 이 환경에는
+JDK/Gradle/Android SDK 가 없어 APK 컴파일과 실기기 실행은 하지 못했다(김유담 님 측 빌드로 확인).
 
 ## 화면과 조작
 
@@ -18,7 +44,7 @@ WebView 웹 게임이 아닙니다. 월드는 `SurfaceView` + 전용 렌더 스�
 | 대상 | 몬스터 탭 → 대상 카드(이름·Lv·HP·거리), 같은 대상 재탭 = 공격, 빈 땅 탭 = 대상 해제 + 탭 지점으로 이동(≤8타일) |
 | HUD | Lv/이름, HP·MP·EXP 바(라벨+숫자), 골드, RTT, 좌표·채널·접속자, FPS |
 | 채팅 | 하단 접힘 바 → 45% 시트, 근거리/채널 스코프, 200자 제한, 초당 3회 제한 |
-| 소지품 | 서버가 `InventoryList(11)` 에 응답하면 목록 표시, 없으면 "v1 서버에는 소지품 목록 응답이 없습니다" 안내 |
+| 소지품 | 서버 `InventoryList(11)` 응답을 목록으로 표시(골드·이름·수량·강화·장착) |
 | 스킬 | v1에 오퍼코드가 없어 비활성(`v2` 배지) |
 | 서버 설정 | `ui/SettingsActivity.kt` — 운영 WSS/로컬 프리셋 + 직접 입력(`Prefs.normalizeUrl`), 연결 테스트(Ping/Pong) |
 | 재접속 | resumeToken 재개 → EnterWorld → **1초 내 첫 WorldSnapshot까지 확인해야 성공**, 5회 후 수동 대기 (아래 참고) |

@@ -1,39 +1,61 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 색 토큰: 예링 님 설계서(07 안드로이드 앱 화면·UX 설계서 §5.1) 값 그대로. 다크 테마 고정. -->
+<!--
+  색 토큰 — 《엘다른 — 잊힌 이름》 리니지1 다크 메탈 톤.
+  근거: UI 킷 v2(패널 금속면 RGB 83/74/68, S 0.18~0.24, V 0.31~0.33)의 colorTokens.
+  금빛/호박색 악센트는 한 점(강조선·선택 표시)에만 쓴다.
+-->
 <resources>
-    <color name="bg_base">#FF0B0D12</color>
-    <color name="bg_panel">#FF151A24</color>
-    <color name="bg_panel_high">#FF1E2635</color>
+    <!-- 바탕 -->
+    <color name="bg_base">#FF0E0D0C</color>
+    <color name="bg_scrim">#F00E0D0C</color>
 
-    <color name="text_primary">#FFE8ECF6</color>
-    <color name="text_secondary">#FF8B96AD</color>
-    <color name="text_tertiary">#FF6B7488</color>
+    <!-- 금속면 -->
+    <color name="metal_face">#FF534A44</color>
+    <color name="metal_top">#FF564D46</color>
+    <color name="metal_bottom">#FF4D453F</color>
+    <color name="metal_lit">#FF605850</color>
+    <color name="metal_dark">#FF36302B</color>
+    <color name="metal_ink">#FF181513</color>
 
-    <color name="state_hp">#FFE24D4D</color>
-    <color name="state_mp">#FF3F9FE0</color>
-    <color name="state_exp">#FF6DDC8A</color>
-    <color name="state_gold">#FFF0C04A</color>
+    <!-- 청동·금빛 악센트 -->
+    <color name="bronze_dark">#FF383124</color>
+    <color name="bronze">#FF5C523C</color>
+    <color name="bronze_hi">#FF7C6E52</color>
+    <color name="gold">#FFC8A24A</color>
+    <color name="gold_text">#FFD8B877</color>
 
-    <color name="accent">#FFE6474D</color>
-    <color name="accent_text">#FFFF8A75</color>
-    <color name="button_primary">#FFB32B35</color>
+    <!-- 글자 -->
+    <color name="text_primary">#FFE2DACA</color>
+    <color name="text_secondary">#FFC6BEB0</color>
+    <color name="text_tertiary">#FF928B7E</color>
 
-    <color name="state_ok">#FF4AD991</color>
-    <color name="state_warn">#FFF0B23A</color>
-    <color name="state_danger">#FFFF5D5D</color>
-    <color name="bar_track">#FF2A1C22</color>
+    <!-- 상태 -->
+    <color name="state_hp">#FF9C221A</color>
+    <color name="state_mp">#FF263E6C</color>
+    <color name="state_exp">#FF68623F</color>
+    <color name="state_gold">#FFC8A24A</color>
+    <color name="state_ok">#FF6E8C5E</color>
+    <color name="state_warn">#FFC08A3E</color>
+    <color name="state_danger">#FFB04A3A</color>
 
-    <!-- 이전 이름 호환(레이아웃에서 쓰는 별칭) -->
+    <!-- 이전 이름 호환(레이아웃·설정 화면에서 쓰는 별칭) -->
+    <color name="bg_panel">@color/metal_face</color>
+    <color name="bg_panel_high">@color/metal_lit</color>
+    <color name="accent">@color/bronze_hi</color>
+    <color name="accent_text">@color/gold_text</color>
+    <color name="button_primary">@color/bronze</color>
+    <color name="bar_track">@color/metal_ink</color>
+
     <color name="rm_background">@color/bg_base</color>
-    <color name="rm_panel">#F2151A24</color>
-    <color name="rm_panel_soft">#E61E2635</color>
-    <color name="rm_accent">@color/accent</color>
-    <color name="rm_accent_dark">@color/button_primary</color>
+    <color name="rm_panel">@color/metal_face</color>
+    <color name="rm_panel_soft">@color/metal_top</color>
+    <color name="rm_accent">@color/gold</color>
+    <color name="rm_accent_dark">@color/bronze</color>
     <color name="rm_text">@color/text_primary</color>
-    <color name="rm_text_dim">@color/text_secondary</color>
-    <color name="rm_gold">@color/state_gold</color>
+    <color name="rm_text_dim">@color/text_tertiary</color>
+    <color name="rm_gold">@color/gold</color>
     <color name="rm_hp">@color/state_hp</color>
     <color name="rm_mp">@color/state_mp</color>
     <color name="rm_exp">@color/state_exp</color>
-    <color name="rm_icon_bg">#FF0B0D12</color>
+    <color name="rm_icon_bg">@color/bg_base</color>
 </resources>

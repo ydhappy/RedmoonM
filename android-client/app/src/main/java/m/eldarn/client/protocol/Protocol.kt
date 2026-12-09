@@ -37,6 +37,11 @@ object Op {
     const val CHAT = 6
     const val PING = 7
     const val INVENTORY_LIST = 11
+    const val MAIL_READ = 38
+    const val SHOP_LIST = 47
+
+    /** 파티 룻 규칙·공유 반경 변경(파티장만). 70~79는 로그인 서버 예약이라 80을 쓴다. */
+    const val PARTY_SETTINGS = 80
 
     // 서버 → 클라이언트
     const val LOGIN_RESULT = 101
@@ -47,11 +52,22 @@ object Op {
     const val ERROR_RESULT = 106
     const val PONG = 107
     const val INVENTORY_LIST_RESULT = 111
+    const val MAIL_RESULT = 128
+    const val EFFECTS_UPDATE = 120
+    const val MAP_CHANGE_RESULT = 145
+
+    /** 관심 영역에 들어온/나간 엔티티(델타). 정본 프로토콜 §7.3. */
+    const val ENTITY_ENTER = 153
+    const val ENTITY_LEAVE = 154
+
+    /** MailRead(38) 응답으로 MailResult(128) 뒤에 이어 오는 본문(정본 개정 85bf8d1). */
+    const val MAIL_CONTENT = 155
 
     private val DISPATCHABLE = setOf(
         NONE, LOGIN, CREATE_CHARACTER, ENTER_WORLD, MOVE, ATTACK, CHAT, PING, INVENTORY_LIST,
         LOGIN_RESULT, CHARACTER_LIST, ENTER_WORLD_RESULT, WORLD_SNAPSHOT, CHAT_BROADCAST,
-        ERROR_RESULT, PONG, INVENTORY_LIST_RESULT,
+        ERROR_RESULT, PONG, INVENTORY_LIST_RESULT, EFFECTS_UPDATE, MAP_CHANGE_RESULT,
+        ENTITY_ENTER, ENTITY_LEAVE, MAIL_RESULT, MAIL_CONTENT,
     )
 
     /**
@@ -86,28 +102,48 @@ object ServerError {
     /** 서버 ErrorCode.DuplicateLogin(61). 새 접속이 이기고 이전 세션에 이 코드를 보낸 뒤 끊는다. */
     const val DUPLICATE_LOGIN = 61
 
+    const val NOT_ENOUGH_GOLD = 18
+    const val NOT_ENOUGH_MP = 19
+    const val NOT_ENOUGH_ITEM = 20
+    const val INVENTORY_FULL = 21
+    const val ITEM_NOT_FOUND = 22
+    const val REQUIREMENT_NOT_MET = 25
+    const val ON_COOLDOWN = 26
+    const val MAINTENANCE = 63
+    const val CLASS_MISMATCH = 64
+
+    /** 화면 문구 — 건조한 문어체. 서버가 보낸 문장이 있으면 그것을 먼저 쓴다. */
     fun describe(code: Int): String = when (code) {
         NONE -> "ok"
-        BAD_REQUEST -> "요청을 처리할 수 없습니다. 잠시 후 다시 시도해 주세요."
-        INVALID_CREDENTIALS -> "아이디 또는 비밀번호가 올바르지 않습니다."
-        ACCOUNT_BANNED -> "이용이 제한된 계정입니다. 고객센터에 문의해 주세요."
-        ACCOUNT_NOT_FOUND -> "계정을 찾을 수 없습니다."
-        CHARACTER_NOT_FOUND -> "캐릭터를 찾을 수 없습니다. 목록을 새로 불러옵니다."
-        DUPLICATE_CHARACTER_NAME -> "이미 사용 중인 이름입니다."
-        INVALID_CHARACTER_NAME -> "이름은 한글·영문·숫자 2~12자만 쓸 수 있습니다."
-        NOT_IN_WORLD -> "월드에 다시 입장합니다."
-        RATE_LIMITED -> "요청이 너무 많습니다. 잠시만 기다려 주세요."
-        SERVER_FULL -> "서버 정원이 가득 찼습니다. 다른 채널을 선택해 주세요."
-        UNSUPPORTED_VERSION -> "지원하지 않는 버전입니다. 앱을 업데이트해 주세요."
-        INTERNAL_ERROR -> "서버 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
-        SESSION_EXPIRED -> "세션이 만료되었습니다. 다시 로그인해 주세요."
-        TARGET_NOT_FOUND -> "대상이 사라졌습니다."
-        ALREADY_IN_WORLD -> "이미 월드에 입장해 있습니다."
-        CHARACTER_LIMIT_REACHED -> "캐릭터를 더 만들 수 없습니다(최대 3개)."
-        NOT_IMPLEMENTED -> "아직 지원하지 않는 기능입니다."
-        DUPLICATE_LOGIN -> "다른 곳에서 접속하여 종료되었습니다."
-        DEAD -> "캐릭터가 쓰러진 상태입니다."
-        else -> "오류 코드 $code"
+        BAD_REQUEST -> "요청이 온전하지 않다. 다시 시도한다."
+        INVALID_CREDENTIALS -> "아이디 또는 비밀번호가 다르다."
+        ACCOUNT_BANNED -> "이용이 제한된 계정이다."
+        ACCOUNT_NOT_FOUND -> "계정을 찾지 못했다. 이 서버는 새 계정을 받지 않는다."
+        CHARACTER_NOT_FOUND -> "그 이름을 찾지 못했다. 목록을 다시 부른다."
+        DUPLICATE_CHARACTER_NAME -> "이미 쓰이고 있는 이름이다."
+        INVALID_CHARACTER_NAME -> "한글·영문·숫자 2~12자만 쓸 수 있다."
+        NOT_IN_WORLD -> "월드로 다시 들어간다."
+        RATE_LIMITED -> "요청이 너무 잦다. 잠시 두고 다시 한다."
+        SERVER_FULL -> "서버의 자리가 다 찼다. 잠시 뒤 다시 한다."
+        UNSUPPORTED_VERSION -> "이 판은 서버가 받지 않는다. 앱을 새로 들어야 한다."
+        INTERNAL_ERROR -> "서버가 답하지 못했다. 잠시 뒤 다시 한다."
+        SESSION_EXPIRED -> "세션이 끊겼다. 다시 이름을 밝혀야 한다."
+        TARGET_NOT_FOUND -> "그 대상은 이미 사라졌다."
+        ALREADY_IN_WORLD -> "이미 월드에 들어와 있다."
+        CHARACTER_LIMIT_REACHED -> "이름은 셋까지 세울 수 있다."
+        NOT_IMPLEMENTED -> "아직 열리지 않은 길이다."
+        NOT_ENOUGH_GOLD -> "골드가 모자란다."
+        NOT_ENOUGH_MP -> "마나가 모자란다."
+        NOT_ENOUGH_ITEM -> "재료가 모자란다."
+        INVENTORY_FULL -> "소지품이 가득 찼다."
+        ITEM_NOT_FOUND -> "그 물건을 찾지 못했다."
+        REQUIREMENT_NOT_MET -> "아직 쓸 수 없는 물건이다."
+        ON_COOLDOWN -> "아직 숨을 고르는 중이다."
+        DUPLICATE_LOGIN -> "다른 곳에서 같은 계정으로 들어왔다. 이 연결은 닫힌다."
+        DEAD -> "캐릭터가 쓰러져 있다."
+        MAINTENANCE -> "서버가 점검 중이다. 잠시 뒤 다시 한다."
+        CLASS_MISMATCH -> "이 길에서는 쓸 수 없다."
+        else -> "알 수 없는 응답($code)"
     }
 }
 

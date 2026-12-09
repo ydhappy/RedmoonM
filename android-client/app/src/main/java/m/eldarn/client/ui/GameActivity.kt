@@ -9,9 +9,14 @@ import android.text.TextWatcher
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.content.res.ColorStateList
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.EditText
+import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -57,6 +62,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private lateinit var surface: GameSurfaceView
 
     private lateinit var startPanel: ScrollView
+    private lateinit var titleOverlay: FrameLayout
+    private lateinit var titlePrompt: TextView
+    private lateinit var titleVersion: TextView
+    private lateinit var connectionStatus: TextView
+    private lateinit var connectionDot: View
+    private lateinit var characterEmpty: TextView
     private lateinit var serverLabel: TextView
     private lateinit var noticeBanner: TextView
     private lateinit var loginSection: LinearLayout
@@ -79,7 +90,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private lateinit var reconnectBanner: LinearLayout
     private lateinit var reconnectText: TextView
 
-    private lateinit var splashOverlay: LinearLayout
+    private lateinit var splashOverlay: FrameLayout
     private lateinit var loadingOverlay: LinearLayout
     private lateinit var loadingMapName: TextView
     private lateinit var loadingText: TextView
@@ -110,6 +121,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     /** 재시작 후 캐릭터 목록이 오면 마지막 캐릭터로 한 번만 자동 입장한다. */
     private var autoEnterLastCharacter = false
+
+    /** S0 타이틀을 지나 시작 화면(S1)으로 들어왔는지. false 면 아직 서버에 접속하지 않는다. */
+    private var titleDismissed = false
 
     private lateinit var audio: GameAudio
     private lateinit var frames: FrameLogger
@@ -147,24 +161,71 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         accountInput.setText(prefs.lastAccount)
         rememberCheck.isChecked = prefs.lastAccount.isNotEmpty()
         footerText.text = "프로토콜 v${ProtocolConstants.VERSION} · 앱 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})"
+        titleVersion.text = "v${BuildConfig.VERSION_NAME}"
         updateLoginButtonState()
-        showStartPanel(true)
+        showStartPanel(false)
+        setConnectionStatus(GameClient.Phase.IDLE, "")
 
-        restoreAfterProcessDeath(savedInstanceState == null)
+        val restoring = restoreAfterProcessDeath(savedInstanceState == null)
         auditArtInBackground()
         main.postDelayed({ checkForUpdates(silent = true) }, 1_200)
-        showSplash()
+        showSplash(restoring)
     }
 
-    /** S0 스플래시: 최대 900ms, 준비가 끝나면 바로 사라진다. */
-    private fun showSplash() {
+    /**
+     * S0 스플래시 — 700ms 뒤 사라지고 타이틀(또는 복귀 중이면 월드 로딩)로 넘어간다.
+     * 타이틀은 「화면을 눌러 여정을 시작한다」를 기다리는 화면이다.
+     */
+    private fun showSplash(restoring: Boolean) {
         splashOverlay.visibility = View.VISIBLE
         splashOverlay.alpha = 1f
         main.postDelayed({
-            splashOverlay.animate().alpha(0f).setDuration(180).withEndAction {
+            splashOverlay.animate().alpha(0f).setDuration(200).withEndAction {
                 splashOverlay.visibility = View.GONE
+                if (restoring) {
+                    titleDismissed = true
+                    showLoading(true)
+                } else {
+                    showTitle()
+                }
             }.start()
-        }, 900)
+        }, if (restoring) 500 else 700)
+    }
+
+    /** S0 타이틀. 화면 어디를 눌러도 S1 로 넘어간다. */
+    private fun showTitle() {
+        if (titleDismissed || isFinishing) return
+        titleOverlay.visibility = View.VISIBLE
+        titleOverlay.alpha = 0f
+        titleOverlay.animate().alpha(1f).setDuration(320).start()
+        titlePrompt.alpha = 1f
+        titlePrompt.animate().alpha(0.45f).setDuration(1_400).setStartDelay(320)
+            .withEndAction { pulseTitlePrompt() }.start()
+    }
+
+    private fun pulseTitlePrompt() {
+        if (titleDismissed || titleOverlay.visibility != View.VISIBLE) return
+        titlePrompt.animate().alpha(1f).setDuration(1_400)
+            .withEndAction { pulseTitlePrompt() }.start()
+    }
+
+    /** 여정 시작 — 타이틀을 닫고 S1 로그인 판에서 서버의 문을 두드린다. */
+    private fun startJourney() {
+        if (titleDismissed) return
+        titleDismissed = true
+        audio.playSfx("sfx-05-ui-tap")
+        titlePrompt.animate().cancel()
+        titleOverlay.animate().alpha(0f).setDuration(220).withEndAction {
+            titleOverlay.visibility = View.GONE
+            titleOverlay.alpha = 1f
+        }.start()
+        showStartPanel(true)
+        loginSection.visibility = View.VISIBLE
+        characterSection.visibility = View.GONE
+        createSection.visibility = View.GONE
+        updateLoginButtonState()
+        resumeHint?.let { showNoticeBanner(it); resumeHint = null }
+        client.connect()
     }
 
     /** S5 월드 로딩: 첫 WorldSnapshot 이 올 때까지 유지한다. */
@@ -175,9 +236,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         if (show) {
             loadingEnteredAt = System.currentTimeMillis()
             loadingProgress.progress = 40
-            loadingText.text = "캐릭터를 불러오는 중…"
+            loadingText.text = getString(R.string.loading_title)
             loadingRetry.visibility = View.GONE
-            loadingMapName.text = "월드 로딩"
+            loadingMapName.text = getString(R.string.loading_world)
             main.post(snapshotWatcher)
         } else {
             main.removeCallbacks(snapshotWatcher)
@@ -197,7 +258,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                 return
             }
             if (System.currentTimeMillis() - loadingEnteredAt > 2_000) {
-                loadingText.text = "월드 응답이 느립니다"
+                loadingText.text = getString(R.string.loading_slow)
                 loadingRetry.visibility = View.VISIBLE
             }
             main.postDelayed(this, 100)
@@ -210,18 +271,22 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
      * 재개 토큰이 살아 있으면 소켓을 열어 그 캐릭터로 바로 이어 붙고, 아니면 로그인 화면을 띄운 뒤
      * 로그인 다음에 오는 캐릭터 목록에서 마지막 캐릭터로 자동 입장한다(한 번만).
      */
-    private fun restoreAfterProcessDeath(freshStart: Boolean) {
-        if (!freshStart) return
+    private fun restoreAfterProcessDeath(freshStart: Boolean): Boolean {
+        if (!freshStart) return false
         if (client.restoreLastSession()) {
             autoEnterLastCharacter = true
-            showNoticeBanner("마지막 캐릭터(${prefs.lastCharacterName})로 복귀하는 중…")
-            return
+            android.util.Log.i("GameActivity", "COLD 마지막 이름(${prefs.lastCharacterName})으로 복귀")
+            return true
         }
         if (prefs.lastCharacterId > 0L && prefs.lastCharacterName.isNotEmpty()) {
             autoEnterLastCharacter = true
-            showNoticeBanner("로그인하면 마지막 캐릭터(${prefs.lastCharacterName})로 돌아갑니다")
+            resumeHint = "이름을 밝히면 마지막 이름(${prefs.lastCharacterName})으로 돌아간다"
         }
+        return false
     }
+
+    /** 시작 화면이 보인 뒤에 보여 줄 안내(마지막 이름 복귀). */
+    private var resumeHint: String? = null
 
     /** 아트 검증(CL-09)은 해시 82개를 읽으므로 메인에서 하지 않는다. 결과만 화면에 알린다. */
     private fun auditArtInBackground() {
@@ -233,7 +298,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             }
             main.post {
                 if (report == null) {
-                    showNoticeBanner("아트 검증 중 오류 · 그림은 실루엣으로 대체됩니다")
+                    showNoticeBanner("아트 검증에 실패했다 · 그림은 실루엣으로 대체된다")
                 } else if (!report.ok) {
                     showNoticeBanner(report.summary())
                 }
@@ -246,6 +311,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private fun bindViews() {
         surface = findViewById(R.id.game_surface)
         startPanel = findViewById(R.id.start_panel)
+        titleOverlay = findViewById(R.id.title_overlay)
+        titlePrompt = findViewById(R.id.title_prompt)
+        titleVersion = findViewById(R.id.title_version)
+        connectionStatus = findViewById(R.id.connection_status)
+        connectionDot = findViewById(R.id.connection_dot)
+        characterEmpty = findViewById(R.id.character_empty)
         serverLabel = findViewById(R.id.server_label)
         noticeBanner = findViewById(R.id.notice_banner)
         loginSection = findViewById(R.id.login_section)
@@ -298,6 +369,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     private fun wireInputs() {
+        titleOverlay.setOnClickListener { startJourney() }
+        titlePrompt.setOnClickListener { startJourney() }
         findViewById<Button>(R.id.header_settings).setOnClickListener { openSettings() }
         findViewById<Button>(R.id.change_server_button).setOnClickListener { openSettings() }
         findViewById<Button>(R.id.connection_test_button).setOnClickListener { testConnection() }
@@ -337,7 +410,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             showStartPanel(true)
         }
         loadingRetry.setOnClickListener {
-            loadingText.text = "다시 시도하는 중…"
+            loadingText.text = "다시 부르는 중…"
             loadingRetry.visibility = View.GONE
             loadingEnteredAt = System.currentTimeMillis()
             client.reconnectNow()
@@ -366,14 +439,14 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         val account = accountInput.text.toString().trim()
         val password = passwordInput.text.toString()
         if (account.length < 3 || password.length < 4) {
-            showLoginError("아이디는 3자, 비밀번호는 4자 이상이어야 합니다")
+            showLoginError(getString(R.string.s1_error_short))
             return
         }
         audio.playSfx("sfx-05-ui-tap")
         if (rememberCheck.isChecked) prefs.lastAccount = account else prefs.lastAccount = ""
         hideKeyboard()
         loginError.visibility = View.GONE
-        loginButton.text = "연결 중…"
+        loginButton.text = getString(R.string.s1_action_busy)
         loginButton.isEnabled = false
         client.connect()
         // 소켓이 열리면 onPhase(CONNECTED) 뒤에 로그인 프레임을 보낸다.
@@ -388,22 +461,55 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private fun showStartPanel(show: Boolean) {
         startPanel.visibility = if (show) View.VISIBLE else View.GONE
         if (show) {
-            loginButton.text = "접속하기"
+            if (loginSection.visibility == View.VISIBLE) loginButton.text = getString(R.string.s1_action)
             updateLoginButtonState()
         }
+    }
+
+    /** S1 의 연결 상태 한 줄. 단계와 서버 문구로 점 색과 글자를 정한다. */
+    private fun setConnectionStatus(phase: GameClient.Phase, message: String) {
+        val text: String
+        val color: Int
+        when (phase) {
+            GameClient.Phase.CONNECTING, GameClient.Phase.LOGGING_IN -> {
+                text = getString(R.string.s1_status_connecting)
+                color = R.color.state_warn
+            }
+            GameClient.Phase.CONNECTED, GameClient.Phase.CHARACTER_SELECT,
+            GameClient.Phase.ENTERING_WORLD, GameClient.Phase.IN_WORLD -> {
+                text = getString(R.string.s1_status_connected)
+                color = R.color.state_ok
+            }
+            GameClient.Phase.RECONNECTING -> {
+                text = message.ifBlank { getString(R.string.reconnect_default) }
+                color = R.color.state_warn
+            }
+            GameClient.Phase.CLOSED, GameClient.Phase.MANUAL_WAIT, GameClient.Phase.LOGIN_REQUIRED -> {
+                text = getString(R.string.s1_status_lost)
+                color = R.color.state_danger
+            }
+            else -> {
+                text = getString(R.string.s1_status_idle)
+                color = R.color.text_tertiary
+            }
+        }
+        connectionStatus.text = text
+        connectionDot.backgroundTintList = ColorStateList.valueOf(getColor(color))
     }
 
     // ------------------------------------------------------------ 캐릭터
 
     private fun renderCharacters(list: CharacterListMsg) {
         characterList.removeAllViews()
-        characterHeader.text = "${list.characters.size}/3 캐릭터"
         val max = 3
+        characterHeader.text = getString(R.string.s2_count, list.characters.size)
+        characterEmpty.visibility = if (list.characters.isEmpty()) View.VISIBLE else View.GONE
         for (character in list.characters) {
             val card = LinearLayout(this)
-            card.orientation = LinearLayout.VERTICAL
-            card.setBackgroundColor(getColor(R.color.bg_panel))
-            card.setPadding(dp(12), dp(10), dp(12), dp(10))
+            card.orientation = LinearLayout.HORIZONTAL
+            card.gravity = android.view.Gravity.CENTER_VERTICAL
+            card.background = getDrawable(R.drawable.bg_card)
+            card.setPadding(dp(10), dp(8), dp(10), dp(8))
             val params = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -411,31 +517,53 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             params.bottomMargin = dp(8)
             card.layoutParams = params
 
+            val portrait = ImageView(this)
+            portrait.layoutParams = LinearLayout.LayoutParams(dp(48), dp(72)).also { it.marginEnd = dp(12) }
+            portrait.scaleType = ImageView.ScaleType.FIT_CENTER
+            portrait.setImageBitmap(characterPortrait(character.characterClass))
+            portrait.contentDescription = Classes.nameOf(character.characterClass)
+            card.addView(portrait)
+
+            val info = LinearLayout(this)
+            info.orientation = LinearLayout.VERTICAL
+            info.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+
             val title = TextView(this)
-            title.text = "${character.name}   Lv.${character.level}   ${Classes.nameOf(character.characterClass)}"
+            val last = character.id == prefs.lastCharacterId
+            title.text = buildString {
+                append(character.name)
+                append("   Lv.").append(character.level)
+                if (last) append("   · 마지막 이름")
+            }
             title.setTextColor(getColor(R.color.text_primary))
-            title.textSize = 14f
-            card.addView(title)
+            title.textSize = 15f
+            title.typeface = android.graphics.Typeface.SERIF
+            info.addView(title)
+
+            val job = TextView(this)
+            job.text = Classes.nameOf(character.characterClass)
+            job.setTextColor(Classes.colorOf(character.characterClass))
+            job.textSize = 12f
+            info.addView(job)
 
             val detail = TextView(this)
             detail.text = "맵 ${character.mapId} · ${character.gold} G" +
                 (if (character.guild.isNotEmpty()) " · ${character.guild}" else "")
-            detail.setTextColor(getColor(R.color.text_secondary))
+            detail.setTextColor(getColor(R.color.text_tertiary))
             detail.textSize = 11f
-            card.addView(detail)
+            info.addView(detail)
+            card.addView(info)
 
             val enter = Button(this)
-            enter.text = "입장"
+            enter.text = getString(R.string.s2_enter)
             enter.textSize = 12f
-            enter.backgroundTintList = getColorStateList(R.color.button_primary)
-            enter.setTextColor(getColor(R.color.text_primary))
             enter.layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, dp(40),
-            ).also { it.topMargin = dp(6) }
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44),
+            )
             enter.setOnClickListener {
                 selectedCharacterId = character.id
                 selectedCharacterName = character.name
-                // 8방향 아트(기사·궁수·마법사·사제)로 직업을 맞춘다.
+                // 8방향 아트(기사·궁수·술사·사제)로 직업을 맞춘다.
                 surface.setSelfClassIndex(m.eldarn.client.render.SpriteBank.classIndexOfJob(character.characterClass))
                 client.setCharacterForResume(character.id, character.name)
                 client.enterWorld(character.id, character.name)
@@ -445,26 +573,47 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             characterList.addView(card)
         }
         newCharacterButton.isEnabled = list.characters.size < max
-        newCharacterButton.text = if (list.characters.size >= max) "캐릭터 최대 3개" else "+ 새 캐릭터 만들기"
+        newCharacterButton.text = if (list.characters.size >= max) {
+            getString(R.string.s2_max)
+        } else {
+            getString(R.string.s2_new)
+        }
         if (list.notice.isNotBlank()) showNoticeBanner(list.notice)
+    }
+
+    /** 캐릭터 초상 — assets/art/chars/chars-0X.png (기사·궁수·술사·사제). */
+    private val portraitCache = HashMap<Int, Bitmap?>()
+
+    private fun characterPortrait(classId: Int): Bitmap? {
+        val index = m.eldarn.client.render.SpriteBank.classIndexOfJob(classId)
+        portraitCache[index]?.let { return it }
+        val bitmap = try {
+            assets.open("art/chars/chars-%02d.png".format(index)).use { BitmapFactory.decodeStream(it) }
+        } catch (_: Exception) {
+            null
+        }
+        portraitCache[index] = bitmap
+        return bitmap
     }
 
     private fun showCreateSection(show: Boolean) {
         createSection.visibility = if (show) View.VISIBLE else View.GONE
         characterSection.visibility = if (show) View.GONE else View.VISIBLE
         if (show) {
+            if (Classes.of(selectedClassId) == null) selectedClassId = Classes.DEFAULT_ID
             buildClassGrid()
             newCharacterName.setText("")
         }
     }
 
-    private var selectedClassId = 0
+    private var selectedClassId = Classes.DEFAULT_ID
 
+    /** 네 갈래 직업 — 2열. 고른 길만 금빛 테두리로 남긴다. */
     private fun buildClassGrid() {
         classGrid.removeAllViews()
         var row: LinearLayout? = null
         for ((index, cls) in Classes.ALL.withIndex()) {
-            if (index % 3 == 0) {
+            if (index % 2 == 0) {
                 row = LinearLayout(this)
                 row.orientation = LinearLayout.HORIZONTAL
                 row.layoutParams = LinearLayout.LayoutParams(
@@ -474,32 +623,46 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                 classGrid.addView(row)
             }
             val cell = LinearLayout(this)
-            cell.orientation = LinearLayout.VERTICAL
+            cell.orientation = LinearLayout.HORIZONTAL
+            cell.gravity = android.view.Gravity.CENTER_VERTICAL
             cell.setPadding(dp(8), dp(8), dp(8), dp(8))
             val cellParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             cellParams.marginEnd = dp(6)
+            cellParams.bottomMargin = dp(6)
             cell.layoutParams = cellParams
-            cell.background = getDrawable(if (cls.id == selectedClassId) R.drawable.bg_class_selected else R.drawable.bg_class_cell)
+            cell.background = getDrawable(
+                if (cls.id == selectedClassId) R.drawable.bg_class_selected else R.drawable.bg_class_cell
+            )
+
+            val portrait = ImageView(this)
+            portrait.layoutParams = LinearLayout.LayoutParams(dp(32), dp(48)).also { it.marginEnd = dp(8) }
+            portrait.scaleType = ImageView.ScaleType.FIT_CENTER
+            portrait.setImageBitmap(characterPortrait(cls.id))
+            portrait.contentDescription = cls.name
+            cell.addView(portrait)
+
+            val texts = LinearLayout(this)
+            texts.orientation = LinearLayout.VERTICAL
+            texts.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
 
             val name = TextView(this)
             name.text = cls.name
-            name.setTextColor(if (cls.unlocked) getColor(R.color.text_primary) else getColor(R.color.text_tertiary))
+            name.setTextColor(if (cls.id == selectedClassId) getColor(R.color.gold_text) else getColor(R.color.text_primary))
             name.textSize = 13f
-            cell.addView(name)
+            name.typeface = android.graphics.Typeface.SERIF
+            texts.addView(name)
 
             val role = TextView(this)
-            role.text = if (cls.unlocked) cls.role else "다음 업데이트에서 개방"
+            role.text = cls.role
             role.setTextColor(getColor(R.color.text_tertiary))
-            role.textSize = 9f
-            cell.addView(role)
+            role.textSize = 10f
+            texts.addView(role)
+            cell.addView(texts)
 
             cell.setOnClickListener {
-                if (cls.unlocked) {
-                    selectedClassId = cls.id
-                    buildClassGrid()
-                } else {
-                    Toast.makeText(this, "다음 업데이트에서 개방됩니다", Toast.LENGTH_SHORT).show()
-                }
+                selectedClassId = cls.id
+                audio.playSfx("sfx-05-ui-tap")
+                buildClassGrid()
             }
             row?.addView(cell)
         }
@@ -508,7 +671,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     private fun submitCharacter() {
         val name = newCharacterName.text.toString().trim()
         if (!Regex("^[가-힣a-zA-Z0-9]{2,12}$").matches(name)) {
-            newCharacterName.error = "한글·영문·숫자 2~12자만 쓸 수 있습니다"
+            newCharacterName.error = getString(R.string.s3_name_error)
             return
         }
         hideKeyboard()
@@ -520,18 +683,24 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     // ------------------------------------------------------------ GameClient.Listener
 
     override fun onPhase(phase: GameClient.Phase, message: String) {
+        setConnectionStatus(phase, message)
         when (phase) {
             GameClient.Phase.CONNECTING, GameClient.Phase.LOGGING_IN -> {
-                if (startPanel.visibility == View.VISIBLE) {
-                    loginButton.text = if (phase == GameClient.Phase.CONNECTING) "연결 중…" else "계정 확인 중…"
+                if (loginSection.visibility == View.VISIBLE) {
+                    loginButton.text = if (phase == GameClient.Phase.CONNECTING) {
+                        getString(R.string.s1_action_busy)
+                    } else {
+                        getString(R.string.s1_status_logging)
+                    }
                 }
             }
 
             GameClient.Phase.CHARACTER_SELECT -> {
-                loginButton.text = "접속하기"
+                loginButton.text = getString(R.string.s1_action)
                 loginSection.visibility = View.GONE
                 characterSection.visibility = View.VISIBLE
                 createSection.visibility = View.GONE
+                titleDismissed = true
                 showStartPanel(true)
                 hideReconnectBanner()
                 showLoading(false)
@@ -549,28 +718,32 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
             GameClient.Phase.CLOSED -> {
                 audio.setScene(MusicDirector.Scene.TITLE)
-                loginButton.text = "접속하기"
+                loginButton.text = getString(R.string.s1_action)
                 updateLoginButtonState()
                 if (client.state.self == null) {
+                    titleDismissed = true
                     loginSection.visibility = View.VISIBLE
+                    characterSection.visibility = View.GONE
                     showStartPanel(true)
                 }
             }
 
             GameClient.Phase.RECONNECTING -> {
-                showReconnectBanner(message.ifBlank { "재접속 중" })
+                showReconnectBanner(message.ifBlank { getString(R.string.reconnect_default) })
             }
 
             GameClient.Phase.MANUAL_WAIT -> {
-                showReconnectBanner("연결 끊김 · 재연결 버튼을 눌러 다시 시도하세요")
+                showReconnectBanner(getString(R.string.reconnect_manual))
             }
 
             GameClient.Phase.LOGIN_REQUIRED -> {
                 hideReconnectBanner()
+                titleDismissed = true
                 loginSection.visibility = View.VISIBLE
                 characterSection.visibility = View.GONE
+                createSection.visibility = View.GONE
                 showStartPanel(true)
-                showNoticeBanner(message.ifBlank { "로그인이 필요합니다" })
+                showNoticeBanner(message.ifBlank { getString(R.string.s1_status_lost) })
             }
 
             GameClient.Phase.IDLE, GameClient.Phase.CONNECTED -> Unit
@@ -578,7 +751,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     override fun onLoginResult(result: LoginResultMsg) {
-        loginButton.text = "접속하기"
+        loginButton.text = getString(R.string.s1_action)
         if (!result.success) {
             showLoginError(result.message.ifBlank { ServerError.describe(result.code) })
             updateLoginButtonState()
@@ -588,7 +761,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         loginError.visibility = View.GONE
         loginSection.visibility = View.GONE
         characterSection.visibility = View.VISIBLE
-        if (result.accountCreated) showNoticeBanner("계정을 만들고 로그인했습니다")
+        createSection.visibility = View.GONE
+        if (result.accountCreated) showNoticeBanner(getString(R.string.s1_created))
     }
 
     override fun onCharacterList(list: CharacterListMsg) {
@@ -612,7 +786,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         val target = list.characters.firstOrNull { it.id == prefs.lastCharacterId }
             ?: list.characters.firstOrNull { it.name == prefs.lastCharacterName }
         if (target == null) {
-            showNoticeBanner("마지막 캐릭터를 찾지 못했습니다 · 캐릭터를 선택해 주세요")
+            showNoticeBanner("마지막 이름을 찾지 못했다 · 이름을 고른다")
             return
         }
         android.util.Log.i("GameActivity", "COLD 자동 입장 캐릭터=${target.name}(${target.id})")
@@ -623,7 +797,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         client.setCharacterForResume(target.id, target.name)
         client.enterWorld(target.id, target.name)
         showStartPanel(false)
-        showNoticeBanner("마지막 캐릭터(${target.name})로 복귀했습니다")
+        showNoticeBanner("마지막 이름(${target.name})으로 돌아왔다")
     }
 
     override fun onWorldEntered(result: EnterWorldMsg) {
@@ -632,7 +806,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         client.setCharacterForResume(result.characterId, result.name)
         loadingMapName.text = "맵 ${result.mapId} · 채널 ${result.channel}"
         loadingProgress.progress = 70
-        loadingText.text = "캐릭터를 불러오는 중…"
+        loadingText.text = getString(R.string.loading_title)
         showStartPanel(false)
         hideReconnectBanner()
         startSceneTicker()
@@ -645,7 +819,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     override fun onInventory(list: InventoryListMsg) {
         inventoryList.removeAllViews()
         if (list.items.isEmpty()) {
-            inventoryNotice.text = "${list.gold} G · 소지품이 비어 있습니다"
+            inventoryNotice.text = "${list.gold} G · ${getString(R.string.inventory_empty)}"
         } else {
             inventoryNotice.text = "${list.gold} G · ${list.items.size}종"
             for (item in list.items) {
@@ -662,7 +836,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
                 val label = TextView(this)
                 label.text = "${item.name}${if (item.enhanceLevel > 0) " +${item.enhanceLevel}" else ""} ×${item.quantity}" +
-                    (if (item.equipped) "  (장착)" else "")
+                    (if (item.equipped) "  (몸에 걸침)" else "")
                 label.setTextColor(getColor(R.color.text_primary))
                 label.textSize = 12f
                 row.addView(label)
@@ -695,7 +869,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     override fun onConnectionLost(reason: String, willReconnect: Boolean) {
         if (willReconnect) {
-            showReconnectBanner("연결이 끊겼습니다 · 자동 재접속 중")
+            showReconnectBanner(getString(R.string.reconnect_default))
         } else {
             hideReconnectBanner()
             showLoading(false)
@@ -704,7 +878,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                     showStartPanel(true)
                     loginSection.visibility = View.VISIBLE
                 }
-                showNoticeBanner("연결이 종료되었습니다: $reason")
+                showNoticeBanner("연결이 닫혔다: $reason")
             }, 300)
         }
     }
@@ -718,7 +892,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     override fun onReconnected() {
         hideReconnectBanner()
-        showNoticeBanner("재접속했습니다")
+        showNoticeBanner("같은 자리로 돌아왔다")
     }
 
     override fun onDuplicateLogin(text: String) {
@@ -728,8 +902,8 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         characterSection.visibility = View.GONE
         autoEnterLastCharacter = false
         AlertDialog.Builder(this)
-            .setTitle("다른 곳에서 접속")
-            .setMessage(text.ifBlank { "다른 곳에서 접속하여 이 화면의 연결이 종료되었습니다" })
+            .setTitle("다른 곳에서 같은 계정")
+            .setMessage(text.ifBlank { ServerError.describe(ServerError.DUPLICATE_LOGIN) })
             .setPositiveButton("확인", null)
             .show()
     }
@@ -770,7 +944,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
             ServerError.SESSION_EXPIRED -> {
                 AlertDialog.Builder(this)
-                    .setTitle("세션 만료")
+                    .setTitle("세션이 끊겼다")
                     .setMessage(message)
                     .setPositiveButton("확인") { _, _ ->
                         loginSection.visibility = View.VISIBLE
@@ -798,7 +972,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             // 10 서버 정원 → 다이얼로그 + 채널 안내
             ServerError.SERVER_FULL -> {
                 AlertDialog.Builder(this)
-                    .setTitle("서버 정원")
+                    .setTitle("자리가 없다")
                     .setMessage(message)
                     .setPositiveButton("확인", null)
                     .show()
@@ -807,11 +981,11 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             // 11 버전 불일치 → 차단 다이얼로그
             ServerError.UNSUPPORTED_VERSION -> {
                 AlertDialog.Builder(this)
-                    .setTitle("버전 안내")
+                    .setTitle("판이 다르다")
                     .setMessage(message)
                     .setCancelable(false)
-                    .setPositiveButton("업데이트 확인") { _, _ -> checkForUpdates(silent = false) }
-                    .setNegativeButton("나중에", null)
+                    .setPositiveButton(getString(R.string.action_update_check)) { _, _ -> checkForUpdates(silent = false) }
+                    .setNegativeButton(getString(R.string.action_later), null)
                     .show()
             }
 
@@ -828,7 +1002,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             ServerError.CHARACTER_LIMIT_REACHED -> {
                 showCreateSection(false)
                 newCharacterButton.isEnabled = false
-                newCharacterButton.text = "캐릭터 최대 3개"
+                newCharacterButton.text = getString(R.string.s2_max)
                 showNoticeBanner(message)
             }
 
@@ -857,7 +1031,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                 val distance = if (me == null) 0 else m.eldarn.client.game.chebyshev(
                     me.mover.toX, me.mover.toY, hit.mover.toX, hit.mover.toY,
                 )
-                client.state.showNotice("${hit.name} 선택 · 거리 ${distance}타일")
+                client.state.showNotice("${hit.name} 고름 · 거리 ${distance}타일")
             }
             return
         }
@@ -902,12 +1076,12 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         surface.closeMenu()
         audio.playSfx("sfx-16-npc-talk")
         inventorySheet.visibility = View.VISIBLE
-        inventoryNotice.text = "불러오는 중…"
+        inventoryNotice.text = getString(R.string.inventory_loading)
         inventoryList.removeAllViews()
         client.requestInventory()
         main.postDelayed({
-            if (inventoryList.childCount == 0 && inventoryNotice.text == "불러오는 중…") {
-                inventoryNotice.text = "프로토콜 v1 서버에는 소지품 목록 응답이 없습니다"
+            if (inventoryList.childCount == 0 && inventoryNotice.text == getString(R.string.inventory_loading)) {
+                inventoryNotice.text = getString(R.string.inventory_empty)
             }
         }, 1_800)
     }
@@ -932,7 +1106,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
     }
 
     override fun onSkillLocked() {
-        Toast.makeText(this, "스킬은 v2에서 지원 예정입니다", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "아직 열리지 않은 길이다", Toast.LENGTH_SHORT).show()
     }
 
     override fun onOpenCharacter() {
@@ -944,22 +1118,22 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
             append("채널 ${me.channel} · 접속 ${me.onlineInChannel}명")
         }
         AlertDialog.Builder(this)
-            .setTitle("캐릭터")
+            .setTitle("이 이름")
             .setMessage(text)
-            .setPositiveButton("확인", null)
+            .setPositiveButton(getString(R.string.action_close), null)
             .show()
     }
 
     override fun onOpenSettings() = openSettings()
 
     override fun onQuest() {
-        client.state.showNotice("진행 중인 임무가 없습니다")
-        showNoticeBanner("진행 중인 임무가 없습니다 · 퀘스트는 v2에서 열립니다")
+        client.state.showNotice("지금은 맡을 임무가 없다")
+        showNoticeBanner("임무는 다음 판에서 열린다")
     }
 
     override fun onGuild() {
-        client.state.showNotice("혈맹 시스템은 v2입니다")
-        showNoticeBanner("혈맹 시스템은 v2에서 열립니다")
+        client.state.showNotice("혈맹은 아직 열리지 않았다")
+        showNoticeBanner("혈맹은 다음 판에서 열린다")
     }
 
     override fun onIconCommand(index: Int) = Unit
@@ -1046,9 +1220,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     private fun testConnection() {
         val dialog = AlertDialog.Builder(this)
-            .setTitle("연결 테스트")
-            .setMessage("${prefs.serverUrl}\n\n연결하는 중…")
-            .setNegativeButton("닫기", null)
+            .setTitle("서버에 닿는지 살핀다")
+            .setMessage("${prefs.serverUrl}\n\n문을 두드리는 중…")
+            .setNegativeButton(getString(R.string.action_close), null)
             .create()
         dialog.show()
         UpdateChecker(this).testConnection(prefs.serverUrl) { ok, message ->
@@ -1059,9 +1233,9 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     private fun confirmLogout() {
         AlertDialog.Builder(this)
-            .setTitle("월드 나가기")
-            .setMessage("연결을 닫고 로그인 화면으로 돌아갑니다.")
-            .setPositiveButton("나가기") { _, _ ->
+            .setTitle("월드에서 나간다")
+            .setMessage("연결을 닫고 이름을 밝히는 자리로 돌아간다.")
+            .setPositiveButton("나간다") { _, _ ->
                 client.disconnect()
                 client.state.clearChat()
                 showStartPanel(true)
@@ -1069,7 +1243,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
                 characterSection.visibility = View.GONE
                 hideReconnectBanner()
             }
-            .setNegativeButton("취소", null)
+            .setNegativeButton("그만둔다", null)
             .show()
     }
 
@@ -1079,29 +1253,30 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         UpdateChecker(this).check { result ->
             when (result) {
                 is UpdateChecker.Result.Available -> showUpdateDialog(result.manifest)
-                is UpdateChecker.Result.UpToDate -> if (!silent) Toast.makeText(this, "최신 버전입니다", Toast.LENGTH_SHORT).show()
+                is UpdateChecker.Result.UpToDate -> if (!silent) Toast.makeText(this, getString(R.string.msg_update_none), Toast.LENGTH_SHORT).show()
                 is UpdateChecker.Result.Failed -> if (!silent) {
-                    Toast.makeText(this, "업데이트 확인 실패: ${result.message}", Toast.LENGTH_LONG).show()
+                    Toast.makeText(this, "판 확인에 실패했다: ${result.message}", Toast.LENGTH_LONG).show()
                 }
             }
         }
     }
 
     private fun showUpdateDialog(manifest: UpdateChecker.Manifest) {
-        val notes = manifest.notes.ifBlank { "변경 요약이 없습니다" }
+        val notes = manifest.notes.ifBlank { "바뀐 점에 대한 기록이 없다" }
         AlertDialog.Builder(this)
-            .setTitle("새 버전 ${manifest.versionName} (${manifest.versionCode})")
+            .setTitle("새 판 ${manifest.versionName} (${manifest.versionCode})")
             .setMessage(notes)
-            .setPositiveButton("지금 설치") { _, _ -> UpdateChecker(this).downloadAndInstall(manifest) { status ->
+            .setPositiveButton(getString(R.string.action_install)) { _, _ -> UpdateChecker(this).downloadAndInstall(manifest) { status ->
                 if (status.isNotBlank()) Toast.makeText(this, status, Toast.LENGTH_LONG).show()
             } }
-            .setNegativeButton("나중에", null)
+            .setNegativeButton(getString(R.string.action_later), null)
             .show()
     }
 
     private fun hideKeyboard() {
         val imm = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
-        imm.hideSoftInputFromWindow(accountInput.windowToken, 0)
+        val token = currentFocus?.windowToken ?: accountInput.windowToken
+        imm.hideSoftInputFromWindow(token, 0)
     }
 
     private fun dp(value: Int): Int = (value * resources.displayMetrics.density).toInt()
@@ -1119,7 +1294,10 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
         super.onStart()
         audio.start()
         network.start()
-        if (client.phase == GameClient.Phase.IDLE || client.phase == GameClient.Phase.CLOSED) {
+        // 타이틀(S0)을 지나기 전에는 서버에 접속하지 않는다. 문은 사용자가 두드릴 때 열린다.
+        if (titleDismissed &&
+            (client.phase == GameClient.Phase.IDLE || client.phase == GameClient.Phase.CLOSED)
+        ) {
             client.connect()
         }
     }
@@ -1148,6 +1326,7 @@ class GameActivity : AppCompatActivity(), GameClient.Listener, GameSurfaceView.A
 
     override fun onBackPressed() {
         when {
+            titleOverlay.visibility == View.VISIBLE -> finish()
             surface.isMenuOpen() -> surface.closeMenu()
             chatSheet.visibility == View.VISIBLE -> showChatSheet(false)
             inventorySheet.visibility == View.VISIBLE -> inventorySheet.visibility = View.GONE

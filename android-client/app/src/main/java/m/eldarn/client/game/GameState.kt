@@ -242,6 +242,61 @@ class GameState {
         }
     }
 
+    /**
+     * 델타(153)로 들어온 엔티티를 더한다. 첫 진입에서는 곧 WorldSnapshot 이 전체 목록을 주므로
+     * 이 목록은 스냅샷 전 한 프레임을 메우는 용도다.
+     */
+    fun mergeEntities(incoming: List<EntitySnapshotMsg>, nowMs: Long) {
+        if (incoming.isEmpty()) return
+        synchronized(lock) {
+            val next = LinkedHashMap(entityMap)
+            for (entity in incoming) {
+                if (self?.entityId == entity.entityId) continue
+                val previous = next[entity.entityId]
+                val mover = if (snapNextSnapshot || previous == null) {
+                    Mover(entity.x.toFloat(), entity.y.toFloat(), entity.x.toFloat(), entity.y.toFloat(), nowMs)
+                } else {
+                    advance(previous.mover, entity.x.toFloat(), entity.y.toFloat(), nowMs)
+                }
+                next[entity.entityId] = RenderEntity(
+                    id = entity.entityId,
+                    kind = entity.kind,
+                    name = entity.name,
+                    level = entity.level,
+                    hp = entity.hp,
+                    maxHp = entity.maxHp,
+                    mover = mover,
+                )
+            }
+            entityMap = next
+            entities = next.values.toList()
+        }
+    }
+
+    /** 델타(154)로 빠진 엔티티를 지운다. */
+    fun removeEntities(ids: List<Int>) {
+        if (ids.isEmpty()) return
+        synchronized(lock) {
+            val next = LinkedHashMap(entityMap)
+            for (id in ids) next.remove(id)
+            entityMap = next
+            entities = next.values.toList()
+            targetId?.let { if (!next.containsKey(it)) targetId = null }
+        }
+    }
+
+    /** 포털·맵 전환(145) 결과를 현재 위치에 반영한다. */
+    fun applyMapChange(mapId: Int, mapName: String, x: Int, y: Int, nowMs: Long) {
+        synchronized(lock) {
+            val previous = self ?: return
+            self = previous.copy(
+                mapId = mapId,
+                mover = Mover(x.toFloat(), y.toFloat(), x.toFloat(), y.toFloat(), nowMs),
+            )
+            snapNextSnapshot = true
+        }
+    }
+
     fun appendChat(message: ChatBroadcastMsg, nowMs: Long) {
         synchronized(lock) {
             appendLocked(ChatLine(message.scope, message.from, message.text, nowMs))

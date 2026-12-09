@@ -1,45 +1,109 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  화면 문구 — 건조한 다크 판타지 문어체. 감탄부호를 쓰지 않고, 짧게 끊어 쓴다.
+  앱 이름은 《엘다른 — 잊힌 이름 (ELDARN)》. 이전 이름은 어디에도 남기지 않는다.
+-->
 <resources>
     <string name="app_name">엘다른</string>
-    <string name="app_tagline">잊힌 이름 · The Forgotten Name</string>
-    <string name="start_subtitle">서버에 접속해 캐릭터를 고르고 월드로 들어갑니다.</string>
-    <string name="settings_title">설정</string>
+    <string name="app_title">엘다른 — 잊힌 이름</string>
+    <string name="app_title_sub">ELDARN · THE FORGOTTEN NAME</string>
+    <string name="app_tagline">잊힌 이름을 되찾는 서약</string>
+    <string name="app_lore">일곱 수호자의 봉인이 흐려졌다.\n남은 것은 이름뿐이다.</string>
 
-    <string name="hint_account">아이디 (3자 이상)</string>
-    <string name="hint_password">비밀번호 (4자 이상)</string>
-    <string name="hint_new_character">새 캐릭터 이름</string>
-    <string name="hint_chat">채팅 (근거리)</string>
+    <!-- S0 스플래시 · 타이틀 -->
+    <string name="s0_prompt">화면을 눌러 여정을 시작한다.</string>
+    <string name="s0_prompt_desc">여정을 시작한다</string>
+    <string name="s0_splash">봉인이 풀리는 중…</string>
 
-    <string name="action_login">접속</string>
-    <string name="action_create_character">캐릭터 만들기</string>
-    <string name="action_server_settings">서버 설정</string>
-    <string name="action_send">보내기</string>
-    <string name="action_close">닫기</string>
-    <string name="action_update_check">업데이트 확인</string>
-    <string name="action_world_exit">월드 나가기</string>
-    <string name="action_save">저장</string>
-    <string name="action_install">지금 설치</string>
-    <string name="action_later">나중에</string>
+    <!-- S1 로그인 · 계정 자동 생성 -->
+    <string name="s1_heading">이름을 밝혀라</string>
+    <string name="s1_sub">문은 이름을 기억한다. 처음 보는 이름이라면, 그 자리에서 계정이 만들어진다.</string>
+    <string name="s1_account_label">아이디</string>
+    <string name="s1_account_hint">아이디 (3자 이상)</string>
+    <string name="s1_password_label">비밀번호</string>
+    <string name="s1_password_hint">비밀번호 (4자 이상)</string>
+    <string name="s1_remember">이름을 기억한다</string>
+    <string name="s1_action">문을 두드린다</string>
+    <string name="s1_action_busy">문을 두드리는 중…</string>
+    <string name="s1_note">계정은 이름과 비밀번호로 만들어진다. 비밀번호는 기기에 남기지 않는다.</string>
+    <string name="s1_status_idle">서버와 아직 닿지 않았다</string>
+    <string name="s1_status_connecting">서버의 문을 두드리는 중…</string>
+    <string name="s1_status_connected">서버와 닿았다</string>
+    <string name="s1_status_lost">서버와의 연결이 끊겼다</string>
+    <string name="s1_status_logging">이름을 확인하는 중…</string>
+    <string name="s1_error_short">아이디는 세 자, 비밀번호는 네 자 이상이어야 한다.</string>
+    <string name="s1_created">새 계정을 세우고 문을 열었다.</string>
+    <string name="s1_server">서버</string>
+    <string name="s1_server_test">닿는지 살핀다</string>
+    <string name="s1_server_change">바꾼다</string>
 
+    <!-- S2 캐릭터 선택 -->
+    <string name="s2_heading">이름을 고른다</string>
+    <string name="s2_sub">세운 이름 중 하나를 부른다. 부름을 받은 이름만이 문을 지난다.</string>
+    <string name="s2_empty">아직 이름이 없다. 하나를 세워라.</string>
+    <string name="s2_enter">그 이름으로 들어간다</string>
+    <string name="s2_new">새 이름을 세운다</string>
+    <string name="s2_max">이름은 셋까지 세울 수 있다</string>
+    <string name="s2_refresh">목록을 다시 부른다</string>
+    <string name="s2_logout">계정을 닫는다</string>
+    <string name="s2_count">%1$d / 3</string>
+
+    <!-- S3 캐릭터 생성 -->
+    <string name="s3_heading">네 갈래의 길</string>
+    <string name="s3_sub">길을 고르고 이름을 붙인다. 이름은 한글·영문·숫자 2~12자.</string>
+    <string name="s3_name_hint">이름 (한글·영문·숫자 2~12자)</string>
+    <string name="s3_submit">이 이름으로 세운다</string>
+    <string name="s3_back">돌아간다</string>
+    <string name="s3_name_error">한글·영문·숫자 2~12자만 쓸 수 있다</string>
+    <string name="s3_selected">택한 길</string>
+
+    <!-- 월드 로딩 -->
+    <string name="loading_title">이름을 부르는 중…</string>
+    <string name="loading_slow">월드의 응답이 느리다</string>
+    <string name="loading_retry">다시 부른다</string>
+    <string name="loading_world">월드</string>
+
+    <!-- 재접속 -->
+    <string name="reconnect_default">연결이 끊겼다 · 다시 잇는 중</string>
+    <string name="reconnect_manual">연결이 끊겼다 · 다시 이어야 한다</string>
+    <string name="reconnect_now">다시 잇는다</string>
+    <string name="reconnect_stop">그만둔다</string>
+
+    <!-- 채팅 -->
+    <string name="chat_title">말</string>
+    <string name="chat_scope_local">가까이</string>
+    <string name="chat_scope_channel">채널</string>
+    <string name="chat_hint">말을 건넨다</string>
+    <string name="chat_send">보낸다</string>
+    <string name="chat_close">닫는다</string>
+
+    <!-- 소지품 · 메뉴 -->
     <string name="label_inventory">소지품</string>
+    <string name="inventory_loading">불러오는 중…</string>
+    <string name="inventory_empty">소지품이 비어 있다</string>
+    <string name="inventory_close">닫는다</string>
+    <string name="menu_title">멈춘 자리</string>
+    <string name="menu_update">판을 새로 받는다</string>
+    <string name="menu_settings">서버를 바꾼다</string>
+    <string name="menu_logout">월드에서 나간다</string>
+    <string name="menu_close">닫는다</string>
+
+    <!-- 설정 -->
+    <string name="settings_title">설정</string>
     <string name="label_server">서버</string>
     <string name="hint_server_url">wss://호스트/ws 또는 ws://호스트:포트/ws</string>
-    <string name="settings_server_info">서버 주소를 바꾸면 앱을 다시 시작할 때부터 적용됩니다. 기본값은 빌드에 들어 있는 주소입니다.</string>
-    <string name="settings_version">앱 버전</string>
+    <string name="settings_server_info">주소를 바꾸면 앱을 다시 열 때부터 적용된다. 비어 있으면 빌드에 들어 있는 주소를 쓴다.</string>
+    <string name="settings_version">앱 판</string>
+    <string name="action_save">기록한다</string>
+    <string name="action_update_check">판을 확인한다</string>
+    <string name="action_close">닫는다</string>
+    <string name="action_install">지금 들인다</string>
+    <string name="action_later">나중에</string>
 
-    <string name="msg_connecting">접속 중…</string>
-    <string name="msg_connected">연결되었습니다. 로그인해 주세요.</string>
-    <string name="msg_disconnected">연결이 끊어졌습니다.</string>
-    <string name="msg_update_available">새 버전이 있습니다</string>
-    <string name="msg_update_none">최신 버전입니다.</string>
-    <string name="msg_update_failed">업데이트 정보를 확인하지 못했습니다.</string>
+    <!-- 앱 업데이트(코드에서 참조) -->
+    <string name="msg_update_none">최신 판이다.</string>
+    <string name="msg_update_failed">판 정보를 가져오지 못했다.</string>
     <string name="msg_update_downloading">내려받는 중…</string>
-    <string name="msg_update_verify_failed">내려받은 파일이 손상되었거나 서명이 달라 설치할 수 없습니다.</string>
-    <string name="msg_install_permission">설치를 위해 이 앱의 \'알 수 없는 앱 설치\' 권한을 허용해 주세요.</string>
-
-    <string-array name="classes">
-        <item>전사</item>
-        <item>도적</item>
-        <item>마법사</item>
-    </string-array>
+    <string name="msg_update_verify_failed">내려받은 파일이 손상되었거나 서명이 달라 들일 수 없다.</string>
+    <string name="msg_install_permission">설치를 위해 이 앱의 \'알 수 없는 앱 설치\' 권한을 허용해야 한다.</string>
 </resources>

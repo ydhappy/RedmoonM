@@ -1,14 +1,23 @@
 package m.eldarn.client.game
 
 /**
- * 직업 표 (9종). 이름·역할은 저장소 `seed/classes.json` 의 자체 작명 명칭을 그대로 쓴다.
- * v1 서버는 class 0~2 만 생성 허용하므로(GameCore.CreateCharacterAsync 의 `request.Class > 2` 가드)
- * 3~8 은 잠금 표시만 하고 선택할 수 없다. 서버가 열리면 unlocked 값만 바꾸면 된다.
+ * 네 갈래 직업 — 서버 MVP 프로필(seed/mvp/classes.json)의 4직업과 1:1 이다.
+ *
+ * | id | 서버 code | 이름        | 무기   |
+ * |----|-----------|-------------|--------|
+ * | 0  | knight    | 무쇠성 기사 | 검     |
+ * | 1  | archer    | 숲 궁수     | 활     |
+ * | 2  | mage      | 유적 술사   | 지팡이 |
+ * | 3  | priest    | 호수 사제   | 성표   |
+ *
+ * 서버는 이 네 값만 생성·입장을 받는다(`ClassCatalog` 4종 교체, 그 외 `BadRequest`).
+ * 이름은 자체 작명이며, 화면·문서 모두 이 이름을 쓴다.
  */
 data class CharacterClass(
     val id: Int,
     val name: String,
     val role: String,
+    val motto: String,
     val color: Int,
     val unlocked: Boolean,
 )
@@ -16,20 +25,30 @@ data class CharacterClass(
 object Classes {
 
     val ALL: List<CharacterClass> = listOf(
-        CharacterClass(0, "창병", "근접 딜탱 · 근력15 기골15", 0xFFD9694A.toInt(), true),
-        CharacterClass(1, "검사", "근접 딜러 · 근력15 기골13", 0xFFE0B354.toInt(), true),
-        CharacterClass(2, "총잡이", "원거리 딜러 · 근력14 민첩12", 0xFF9AA6B2.toInt(), true),
-        CharacterClass(3, "궁수", "원거리 민첩형 · 민첩20", 0xFF6FBF8B.toInt(), false),
-        CharacterClass(4, "술사", "정신형 힐러 · 정신20", 0xFF7D8CF0.toInt(), false),
-        CharacterClass(5, "주술사", "정신형 디버퍼 · 정신15 민첩13", 0xFFB583D8.toInt(), false),
-        CharacterClass(6, "균형형", "균형 딜러 · 4스탯12", 0xFF5FB3C9.toInt(), false),
-        CharacterClass(7, "마법 근접", "마법 근접 딜러 · 정신18 기골12", 0xFFD97FB0.toInt(), false),
-        CharacterClass(8, "다무기", "다무기 딜러 · 근력14 민첩14", 0xFFC0C86A.toInt(), false),
+        CharacterClass(
+            0, "무쇠성 기사", "성문을 지키는 자 · 검과 방패",
+            "무쇠성의 문은 닫히지 않는다. 지키는 자가 서 있는 한.", 0xFFB8845A.toInt(), true,
+        ),
+        CharacterClass(
+            1, "숲 궁수", "숲의 눈 · 활",
+            "숲은 발소리를 기억한다.", 0xFF8EA36A.toInt(), true,
+        ),
+        CharacterClass(
+            2, "유적 술사", "유적의 언어 · 지팡이",
+            "유적의 글자는 읽는 자를 바꾼다.", 0xFF7E86B0.toInt(), true,
+        ),
+        CharacterClass(
+            3, "호수 사제", "호수의 기도 · 성표",
+            "호수는 죄를 씻지 않는다. 다만 미룬다.", 0xFF9AA79C.toInt(), true,
+        ),
     )
 
     fun of(id: Int): CharacterClass? = ALL.firstOrNull { it.id == id }
 
-    fun nameOf(id: Int): String = of(id)?.name ?: "직업 $id"
+    fun nameOf(id: Int): String = of(id)?.name ?: "이름 없는 길 ($id)"
 
     fun colorOf(id: Int): Int = of(id)?.color ?: 0xFF8B96AD.toInt()
+
+    /** 캐릭터 목록·생성 화면이 쓰는 기본 선택(무쇠성 기사). */
+    const val DEFAULT_ID = 0
 }

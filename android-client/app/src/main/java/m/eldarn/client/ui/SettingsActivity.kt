@@ -34,7 +34,7 @@ class SettingsActivity : AppCompatActivity() {
         updateStatus = findViewById(R.id.update_status)
 
         serverInput.setText(prefs.serverUrl)
-        versionText.text = "앱 버전 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n프로토콜 v1 · 패키지 ${packageName}"
+        versionText.text = "앱 판 ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n프로토콜 v1 · 패키지 ${packageName}"
         updateStatus.text = ""
 
         findViewById<Button>(R.id.preset_prod).setOnClickListener {
@@ -47,7 +47,7 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<Button>(R.id.reset_button).setOnClickListener {
             prefs.resetServerUrl()
             serverInput.setText(prefs.serverUrl)
-            Toast.makeText(this, "기본 서버 주소로 되돌렸습니다", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "기본 주소로 되돌렸다", Toast.LENGTH_SHORT).show()
         }
         findViewById<Button>(R.id.update_button).setOnClickListener { checkUpdate() }
 
@@ -120,37 +120,37 @@ class SettingsActivity : AppCompatActivity() {
     private fun save() {
         val raw = serverInput.text.toString().trim()
         if (raw.isEmpty()) {
-            serverInput.error = "주소를 입력해 주세요"
+            serverInput.error = "주소를 적어야 한다"
             return
         }
         val normalized = Prefs.normalizeUrl(raw)
         if (!normalized.startsWith("ws://") && !normalized.startsWith("wss://")) {
-            serverInput.error = "ws:// 또는 wss:// 주소만 쓸 수 있습니다"
+            serverInput.error = "ws:// 또는 wss:// 주소만 쓸 수 있다"
             return
         }
         prefs.serverUrl = normalized
         serverInput.setText(normalized)
-        Toast.makeText(this, "저장했습니다. 앱을 다시 시작하면 적용됩니다", Toast.LENGTH_SHORT).show()
+        Toast.makeText(this, "기록했다. 앱을 다시 열면 적용된다", Toast.LENGTH_SHORT).show()
     }
 
     private fun checkUpdate() {
-        updateStatus.text = "확인 중…"
+        updateStatus.text = "살피는 중…"
         UpdateChecker(this).check { result ->
             when (result) {
                 is UpdateChecker.Result.Available -> {
-                    updateStatus.text = "새 버전 ${result.manifest.versionName} (${result.manifest.versionCode})"
+                    updateStatus.text = "새 판 ${result.manifest.versionName} (${result.manifest.versionCode})"
                     AlertDialog.Builder(this)
-                        .setTitle("새 버전이 있습니다")
+                        .setTitle("새 판이 있다")
                         .setMessage(
-                            "버전 ${result.manifest.versionName} (${result.manifest.versionCode})\n" +
-                                (result.manifest.notes.ifBlank { "변경 요약이 없습니다" })
+                            "판 ${result.manifest.versionName} (${result.manifest.versionCode})\n" +
+                                (result.manifest.notes.ifBlank { "바뀐 점에 대한 기록이 없다" })
                         )
-                        .setPositiveButton("지금 설치") { _, _ ->
+                        .setPositiveButton(getString(R.string.action_install)) { _, _ ->
                             UpdateChecker(this).downloadAndInstall(result.manifest) { status ->
                                 updateStatus.text = status
                             }
                         }
-                        .setNegativeButton("나중에", null)
+                        .setNegativeButton(getString(R.string.action_later), null)
                         .show()
                 }
 

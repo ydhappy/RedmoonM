@@ -1,0 +1,777 @@
+{
+  "name": "eldarn-ui-kit-v2",
+  "title": "엘다른 — 잊힌 이름 UI 킷 v2 (리니지1 톤)",
+  "version": "2.0.0",
+  "built": "2026-12-09",
+  "game": {
+    "ko": "엘다른 — 잊힌 이름",
+    "shortKo": "엘다른",
+    "en": "ELDARN — THE FORGOTTEN NAME"
+  },
+  "basis": {
+    "resolution": [
+      2400,
+      1080
+    ],
+    "reference1080p": [
+      1920,
+      1080
+    ],
+    "scaleRule": "에셋은 2400×1080 기준 1:1. 1920×1080에서는 0.8배. 9-slice 코너·테두리는 배율과 무관하게 고정.",
+    "minTouchPx2400": 125,
+    "fontPx1080p": {
+      "min": 12,
+      "max": 16,
+      "body": 13,
+      "title": 16,
+      "family": "명조 계열 (Noto Serif CJK KR)",
+      "rule": "1080p에서 12px 아래로 내리지 않는다. 기계적 축소로 6~7px 금지."
+    }
+  },
+  "colorTokens": {
+    "panelFace": {
+      "hex": "#534A44",
+      "rgb": [
+        83,
+        74,
+        68
+      ],
+      "s": 0.184,
+      "v": 0.326,
+      "rule": "RGB 75~85 / 70~78 / 66~74, S 0.18~0.24, V 0.31~0.33"
+    },
+    "panelTop": {
+      "hex": "#564D46",
+      "rgb": [
+        86,
+        77,
+        70
+      ],
+      "s": 0.186,
+      "v": 0.337
+    },
+    "panelBottom": {
+      "hex": "#4D453F",
+      "rgb": [
+        77,
+        69,
+        63
+      ],
+      "s": 0.182,
+      "v": 0.302
+    },
+    "bevelLit": {
+      "hex": "#605850",
+      "rgb": [
+        96,
+        88,
+        80
+      ],
+      "s": 0.167,
+      "v": 0.376
+    },
+    "bevelDark": {
+      "hex": "#36302B",
+      "rgb": [
+        54,
+        48,
+        43
+      ],
+      "s": 0.204,
+      "v": 0.212
+    },
+    "ink": {
+      "hex": "#181513",
+      "rgb": [
+        24,
+        21,
+        19
+      ],
+      "s": 0.208,
+      "v": 0.094
+    },
+    "bronzeDark": {
+      "hex": "#383124",
+      "rgb": [
+        56,
+        49,
+        36
+      ],
+      "s": 0.357,
+      "v": 0.22
+    },
+    "bronze": {
+      "hex": "#5C523C",
+      "rgb": [
+        92,
+        82,
+        60
+      ],
+      "s": 0.348,
+      "v": 0.361
+    },
+    "bronzeHi": {
+      "hex": "#7C6E52",
+      "rgb": [
+        124,
+        110,
+        82
+      ],
+      "s": 0.339,
+      "v": 0.486
+    },
+    "hp": {
+      "hex": "#9C221A",
+      "rgb": [
+        156,
+        34,
+        26
+      ]
+    },
+    "hpHi": {
+      "hex": "#D03E2C",
+      "rgb": [
+        208,
+        62,
+        44
+      ],
+      "s": 0.788,
+      "v": 0.816
+    },
+    "mp": {
+      "hex": "#263E6C",
+      "rgb": [
+        38,
+        62,
+        108
+      ]
+    },
+    "mpHi": {
+      "hex": "#48649C",
+      "rgb": [
+        72,
+        100,
+        156
+      ],
+      "s": 0.538,
+      "v": 0.612
+    },
+    "exp": {
+      "hex": "#68623F",
+      "rgb": [
+        104,
+        98,
+        63
+      ]
+    },
+    "text": {
+      "hex": "#C6BEB0",
+      "rgb": [
+        198,
+        190,
+        176
+      ],
+      "s": 0.111,
+      "v": 0.776
+    },
+    "textHi": {
+      "hex": "#E2DACA",
+      "rgb": [
+        226,
+        218,
+        202
+      ],
+      "s": 0.106,
+      "v": 0.886
+    },
+    "textDim": {
+      "hex": "#928B7E",
+      "rgb": [
+        146,
+        139,
+        126
+      ],
+      "s": 0.137,
+      "v": 0.573
+    }
+  },
+  "rules": {
+    "brightGold": "금지 — 장식은 어두운 청동(#5C5240~#90826 0)까지만. 밝은 금색 3중 테두리 금지.",
+    "glassGloss": "금지 — 흰 스페큘러·유리구슬 광택·방울 하이라이트 없음. 좁은 금속 광택만.",
+    "light": "광원 좌상단 고정, 그림자 우하단.",
+    "shading": "금속 면·장식 모두 12단 이상 계조(권장 16~20단), 인접 단계 RGB 차 1~2.",
+    "alpha0": "모든 PNG 투명 픽셀RGB=0.",
+    "corners": "9-slice 코너·테두리는 스케일 금지. 가운데만 늘린다."
+  },
+  "fonts": {
+    "family": "Noto Serif CJK KR",
+    "source1080p": "가방·설정 목업 본문 13px, 제목 16px, 보조 12px"
+  },
+  "assets": [
+    {
+      "id": "panel_main",
+      "file": "assets/panel_main.png",
+      "kind": "panel",
+      "w": 320,
+      "h": 320,
+      "nineSlice": {
+        "left": 60,
+        "top": 60,
+        "right": 60,
+        "bottom": 60
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "패널 기본 — 창·대화상자의 바탕",
+      "fileSha256": "2210801be132f7de56e0fca00dc989aa8a374ac7949a3436cdca8e4775feea50"
+    },
+    {
+      "id": "panel_sub",
+      "file": "assets/panel_sub.png",
+      "kind": "panel",
+      "w": 240,
+      "h": 240,
+      "nineSlice": {
+        "left": 44,
+        "top": 44,
+        "right": 44,
+        "bottom": 44
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "보조 패널 — 안쪽 영역·묶음 바탕",
+      "fileSha256": "e90f5b97ecbbd5e4ce6d23ac058ff5792a9acf74630c73b6cbd83109fb433cbd"
+    },
+    {
+      "id": "sys_window",
+      "file": "assets/sys_window.png",
+      "kind": "panel",
+      "w": 480,
+      "h": 400,
+      "nineSlice": {
+        "left": 48,
+        "top": 48,
+        "right": 48,
+        "bottom": 48
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "시스템 창 바탕 — 상단 132px 타이틀 띠 고정(닫기 125px 수용)",
+      "fileSha256": "4708e792ea3cff39c4ee5455f697dab5ba229869f36681501343526576a16eb8"
+    },
+    {
+      "id": "inv_bg",
+      "file": "assets/inv_bg.png",
+      "kind": "panel",
+      "w": 480,
+      "h": 480,
+      "nineSlice": {
+        "left": 48,
+        "top": 48,
+        "right": 48,
+        "bottom": 48
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "가방 바탕 — 상단 52px 머리 띠",
+      "fileSha256": "baa8a8a6136735d2757067f826524e28fd9aade9d6fc2aef288c2c3e2de10701"
+    },
+    {
+      "id": "chat_panel",
+      "file": "assets/chat_panel.png",
+      "kind": "panel",
+      "w": 480,
+      "h": 240,
+      "nineSlice": {
+        "left": 40,
+        "top": 40,
+        "right": 40,
+        "bottom": 40
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "채팅 로그 — 금속 테 + 어두운 우물",
+      "fileSha256": "932e245d0128d4d8ad9dd315a828f654cfa1a7724de39430977e75536581044f"
+    },
+    {
+      "id": "tooltip",
+      "file": "assets/tooltip.png",
+      "kind": "panel",
+      "w": 240,
+      "h": 160,
+      "nineSlice": {
+        "left": 22,
+        "top": 22,
+        "right": 22,
+        "bottom": 22
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "툴팁 — 얇은 테",
+      "fileSha256": "c36da5751193ca0ac233419244b860c1fe3bac6413e4bd8593d41280be60ea91"
+    },
+    {
+      "id": "btn_normal",
+      "file": "assets/btn_normal.png",
+      "kind": "button",
+      "w": 256,
+      "h": 128,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": {
+        "w": 256,
+        "h": 128
+      },
+      "usage": "버튼 기본 상태",
+      "fileSha256": "927dafdf4e324c989caf776a723a059f6ae2908da33936628d866966dda95f4a",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "btn_hover",
+      "file": "assets/btn_hover.png",
+      "kind": "button",
+      "w": 256,
+      "h": 128,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": {
+        "w": 256,
+        "h": 128
+      },
+      "usage": "버튼 호버 상태",
+      "fileSha256": "03a5604dec0c4b5ee19f8122a944610b427cd70a5fae70d338bfe29f600ac1c9",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "btn_pressed",
+      "file": "assets/btn_pressed.png",
+      "kind": "button",
+      "w": 256,
+      "h": 128,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": {
+        "w": 256,
+        "h": 128
+      },
+      "usage": "버튼 눌림 상태",
+      "fileSha256": "2f55370b4b4a778ff6443461e0d989ac2bd7e9ebe7714231c79c1a791a835c8a",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "btn_disabled",
+      "file": "assets/btn_disabled.png",
+      "kind": "button",
+      "w": 256,
+      "h": 128,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": {
+        "w": 256,
+        "h": 128
+      },
+      "usage": "버튼 비활성 상태",
+      "fileSha256": "4f423b0f55042efc5144cebcf468d947ad23746caa199425dc354d5445725526",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "btn_close",
+      "file": "assets/btn_close.png",
+      "kind": "close",
+      "w": 128,
+      "h": 128,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": {
+        "w": 128,
+        "h": 128
+      },
+      "usage": "닫기 버튼 — 128×128",
+      "fileSha256": "cb3eece31b40d91dd7d12db5dcdc2236bf9675ea3b053dfa3fb5107fbe198486",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "bar_frame",
+      "file": "assets/bar_frame.png",
+      "kind": "bar",
+      "w": 256,
+      "h": 48,
+      "nineSlice": {
+        "left": 26,
+        "top": 16,
+        "right": 26,
+        "bottom": 16
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "바 테두리 — 채움 위에 덮는다(가운데 투명)",
+      "fileSha256": "30115cba6d7820fb5979134e338ff7d4971feb23bc286e2d29fc4be4866f2682"
+    },
+    {
+      "id": "bar_hp",
+      "file": "assets/bar_hp.png",
+      "kind": "bar",
+      "w": 256,
+      "h": 40,
+      "nineSlice": {
+        "left": 10,
+        "top": 0,
+        "right": 10,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "HP 채움 — 붉은 바",
+      "fileSha256": "0370823ff060e320969603a5c56ebd4bbad70ca4105f6bb9006adea099d3a7fd"
+    },
+    {
+      "id": "bar_mp",
+      "file": "assets/bar_mp.png",
+      "kind": "bar",
+      "w": 256,
+      "h": 40,
+      "nineSlice": {
+        "left": 10,
+        "top": 0,
+        "right": 10,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "MP 채움 — 푸른 바",
+      "fileSha256": "89b6ea580ab62565a76637eac98ada5f7a28933098d34def1df7a10f5f3cedce"
+    },
+    {
+      "id": "bar_exp",
+      "file": "assets/bar_exp.png",
+      "kind": "bar",
+      "w": 256,
+      "h": 40,
+      "nineSlice": {
+        "left": 10,
+        "top": 0,
+        "right": 10,
+        "bottom": 0
+      },
+      "stretch": true,
+      "touchPx2400": null,
+      "usage": "EXP 채움 — 무쇠빛 황동",
+      "fileSha256": "c773bdf5311656028467365fe1dd0d0ae2839cbd88bc7303f3250b94d2ffb223"
+    },
+    {
+      "id": "quickslot_empty",
+      "file": "assets/quickslot_empty.png",
+      "kind": "slot",
+      "w": 132,
+      "h": 132,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": {
+        "w": 132,
+        "h": 132
+      },
+      "usage": "퀵슬롯 빈 칸 — 132×132 고정",
+      "fileSha256": "6b2eaa732e808b49f0e463e17b6ffb0dd5c66af4e09ed645e9634c78821287d6",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "quickslot_active",
+      "file": "assets/quickslot_active.png",
+      "kind": "slot",
+      "w": 132,
+      "h": 132,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": {
+        "w": 132,
+        "h": 132
+      },
+      "usage": "퀵슬롯 선택된 칸 — 132×132 고정",
+      "fileSha256": "2b521719cc8cb84bb5454543ddcd43aa0ca998c6d65b6b0291fb80f2ffdf1fe6",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "quickslot_cooldown",
+      "file": "assets/quickslot_cooldown.png",
+      "kind": "slot",
+      "w": 132,
+      "h": 132,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": {
+        "w": 132,
+        "h": 132
+      },
+      "usage": "퀵슬롯 재사용 대기 — 132×132 고정",
+      "fileSha256": "2ac65e9d8e8805fc973a195990ea033230747e841f7a15a5c4f8a0759d2dccae",
+      "meetsMinTouch": true
+    },
+    {
+      "id": "icon_64_sword",
+      "file": "assets/icon_64_sword.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 장검",
+      "fileSha256": "7d42043f6d8b8c7f734fbe3ac40a089273f039ab1f345a4f7886a7cb88fab93f"
+    },
+    {
+      "id": "icon_64_shield",
+      "file": "assets/icon_64_shield.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 방패",
+      "fileSha256": "7f0c94b8c4bdcf00f2b05c316c7c230e096a7044159d40d3ecc82586ee09e26e"
+    },
+    {
+      "id": "icon_64_helm",
+      "file": "assets/icon_64_helm.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 투구",
+      "fileSha256": "19ff5db8b34ef050c2b0dc28e05fe318d98e8cf25192818553275e5e50616a98"
+    },
+    {
+      "id": "icon_64_bow",
+      "file": "assets/icon_64_bow.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 활",
+      "fileSha256": "edd7e2b17073c0e9860ab7bb198c6433dc3bbe0a0529065483bc582e6124d74e"
+    },
+    {
+      "id": "icon_64_ring",
+      "file": "assets/icon_64_ring.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 반지",
+      "fileSha256": "d961a0bd13a8cb80d287abc1d82e0a32780ef12431859da7da751dab9d637523"
+    },
+    {
+      "id": "icon_64_potion",
+      "file": "assets/icon_64_potion.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 물약",
+      "fileSha256": "433f37d0d98fbb4a8bdd52cdabed7fc40a7e9d2c537b75f5fe9041eae122af42"
+    },
+    {
+      "id": "icon_64_scroll",
+      "file": "assets/icon_64_scroll.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 두루마리",
+      "fileSha256": "27c54551b17e2d8a9ecc630e6fc0300ddb67b57f6253e5dc466c68fa5e73a19f"
+    },
+    {
+      "id": "icon_64_pouch",
+      "file": "assets/icon_64_pouch.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 전대",
+      "fileSha256": "753a67fe39f269f5507f4a15388dda82733aa41da41da5d5478fcba6610d6130"
+    },
+    {
+      "id": "icon_64_gem",
+      "file": "assets/icon_64_gem.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 보석",
+      "fileSha256": "60399b746e337f0dc65d7dc8103d56011d33e694eabd480939487202e5b89e64"
+    },
+    {
+      "id": "icon_64_key",
+      "file": "assets/icon_64_key.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 열쇠",
+      "fileSha256": "b39ee9f3a8d661933520098dde126fa248a90b119b53645863ce21c6a463fed9"
+    },
+    {
+      "id": "icon_64_torch",
+      "file": "assets/icon_64_torch.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 횃불",
+      "fileSha256": "1aacc3b601c88d4bdb1264dd764ec59d0c8d8ecfb69243b202fc996c24c1e388"
+    },
+    {
+      "id": "icon_64_banner",
+      "file": "assets/icon_64_banner.png",
+      "kind": "icon",
+      "w": 64,
+      "h": 64,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "아이템 아이콘 — 군기",
+      "fileSha256": "83be60f47b9dbe4b03847829f86ba620d9c51d2baeafd96e7bf17225a1623bb6"
+    },
+    {
+      "id": "ornament_dragon",
+      "file": "assets/ornament_dragon.png",
+      "kind": "ornament",
+      "w": 144,
+      "h": 128,
+      "nineSlice": {
+        "left": 0,
+        "top": 0,
+        "right": 0,
+        "bottom": 0
+      },
+      "stretch": false,
+      "touchPx2400": null,
+      "usage": "중앙 한 점 장식 — 용 두상 다층 금속 부조",
+      "fileSha256": "8af89ce6b727e3a64b20ec1cc06caf55f54fe152dfc286cda2da42752da37857"
+    }
+  ],
+  "notes": [
+    "sys_window 우상단 닫기 버튼은 별도 btn_close.png(128×128)로 분리했다. 베이크하면 터치 125px 규칙을 못 지킨다.",
+    "chat_panel은 금속 테 + 어두운 로그 우물 구조다. 색 규격은 테(금속면)에 적용되고 우물은 의도적으로 어둡다.",
+    "quickslot_*는 132×132 고정 크기(늘리지 않음).",
+    "ornament_dragon은 144×128 고정, 바 교차점 중앙에 1점만 놓는다."
+  ]
+}

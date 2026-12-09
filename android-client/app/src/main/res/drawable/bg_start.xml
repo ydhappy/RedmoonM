@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 시작 화면 바탕 — 위는 금속, 아래로 갈수록 어둠. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="270"
+        android:centerColor="#FC15120F"
+        android:endColor="#FF0E0D0C"
+        android:startColor="#FF1B1713" />
+</shape>

@@ -208,6 +208,123 @@ class WorldSnapshotMsg(
     }
 }
 
+/** 관심 영역에 새로 들어온 엔티티(153). 첫 진입이면 전부 실려 온다. */
+class EntityEnterMsg(val entities: List<EntitySnapshotMsg>) {
+    companion object {
+        fun parse(body: ByteArray): EntityEnterMsg {
+            val r = PacketReader(body)
+            val count = r.readInt32()
+            if (count < 0 || count > 256) throw ProtocolException("엔티티 수가 이상합니다: $count")
+            val list = ArrayList<EntitySnapshotMsg>(count)
+            repeat(count) { list.add(EntitySnapshotMsg.read(r)) }
+            return EntityEnterMsg(list)
+        }
+    }
+}
+
+/** 관심 영역에서 빠진 엔티티(154). */
+class EntityLeaveMsg(val ids: List<Int>) {
+    companion object {
+        fun parse(body: ByteArray): EntityLeaveMsg {
+            val r = PacketReader(body)
+            val count = r.readInt32()
+            if (count < 0 || count > 256) throw ProtocolException("이탈 수가 이상합니다: $count")
+            val list = ArrayList<Int>(count)
+            repeat(count) { list.add(r.readInt32()) }
+            return EntityLeaveMsg(list)
+        }
+    }
+}
+
+/** 우편 결과(128) — 읽음·수령·삭제 응답. */
+class MailResultMsg(
+    val success: Boolean,
+    val code: Int,
+    val message: String,
+    val mailId: Long,
+    val gold: Long,
+    val itemCode: String,
+    val quantity: Int,
+) {
+    companion object {
+        fun parse(body: ByteArray): MailResultMsg {
+            val r = PacketReader(body)
+            return MailResultMsg(
+                success = r.readBool(),
+                code = r.readUInt16(),
+                message = r.readString(),
+                mailId = r.readInt64(),
+                gold = r.readInt64(),
+                itemCode = r.readString(),
+                quantity = r.readInt32(),
+            )
+        }
+    }
+}
+
+/** 우편 첨부 하나. */
+class MailAttachmentMsg(val itemCode: String, val itemName: String, val quantity: Int)
+
+/**
+ * 우편 본문(155). MailRead(38) 응답으로 MailResult(128) **뒤에** 이어 온다(정본 개정 85bf8d1).
+ * 시각은 epoch ms UTC 다.
+ */
+class MailContentMsg(
+    val mailId: Long,
+    val subject: String,
+    val sentBy: String,
+    val sentAtUnixMs: Long,
+    val body: String,
+    val gold: Long,
+    val attachments: List<MailAttachmentMsg>,
+    val claimed: Boolean,
+) {
+    companion object {
+        fun parse(body: ByteArray): MailContentMsg {
+            val r = PacketReader(body)
+            val mailId = r.readInt64()
+            val subject = r.readString()
+            val sentBy = r.readString()
+            val sentAt = r.readInt64()
+            val text = r.readString()
+            val gold = r.readInt64()
+            val count = r.readInt32()
+            if (count < 0 || count > 10) throw ProtocolException("첨부 수가 이상합니다: $count")
+            val attachments = ArrayList<MailAttachmentMsg>(count)
+            repeat(count) {
+                attachments.add(MailAttachmentMsg(r.readString(), r.readString(), r.readInt32()))
+            }
+            return MailContentMsg(mailId, subject, sentBy, sentAt, text, gold, attachments, r.readBool())
+        }
+    }
+}
+
+/** 포털·맵 전환 결과(145). */
+class MapChangeResultMsg(
+    val success: Boolean,
+    val code: Int,
+    val message: String,
+    val mapId: Int,
+    val mapName: String,
+    val x: Int,
+    val y: Int,
+) {
+    companion object {
+        fun parse(body: ByteArray): MapChangeResultMsg {
+            val r = PacketReader(body)
+            return MapChangeResultMsg(
+                success = r.readBool(),
+                code = r.readUInt16(),
+                message = r.readString(),
+                mapId = r.readInt32(),
+                mapName = r.readString(),
+                x = r.readInt32(),
+                y = r.readInt32(),
+            )
+        }
+    }
+}
+
 /** scope 0=근거리, 1=채널, 2=시스템 */
 class ChatBroadcastMsg(
     val scope: Int,
@@ -337,10 +454,12 @@ object ClientMessages {
         return FrameCodec.encode(Op.ATTACK, w.toByteArray())
     }
 
-    fun chat(text: String, scope: Int): ByteArray {
+    /** ChatRequestEx(text, scope, target). target 은 귓속말(5)에서만 쓰고, 아니면 "". */
+    fun chat(text: String, scope: Int, target: String = ""): ByteArray {
         val w = PacketWriter()
         w.writeString(text)
         w.writeByte(scope)
+        w.writeString(target)
         return FrameCodec.encode(Op.CHAT, w.toByteArray())
     }
 
@@ -354,5 +473,30 @@ object ClientMessages {
         val w = PacketWriter()
         w.writeInt64(characterId)
         return FrameCodec.encode(Op.INVENTORY_LIST, w.toByteArray())
+    }
+
+    /** MailRead(38){mailId} — 응답 MailResult(128) 뒤에 MailContent(155)가 이어 온다. */
+    fun mailRead(mailId: Long): ByteArray {
+        val w = PacketWriter()
+        w.writeInt64(mailId)
+        return FrameCodec.encode(Op.MAIL_READ, w.toByteArray())
+    }
+
+    /**
+     * ShopList(47){shopId} — 정본 개정으로 전용 파서(ShopListRequest)를 쓴다.
+     * 바디는 shopId 4바이트뿐이고, 빈 바디면 서버가 shopId 1로 본다.
+     */
+    fun shopList(shopId: Int = 1): ByteArray {
+        val w = PacketWriter()
+        w.writeInt32(shopId)
+        return FrameCodec.encode(Op.SHOP_LIST, w.toByteArray())
+    }
+
+    /** PartySettings(80){lootRule, shareRadius} — 파티장만. lootRule 은 "순차"·"자유". */
+    fun partySettings(lootRule: String, shareRadius: Int): ByteArray {
+        val w = PacketWriter()
+        w.writeString(lootRule)
+        w.writeInt32(shareRadius)
+        return FrameCodec.encode(Op.PARTY_SETTINGS, w.toByteArray())
     }
 }

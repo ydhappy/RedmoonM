@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  GameActivity 화면 구성 (설계서 07 §1~§3)
-  - game_surface : 네이티브 게임 월드(SurfaceView + Canvas). HUD·조이스틱·채팅 바도 여기에 그린다.
-  - start_panel  : 로그인 카드 · 캐릭터 목록 · 캐릭터 생성 (월드 밖에서만 보인다)
-  - chat_sheet   : 채팅 확장 시트(글자 입력은 IME가 필요해 네이티브 EditText)
-  - inventory_sheet / menu_sheet : v1 비활성 안내, 메뉴
-  - reconnect_banner : 자동 재접속 배너
+  《엘다른 — 잊힌 이름》 화면 구성
+  - S0  title_overlay : 브랜드 타이틀 원화 + "화면을 눌러 여정을 시작한다."
+  - S1  login_section : 아이디·비밀번호, 계정 자동 생성 안내, 서버 연결 상태
+  - S2  character_section : 캐릭터 목록(최대 3)과 입장
+  - S3  create_section    : 네 갈래 직업 선택과 이름 붙이기
+  - 월드: game_surface(SurfaceView) 아래에 HUD·조이스틱을 Canvas로 그린다. 나머지는 네이티브 뷰.
+  버튼·패널은 리소스의 9-slice(UI 킷 v2)로 그린다. 코너·테두리는 늘리지 않는다.
 -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/root"
@@ -18,431 +19,589 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- ============================================================ 로그인 / 캐릭터 -->
+    <!-- ============================================================ S1~S3 시작 화면 -->
     <ScrollView
         android:id="@+id/start_panel"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@color/bg_base"
-        android:fillViewport="true">
+        android:background="@drawable/bg_start"
+        android:fillViewport="true"
+        android:visibility="gone">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:paddingLeft="16dp"
+            android:minHeight="320dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingLeft="32dp"
             android:paddingTop="20dp"
-            android:paddingRight="16dp"
-            android:paddingBottom="24dp">
+            android:paddingRight="32dp"
+            android:paddingBottom="20dp">
 
+            <!-- 왼쪽: 브랜드 · 세계관 -->
             <LinearLayout
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_weight="1"
+                android:layout_marginEnd="28dp"
+                android:orientation="vertical">
+
+                <ImageView
+                    android:id="@+id/brand_logo"
+                    android:layout_width="320dp"
+                    android:layout_height="wrap_content"
+                    android:adjustViewBounds="true"
+                    android:contentDescription="@string/app_title"
+                    android:src="@drawable/logo_eldarn" />
 
                 <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:text="◐ ELDARN"
-                    android:textColor="@color/accent"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
-
-                <Button
-                    android:id="@+id/header_settings"
+                    style="@style/TextAppearance.Eldarn.Body"
                     android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:background="?android:attr/selectableItemBackground"
-                    android:minWidth="48dp"
-                    android:text="⚙"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:letterSpacing="0.12"
+                    android:text="@string/app_tagline"
+                    android:textColor="@color/gold_text"
+                    android:textSize="12sp" />
+
+                <View
+                    android:layout_width="140dp"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/divider_gold" />
+
+                <TextView
+                    style="@style/TextAppearance.Eldarn.Body"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:lineSpacingExtra="6dp"
+                    android:maxWidth="360dp"
+                    android:text="@string/app_lore"
                     android:textColor="@color/text_secondary" />
+
+                <TextView
+                    android:id="@+id/footer_text"
+                    style="@style/TextAppearance.Eldarn.Meta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="26dp"
+                    android:textColor="@color/text_tertiary" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="@string/app_tagline"
-                android:textColor="@color/text_secondary"
-                android:textSize="11sp" />
-
-            <TextView
-                android:id="@+id/notice_banner"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@color/bg_panel_high"
-                android:padding="10dp"
-                android:textColor="@color/accent_text"
-                android:textSize="12sp"
-                android:visibility="gone" />
-
-            <!-- 서버 카드 -->
+            <!-- 오른쪽: 단계별 판 -->
             <LinearLayout
-                android:id="@+id/server_card"
-                android:layout_width="match_parent"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@color/bg_panel"
-                android:orientation="vertical"
-                android:padding="14dp">
+                android:layout_weight="1.1"
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="서버"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-                <TextView
-                    android:id="@+id/server_label"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="middle"
-                    android:maxLines="1"
-                    android:textColor="@color/text_primary"
-                    android:textSize="12sp"
-                    android:typeface="monospace" />
-
+                <!-- ================================================ S1 로그인 -->
                 <LinearLayout
+                    android:id="@+id/login_section"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_panel_main"
+                    android:orientation="vertical"
+                    android:padding="22dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <View
+                            android:id="@+id/connection_dot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/dot_status" />
+
+                        <TextView
+                            android:id="@+id/connection_status"
+                            style="@style/TextAppearance.Eldarn.Meta"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/s1_status_idle" />
+
+                        <Button
+                            android:id="@+id/header_settings"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="?android:attr/selectableItemBackground"
+                            android:minWidth="44dp"
+                            android:minHeight="44dp"
+                            android:padding="0dp"
+                            android:text="⚙"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Title"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/s1_heading" />
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:lineSpacingExtra="3dp"
+                        android:text="@string/s1_sub" />
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Meta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:text="@string/s1_account_label" />
+
+                    <EditText
+                        android:id="@+id/account_input"
+                        style="@style/RmInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="4dp"
+                        android:hint="@string/s1_account_hint"
+                        android:imeOptions="actionNext"
+                        android:inputType="text"
+                        android:maxLines="1"
+                        android:singleLine="true" />
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Meta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/s1_password_label" />
+
+                    <EditText
+                        android:id="@+id/password_input"
+                        style="@style/RmInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="4dp"
+                        android:hint="@string/s1_password_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="textPassword"
+                        android:maxLines="1"
+                        android:singleLine="true" />
+
+                    <CheckBox
+                        android:id="@+id/remember_check"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="4dp"
+                        android:buttonTint="@color/gold"
+                        android:text="@string/s1_remember"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="12sp" />
+
+                    <Button
+                        android:id="@+id/login_button"
+                        style="@style/RmButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="10dp"
+                        android:text="@string/s1_action" />
+
+                    <TextView
+                        android:id="@+id/login_error"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:lineSpacingExtra="2dp"
+                        android:textColor="@color/state_danger"
+                        android:textSize="12sp"
+                        android:visibility="gone" />
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:lineSpacingExtra="2dp"
+                        android:text="@string/s1_note" />
+                </LinearLayout>
+
+                <!-- ================================================ S2 캐릭터 선택 -->
+                <LinearLayout
+                    android:id="@+id/character_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_panel_main"
+                    android:orientation="vertical"
+                    android:padding="22dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/logout_button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:background="?android:attr/selectableItemBackground"
+                            android:minWidth="48dp"
+                            android:paddingLeft="4dp"
+                            android:paddingRight="4dp"
+                            android:text="‹"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="20sp" />
+
+                        <TextView
+                            style="@style/TextAppearance.Eldarn.Heading"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/s2_heading" />
+
+                        <TextView
+                            android:id="@+id/character_header"
+                            style="@style/TextAppearance.Eldarn.Meta"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginEnd="4dp" />
+
+                        <Button
+                            android:id="@+id/refresh_button"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:background="?android:attr/selectableItemBackground"
+                            android:minWidth="44dp"
+                            android:minHeight="44dp"
+                            android:padding="0dp"
+                            android:text="↻"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="16sp" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/s2_sub" />
+
+                    <LinearLayout
+                        android:id="@+id/character_list"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:id="@+id/character_empty"
+                        style="@style/TextAppearance.Eldarn.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:background="@drawable/bg_card"
+                        android:gravity="center"
+                        android:padding="18dp"
+                        android:text="@string/s2_empty"
+                        android:textColor="@color/text_tertiary"
+                        android:visibility="gone" />
+
+                    <Button
+                        android:id="@+id/new_character_button"
+                        style="@style/RmButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="14dp"
+                        android:text="@string/s2_new" />
+                </LinearLayout>
+
+                <!-- ================================================ S3 캐릭터 생성 -->
+                <LinearLayout
+                    android:id="@+id/create_section"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_panel_main"
+                    android:orientation="vertical"
+                    android:padding="22dp"
+                    android:visibility="gone">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <Button
+                            android:id="@+id/create_back_button"
+                            android:layout_width="wrap_content"
+                            android:layout_height="44dp"
+                            android:background="?android:attr/selectableItemBackground"
+                            android:minWidth="48dp"
+                            android:paddingLeft="4dp"
+                            android:paddingRight="4dp"
+                            android:text="‹"
+                            android:textColor="@color/text_tertiary"
+                            android:textSize="20sp" />
+
+                        <TextView
+                            style="@style/TextAppearance.Eldarn.Heading"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="8dp"
+                            android:layout_weight="1"
+                            android:text="@string/s3_heading" />
+                    </LinearLayout>
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Body"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="@string/s3_sub" />
+
+                    <LinearLayout
+                        android:id="@+id/class_grid"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:orientation="vertical" />
+
+                    <EditText
+                        android:id="@+id/new_character_name"
+                        style="@style/RmInput"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="12dp"
+                        android:hint="@string/s3_name_hint"
+                        android:imeOptions="actionDone"
+                        android:inputType="text"
+                        android:maxLength="12"
+                        android:maxLines="1"
+                        android:singleLine="true" />
+
+                    <TextView
+                        android:id="@+id/name_hint"
+                        style="@style/TextAppearance.Eldarn.Meta"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="4dp"
+                        android:text="0/12" />
+
+                    <Button
+                        android:id="@+id/create_submit"
+                        style="@style/RmButton"
+                        android:layout_width="match_parent"
+                        android:layout_height="52dp"
+                        android:layout_marginTop="12dp"
+                        android:text="@string/s3_submit" />
+                </LinearLayout>
+
+                <!-- 서버 한 줄 -->
+                <LinearLayout
+                    android:id="@+id/server_card"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextAppearance.Eldarn.Meta"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/s1_server" />
+
+                    <TextView
+                        android:id="@+id/server_label"
+                        style="@style/TextAppearance.Eldarn.Meta"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:ellipsize="middle"
+                        android:maxLines="1" />
 
                     <Button
                         android:id="@+id/connection_test_button"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="44dp"
                         android:background="?android:attr/selectableItemBackground"
-                        android:text="연결 테스트"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:minWidth="48dp"
+                        android:text="@string/s1_server_test"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="11sp" />
 
                     <Button
                         android:id="@+id/change_server_button"
                         android:layout_width="wrap_content"
-                        android:layout_height="40dp"
+                        android:layout_height="44dp"
                         android:background="?android:attr/selectableItemBackground"
-                        android:text="변경"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
+                        android:minWidth="48dp"
+                        android:text="@string/s1_server_change"
+                        android:textColor="@color/text_tertiary"
+                        android:textSize="11sp" />
                 </LinearLayout>
-            </LinearLayout>
-
-            <!-- 로그인 -->
-            <LinearLayout
-                android:id="@+id/login_section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@color/bg_panel"
-                android:orientation="vertical"
-                android:padding="14dp">
 
                 <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="계정"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-                <EditText
-                    android:id="@+id/account_input"
-                    style="@style/RmInput"
+                    android:id="@+id/notice_banner"
+                    style="@style/TextAppearance.Eldarn.Body"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:hint="아이디 (3자 이상)"
-                    android:imeOptions="actionNext"
-                    android:inputType="text"
-                    android:maxLines="1"
-                    android:singleLine="true" />
-
-                <TextView
-                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="비밀번호"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-                <EditText
-                    android:id="@+id/password_input"
-                    style="@style/RmInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:hint="비밀번호 (4자 이상)"
-                    android:imeOptions="actionDone"
-                    android:inputType="textPassword"
-                    android:maxLines="1"
-                    android:singleLine="true" />
-
-                <CheckBox
-                    android:id="@+id/remember_check"
-                    android:layout_width="wrap_content"
-                    android:layout_height="32dp"
-                    android:text="계정 기억하기"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="12sp" />
-
-                <Button
-                    android:id="@+id/login_button"
-                    style="@style/RmButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:text="접속하기" />
-
-                <TextView
-                    android:id="@+id/login_error"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:textColor="@color/state_danger"
+                    android:background="@drawable/bg_card"
+                    android:padding="10dp"
+                    android:textColor="@color/gold_text"
                     android:textSize="12sp"
                     android:visibility="gone" />
             </LinearLayout>
-
-            <!-- 캐릭터 목록 -->
-            <LinearLayout
-                android:id="@+id/character_section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/logout_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:background="?android:attr/selectableItemBackground"
-                        android:text="‹ 로그아웃"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:id="@+id/character_header"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="end"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <Button
-                        android:id="@+id/refresh_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:background="?android:attr/selectableItemBackground"
-                        android:text="↻"
-                        android:textColor="@color/text_secondary" />
-                </LinearLayout>
-
-                <LinearLayout
-                    android:id="@+id/character_list"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical" />
-
-                <Button
-                    android:id="@+id/new_character_button"
-                    style="@style/RmButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp"
-                    android:text="+ 새 캐릭터 만들기" />
-            </LinearLayout>
-
-            <!-- 캐릭터 생성 -->
-            <LinearLayout
-                android:id="@+id/create_section"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/create_back_button"
-                        android:layout_width="wrap_content"
-                        android:layout_height="40dp"
-                        android:background="?android:attr/selectableItemBackground"
-                        android:text="‹ 뒤로"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="12sp" />
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:gravity="end"
-                        android:text="캐릭터 만들기"
-                        android:textColor="@color/text_primary"
-                        android:textSize="14sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:text="직업 선택 (v1은 0~2만 개방)"
-                    android:textColor="@color/text_secondary"
-                    android:textSize="11sp" />
-
-                <LinearLayout
-                    android:id="@+id/class_grid"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:orientation="vertical" />
-
-                <EditText
-                    android:id="@+id/new_character_name"
-                    style="@style/RmInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="12dp"
-                    android:hint="이름 (한글·영문·숫자 2~12자)"
-                    android:imeOptions="actionDone"
-                    android:inputType="text"
-                    android:maxLength="12"
-                    android:maxLines="1"
-                    android:singleLine="true" />
-
-                <TextView
-                    android:id="@+id/name_hint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="0/12"
-                    android:textColor="@color/text_tertiary"
-                    android:textSize="10sp" />
-
-                <Button
-                    android:id="@+id/create_submit"
-                    style="@style/RmButton"
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="10dp"
-                    android:text="만들기" />
-            </LinearLayout>
-
-            <TextView
-                android:id="@+id/footer_text"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:gravity="center"
-                android:textColor="@color/text_tertiary"
-                android:textSize="10sp" />
         </LinearLayout>
     </ScrollView>
 
-    <!-- ============================================================ S0 스플래시 -->
-    <LinearLayout
-        android:id="@+id/splash_overlay"
+    <!-- ============================================================ S0 타이틀 -->
+    <FrameLayout
+        android:id="@+id/title_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:background="@color/bg_base"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:clickable="true"
+        android:contentDescription="@string/s0_prompt_desc"
+        android:focusable="true"
+        android:visibility="gone">
+
+        <ImageView
+            android:id="@+id/title_art"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_title"
+            android:scaleType="fitCenter"
+            android:src="@drawable/eldarn_title" />
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="220dp"
+            android:layout_gravity="bottom"
+            android:background="@drawable/bg_scrim_bottom" />
 
         <TextView
+            android:id="@+id/title_version"
+            style="@style/TextAppearance.Eldarn.Meta"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="◐"
-            android:textColor="@color/accent"
-            android:textSize="72sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:text="ELDARN"
-            android:textColor="@color/text_primary"
-            android:textSize="24sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="6dp"
-            android:text="달빛 아래의 전장"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp" />
-
-        <ProgressBar
-            android:id="@+id/splash_progress"
-            style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="180dp"
-            android:layout_height="6dp"
-            android:layout_marginTop="28dp"
-            android:max="100"
-            android:progress="60"
-            android:progressTint="@color/accent" />
-
-        <TextView
-            android:id="@+id/splash_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_gravity="top|end"
             android:layout_marginTop="10dp"
-            android:text="준비 중…"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
-    </LinearLayout>
+            android:layout_marginEnd="14dp"
+            android:textColor="@color/text_tertiary" />
 
-    <!-- ============================================================ S5 월드 로딩 -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="26dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/title_prompt"
+                style="@style/TextAppearance.Eldarn.Title"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:shadowColor="#CC000000"
+                android:shadowDx="0"
+                android:shadowDy="2"
+                android:shadowRadius="6"
+                android:text="@string/s0_prompt"
+                android:textSize="16sp" />
+
+            <View
+                android:layout_width="120dp"
+                android:layout_height="1dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/divider_gold" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ============================================================ S0 스플래시 -->
+    <FrameLayout
+        android:id="@+id/splash_overlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@color/bg_base">
+
+        <ImageView
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:contentDescription="@string/app_title"
+            android:scaleType="fitCenter"
+            android:src="@drawable/eldarn_splash" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="30dp"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="160dp"
+                android:layout_height="3dp"
+                android:indeterminate="true"
+                android:indeterminateTint="@color/gold" />
+
+            <TextView
+                style="@style/TextAppearance.Eldarn.Meta"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:text="@string/s0_splash"
+                android:textColor="@color/gold_text" />
+        </LinearLayout>
+    </FrameLayout>
+
+    <!-- ============================================================ 월드 로딩 -->
     <LinearLayout
         android:id="@+id/loading_overlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#E60B0D12"
+        android:background="#F20E0D0C"
         android:gravity="center"
         android:orientation="vertical"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/loading_map_name"
+            style="@style/TextAppearance.Eldarn.Heading"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="월드 로딩"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:text="@string/loading_world"
+            android:textSize="18sp" />
 
         <ProgressBar
             android:id="@+id/loading_progress"
             style="?android:attr/progressBarStyleHorizontal"
-            android:layout_width="200dp"
-            android:layout_height="6dp"
-            android:layout_marginTop="14dp"
+            android:layout_width="220dp"
+            android:layout_height="4dp"
+            android:layout_marginTop="16dp"
             android:max="100"
             android:progress="30"
-            android:progressTint="@color/state_exp" />
+            android:progressTint="@color/gold" />
 
         <TextView
             android:id="@+id/loading_text"
+            style="@style/TextAppearance.Eldarn.Body"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:text="캐릭터를 불러오는 중…"
-            android:textColor="@color/text_secondary"
-            android:textSize="12sp" />
+            android:text="@string/loading_title" />
 
         <Button
             android:id="@+id/loading_retry"
@@ -450,7 +609,7 @@
             android:layout_height="44dp"
             android:layout_marginTop="18dp"
             android:background="?android:attr/selectableItemBackground"
-            android:text="다시 시도"
+            android:text="@string/loading_retry"
             android:textColor="@color/text_secondary"
             android:visibility="gone" />
     </LinearLayout>
@@ -461,15 +620,16 @@
         android:layout_width="match_parent"
         android:layout_height="44dp"
         android:layout_gravity="top"
-        android:background="@color/bg_panel_high"
+        android:background="@drawable/bg_card"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingLeft="12dp"
+        android:paddingLeft="14dp"
         android:paddingRight="8dp"
         android:visibility="gone">
 
         <TextView
             android:id="@+id/reconnect_text"
+            style="@style/TextAppearance.Eldarn.Body"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -481,17 +641,18 @@
             android:layout_width="wrap_content"
             android:layout_height="36dp"
             android:background="?android:attr/selectableItemBackground"
-            android:text="재연결"
+            android:text="@string/reconnect_now"
             android:textColor="@color/text_primary"
             android:textSize="12sp" />
 
         <Button
             android:id="@+id/reconnect_stop_button"
-            android:layout_width="wrap_content"
+            android:layout_width="44dp"
             android:layout_height="36dp"
             android:background="?android:attr/selectableItemBackground"
+            android:minWidth="44dp"
             android:text="✕"
-            android:textColor="@color/text_secondary" />
+            android:textColor="@color/text_tertiary" />
     </LinearLayout>
 
     <!-- ============================================================ 채팅 시트 -->
@@ -500,9 +661,9 @@
         android:layout_width="match_parent"
         android:layout_height="300dp"
         android:layout_gravity="bottom"
-        android:background="@color/bg_panel"
+        android:background="@drawable/chat_panel"
         android:orientation="vertical"
-        android:padding="10dp"
+        android:padding="12dp"
         android:visibility="gone">
 
         <LinearLayout
@@ -512,12 +673,10 @@
             android:orientation="horizontal">
 
             <TextView
+                style="@style/TextAppearance.Eldarn.Heading"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="채팅"
-                android:textColor="@color/text_primary"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:text="@string/chat_title" />
 
             <Button
                 android:id="@+id/scope_local"
@@ -525,8 +684,8 @@
                 android:layout_height="32dp"
                 android:layout_marginStart="10dp"
                 android:background="?android:attr/selectableItemBackground"
-                android:text="근거리"
-                android:textColor="@color/accent_text"
+                android:text="@string/chat_scope_local"
+                android:textColor="@color/gold_text"
                 android:textSize="12sp" />
 
             <Button
@@ -534,8 +693,8 @@
                 android:layout_width="wrap_content"
                 android:layout_height="32dp"
                 android:background="?android:attr/selectableItemBackground"
-                android:text="채널"
-                android:textColor="@color/text_secondary"
+                android:text="@string/chat_scope_channel"
+                android:textColor="@color/text_tertiary"
                 android:textSize="12sp" />
 
             <View
@@ -545,11 +704,12 @@
 
             <Button
                 android:id="@+id/chat_close"
-                android:layout_width="wrap_content"
+                android:layout_width="44dp"
                 android:layout_height="36dp"
                 android:background="?android:attr/selectableItemBackground"
+                android:minWidth="44dp"
                 android:text="✕"
-                android:textColor="@color/text_secondary" />
+                android:textColor="@color/text_tertiary" />
         </LinearLayout>
 
         <ScrollView
@@ -577,7 +737,7 @@
                 android:layout_width="0dp"
                 android:layout_height="44dp"
                 android:layout_weight="1"
-                android:hint="메시지 입력"
+                android:hint="@string/chat_hint"
                 android:imeOptions="actionSend"
                 android:inputType="text"
                 android:maxLength="200"
@@ -586,12 +746,11 @@
 
             <TextView
                 android:id="@+id/chat_counter"
+                style="@style/TextAppearance.Eldarn.Meta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
-                android:text="0/200"
-                android:textColor="@color/text_tertiary"
-                android:textSize="10sp" />
+                android:text="0/200" />
 
             <Button
                 android:id="@+id/chat_send"
@@ -599,36 +758,35 @@
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:layout_marginStart="6dp"
-                android:text="전송" />
+                android:text="@string/chat_send" />
         </LinearLayout>
     </LinearLayout>
 
     <!-- ============================================================ 소지품 시트 -->
     <LinearLayout
         android:id="@+id/inventory_sheet"
-        android:layout_width="300dp"
-        android:layout_height="360dp"
+        android:layout_width="320dp"
+        android:layout_height="380dp"
         android:layout_gravity="center"
-        android:background="@color/bg_panel"
+        android:background="@drawable/bg_dialog"
         android:orientation="vertical"
-        android:padding="14dp"
+        android:padding="16dp"
         android:visibility="gone">
 
         <TextView
+            style="@style/TextAppearance.Eldarn.Heading"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="소지품"
-            android:textColor="@color/state_gold"
-            android:textSize="16sp"
-            android:textStyle="bold" />
+            android:text="@string/label_inventory"
+            android:textColor="@color/gold_text" />
 
         <TextView
             android:id="@+id/inventory_notice"
+            style="@style/TextAppearance.Eldarn.Meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:text="@string/inventory_loading" />
 
         <ScrollView
             android:layout_width="match_parent"
@@ -645,33 +803,34 @@
 
         <Button
             android:id="@+id/inventory_close"
+            style="@style/RmButton"
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="8dp"
-            android:text="닫기" />
+            android:text="@string/inventory_close" />
     </LinearLayout>
 
     <!-- ============================================================ 메뉴 시트 -->
     <LinearLayout
         android:id="@+id/menu_sheet"
-        android:layout_width="300dp"
+        android:layout_width="320dp"
         android:layout_height="wrap_content"
         android:layout_gravity="center"
-        android:background="@color/bg_panel"
+        android:background="@drawable/bg_dialog"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:padding="18dp"
         android:visibility="gone">
 
         <TextView
+            style="@style/TextAppearance.Eldarn.Heading"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="메뉴"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:textStyle="bold" />
+            android:text="@string/menu_title"
+            android:textSize="18sp" />
 
         <TextView
             android:id="@+id/menu_character_info"
+            style="@style/TextAppearance.Eldarn.Body"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
@@ -681,12 +840,11 @@
 
         <TextView
             android:id="@+id/menu_server_info"
+            style="@style/TextAppearance.Eldarn.Meta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:lineSpacingExtra="3dp"
-            android:textColor="@color/text_secondary"
-            android:textSize="11sp" />
+            android:lineSpacingExtra="3dp" />
 
         <Button
             android:id="@+id/menu_update"
@@ -694,7 +852,7 @@
             android:layout_width="match_parent"
             android:layout_height="44dp"
             android:layout_marginTop="14dp"
-            android:text="업데이트 확인" />
+            android:text="@string/menu_update" />
 
         <Button
             android:id="@+id/menu_settings"
@@ -702,7 +860,7 @@
             android:layout_height="44dp"
             android:layout_marginTop="6dp"
             android:background="?android:attr/selectableItemBackground"
-            android:text="서버 설정"
+            android:text="@string/menu_settings"
             android:textColor="@color/text_secondary" />
 
         <Button
@@ -711,7 +869,7 @@
             android:layout_height="44dp"
             android:layout_marginTop="6dp"
             android:background="?android:attr/selectableItemBackground"
-            android:text="월드 나가기"
+            android:text="@string/menu_logout"
             android:textColor="@color/state_warn" />
 
         <Button
@@ -720,7 +878,7 @@
             android:layout_height="44dp"
             android:layout_marginTop="6dp"
             android:background="?android:attr/selectableItemBackground"
-            android:text="닫기"
+            android:text="@string/menu_close"
             android:textColor="@color/text_tertiary" />
     </LinearLayout>
 

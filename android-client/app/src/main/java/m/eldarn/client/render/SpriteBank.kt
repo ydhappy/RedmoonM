@@ -9,7 +9,7 @@ import java.io.IOException
  * 앱 assets 의 아트 자산을 **한 번만** 디코드해 메모리에 캐시한다.
  * onDraw 에서 디코드하지 않는다(프레임당 할당·GC 금지).
  *
- * 자산 경로는 `work/redmoon/art` 구조를 그대로 옮겼다.
+ * 자산 경로는 이 저장소의 `assets/art` 규약을 그대로 따른다.
  *  - art/bg.png                        배경 원화(화면 cover)
  *  - art/dir/{class}-{0..7}-{dir}.png   8방향 × 4클래스 = 32장
  *  - art/chars-0..3 / monsters-0..4 / npc-0..2 / items-0..9 / skills-0..11
@@ -100,8 +100,12 @@ class SpriteBank(private val assets: AssetManager) {
         /** 인덱스 → 자산 접두어. 서버 직업 id(0~8)를 4종 아트로 매핑한다. */
         val CLASS_NAMES = arrayOf("knight", "archer", "mage", "priest")
 
-        /** 서버 직업 0~8 → 아트 클래스 인덱스(knight/archer/mage/priest). */
-        private val CLASS_BY_JOB = intArrayOf(0, 0, 1, 1, 3, 2, 0, 2, 1)
+        /**
+         * 서버 직업 id → 아트 클래스 인덱스(knight/archer/mage/priest).
+         * MVP 4직업은 0 기사 · 1 궁수 · 2 술사 · 3 사제로 그대로 맞는다.
+         * 4~8 은 legacy 시드(창병·검사·총잡이·궁수·술사…)를 그대로 그릴 때의 대응이다.
+         */
+        private val CLASS_BY_JOB = intArrayOf(0, 1, 2, 3, 3, 2, 0, 2, 1)
 
         fun classIndexOfJob(jobId: Int): Int =
             if (jobId in CLASS_BY_JOB.indices) CLASS_BY_JOB[jobId] else 0

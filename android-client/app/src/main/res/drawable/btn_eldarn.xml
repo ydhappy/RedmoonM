@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 청동 판 버튼 — UI 킷 v2 btn_normal/pressed/disabled 9-slice. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_enabled="false" android:drawable="@drawable/btn_disabled" />
+    <item android:state_pressed="true" android:drawable="@drawable/btn_pressed" />
+    <item android:state_focused="true" android:drawable="@drawable/btn_pressed" />
+    <item android:drawable="@drawable/btn_normal" />
+</selector>

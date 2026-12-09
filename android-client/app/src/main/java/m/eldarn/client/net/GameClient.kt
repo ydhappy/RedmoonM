@@ -11,11 +11,16 @@ import m.eldarn.client.protocol.CharacterSummary
 import m.eldarn.client.protocol.ChatBroadcastMsg
 import m.eldarn.client.protocol.ClientMessages
 import m.eldarn.client.protocol.EnterWorldMsg
+import m.eldarn.client.protocol.EntityEnterMsg
+import m.eldarn.client.protocol.EntityLeaveMsg
 import m.eldarn.client.protocol.ErrorResultMsg
 import m.eldarn.client.protocol.Frame
 import m.eldarn.client.protocol.FrameCodec
 import m.eldarn.client.protocol.InventoryListMsg
 import m.eldarn.client.protocol.LoginResultMsg
+import m.eldarn.client.protocol.MailContentMsg
+import m.eldarn.client.protocol.MailResultMsg
+import m.eldarn.client.protocol.MapChangeResultMsg
 import m.eldarn.client.protocol.Op
 import m.eldarn.client.protocol.PongMsg
 import m.eldarn.client.protocol.ProtocolException
@@ -80,6 +85,12 @@ class GameClient(private val prefs: Prefs) {
          * Wi-Fi ↔ 모바일 데이터 전환 등 링크가 바뀌었다. [text] 는 화면에 그대로 보여 줄 한국어 문장이다.
          */
         fun onLinkChanged(from: NetworkMonitor.LinkKind, to: NetworkMonitor.LinkKind, text: String) {}
+
+        /** 우편 결과(128). 읽음 응답에 본문(155)이 이어 오고, 그때 [onMailContent] 가 온다. */
+        fun onMailResult(result: MailResultMsg) {}
+
+        /** 우편 본문(155) — 정본 개정 85bf8d1. 2단계 우편 화면이 쓴다. */
+        fun onMailContent(content: MailContentMsg) {}
     }
 
     val state = GameState()
@@ -122,6 +133,12 @@ class GameClient(private val prefs: Prefs) {
 
     /** 프로세스 재시작 뒤 재개 토큰으로 이어 붙이는 첫 연결인지. */
     private var coldResumeAttempt = false
+
+    /** EnterWorld 요청 뒤 EnterWorldResult를 아직 받지 않았는지(스냅샷 선도착 판별). */
+    private var enterWorldResultSeen = true
+
+    /** EnterWorldResult보다 먼저 스냅샷이 왔는지. 실패 응답이면 이미 반영한 상태를 되돌린다. */
+    private var snapshotBeforeEnterResult = false
 
     @Volatile
     var phase: Phase = Phase.IDLE
@@ -309,13 +326,13 @@ class GameClient(private val prefs: Prefs) {
     private fun openSocket() {
         if (socket != null) return
         val url = prefs.serverUrl
-        setPhase(Phase.CONNECTING, "서버에 접속하는 중…")
+        setPhase(Phase.CONNECTING, "서버의 문을 두드리는 중…")
         decoder = FrameCodec.Decoder()
         val request = try {
             Request.Builder().url(url).header("User-Agent", "Eldarn-Android/${buildVersion()}").build()
         } catch (e: IllegalArgumentException) {
-            setPhase(Phase.CLOSED, "서버 주소가 올바르지 않습니다")
-            listener?.onNotice("서버 주소가 올바르지 않습니다: $url")
+            setPhase(Phase.CLOSED, "서버 주소가 온전하지 않다")
+            listener?.onNotice("서버 주소가 온전하지 않다: $url")
             return
         }
         socket = http.newWebSocket(request, SocketListener())
@@ -335,7 +352,7 @@ class GameClient(private val prefs: Prefs) {
                     coldResumeAttempt -> {
                         coldResumeAttempt = false
                         resumeAttempt = true
-                        setPhase(Phase.RECONNECTING, "세션을 이어 붙이는 중…")
+                        setPhase(Phase.RECONNECTING, "끊긴 자리를 잇는 중…")
                         sendLoginFrame(resume = true)
                     }
 
@@ -355,7 +372,7 @@ class GameClient(private val prefs: Prefs) {
                     }
 
                     pendingLogin -> sendLoginFrame(resume = false)
-                    else -> setPhase(Phase.CONNECTED, "연결되었습니다.")
+                    else -> setPhase(Phase.CONNECTED, "서버와 닿았다")
                 }
             }
         }
@@ -372,10 +389,10 @@ class GameClient(private val prefs: Prefs) {
             } catch (e: ProtocolException) {
                 Log.w(TAG, "프레임 해석 실패: ${e.message}")
                 main.post {
-                    listener?.onNotice("통신 오류로 연결이 종료되었습니다.")
+                    listener?.onNotice("통신이 어긋나 연결을 닫는다")
                     closeSocket("protocol")
                     closedByUser = true // 같은 상태로 재접속하면 반복되므로 자동 재시도 금지
-                    setPhase(Phase.CLOSED, "통신 오류")
+                    setPhase(Phase.CLOSED, "통신이 어긋났다")
                 }
                 return
             }
@@ -388,11 +405,11 @@ class GameClient(private val prefs: Prefs) {
         }
 
         override fun onClosed(webSocket: WebSocket, code: Int, reason: String) {
-            main.post { handleSocketGone(reason.ifBlank { "연결이 종료되었습니다" }, webSocket) }
+            main.post { handleSocketGone(reason.ifBlank { "연결이 닫혔다" }, webSocket) }
         }
 
         override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-            main.post { handleSocketGone(t.message ?: "연결 실패", webSocket) }
+            main.post { handleSocketGone(t.message ?: "연결이 닿지 않았다", webSocket) }
         }
     }
 
@@ -401,7 +418,7 @@ class GameClient(private val prefs: Prefs) {
 
     private fun handleSocketGone(reason: String, from: WebSocket? = null) {
         // 우리가 정책상 닫은 소켓의 콜백이면 무시한다. 이걸 처리하면 재접속 시도가 두 번 겹치고
-        // (1·2·4초 백오프 예산 소모) 화면에 "연결 실패"가 잘못 뜬다.
+        // (1·2·4초 백오프 예산 소모) 화면에 "연결이 닿지 않았다"가 잘못 뜬다.
         if (from != null && from === closingSocket) {
             closingSocket = null
             socket = null
@@ -454,7 +471,7 @@ class GameClient(private val prefs: Prefs) {
             ReconnectPolicy.Action.WaitManual -> {
                 resumeAttempt = false
                 setPhase(Phase.MANUAL_WAIT, reconnect.statusLabel())
-                listener?.onConnectionLost(reason.ifBlank { "연결이 끊겼습니다" }, false)
+                listener?.onConnectionLost(reason.ifBlank { "연결이 끊겼다" }, false)
             }
 
             ReconnectPolicy.Action.RequireLogin -> {
@@ -462,7 +479,7 @@ class GameClient(private val prefs: Prefs) {
                 characterId = 0L
                 state.resetWorld()
                 setPhase(Phase.LOGIN_REQUIRED, reconnect.statusLabel())
-                listener?.onConnectionLost(reason.ifBlank { "로그인이 필요합니다" }, false)
+                listener?.onConnectionLost(reason.ifBlank { "다시 이름을 밝혀야 한다" }, false)
             }
 
             ReconnectPolicy.Action.None -> Unit
@@ -506,7 +523,7 @@ class GameClient(private val prefs: Prefs) {
                         Log.w(TAG, "RESUME 확인 실패 · 마감까지 스냅샷 없음 → 재접속")
                         state.snapNextSnapshot = true
                         closeSocket("resume verify timeout")
-                        handleSocketGone("복귀 후 월드 응답이 없습니다")
+                        handleSocketGone("복귀 뒤 월드가 답하지 않는다")
                     }
                 }
             } else if (reconnect.awaitingSnapshot) {
@@ -514,14 +531,14 @@ class GameClient(private val prefs: Prefs) {
                 if (action != null) {
                     Log.w(TAG, "재접속 후 1초 내 스냅샷 없음 → 재시도")
                     closeSocket("snapshot confirm timeout")
-                    applyAction(action, "월드 응답이 없습니다")
+                    applyAction(action, "월드가 답하지 않는다")
                 }
             } else if (phase == Phase.IN_WORLD && state.lastSnapshotAtMs > 0 &&
                 now - state.lastSnapshotAtMs > SNAPSHOT_TIMEOUT_MS
             ) {
                 Log.w(TAG, "스냅샷 4초 무응답 → 재접속")
                 closeSocket("snapshot timeout")
-                handleSocketGone("월드 응답이 없습니다")
+                handleSocketGone("월드가 답하지 않는다")
             }
             main.postDelayed(this, WATCHDOG_INTERVAL_MS)
         }
@@ -562,14 +579,14 @@ class GameClient(private val prefs: Prefs) {
 
     private fun sendLoginFrame(resume: Boolean) {
         pendingLogin = false
-        setPhase(Phase.LOGGING_IN, if (resume) "세션을 이어 붙이는 중…" else "계정 확인 중…")
+        setPhase(Phase.LOGGING_IN, if (resume) "끊긴 자리를 잇는 중…" else "이름을 확인하는 중…")
         val token = if (resume) sessionToken else ""
         val pass = if (resume) "" else password
         sendRaw(ClientMessages.login(account, pass, token))
     }
 
     fun requestCharacterList() {
-        setPhase(Phase.CHARACTER_SELECT, "캐릭터 목록을 받는 중…")
+        setPhase(Phase.CHARACTER_SELECT, "이름의 목록을 부르는 중…")
         sendRaw(ClientMessages.characterList())
     }
 
@@ -580,7 +597,11 @@ class GameClient(private val prefs: Prefs) {
     fun enterWorld(id: Long, name: String) {
         characterId = id
         characterName = name
-        setPhase(Phase.ENTERING_WORLD, "월드로 들어가는 중…")
+        enterWorldResultSeen = false
+        snapshotBeforeEnterResult = false
+        // 진입 첫 스냅샷은 보간하지 않고 그 좌표로 즉시 선다(0,0에서 미끄러지는 그림 금지).
+        state.snapNextSnapshot = true
+        setPhase(Phase.ENTERING_WORLD, "이름을 부르는 중…")
         sendRaw(ClientMessages.enterWorld(id, 0))
     }
 
@@ -619,6 +640,24 @@ class GameClient(private val prefs: Prefs) {
         sendRaw(ClientMessages.inventoryList(characterId))
     }
 
+    /** 우편 읽음 — MailResult(128) 뒤에 MailContent(155)가 따로 온다(2단계 화면용). */
+    fun requestMailRead(mailId: Long) {
+        if (characterId <= 0L || mailId <= 0L) return
+        sendRaw(ClientMessages.mailRead(mailId))
+    }
+
+    /** 상점 목록 — 바디는 shopId 4바이트(빈 바디면 서버가 1로 본다). */
+    fun requestShopList(shopId: Int = 1) {
+        if (characterId <= 0L) return
+        sendRaw(ClientMessages.shopList(shopId))
+    }
+
+    /** 파티 룻 규칙·공유 반경 — 파티장만 성공한다(2단계 파티 화면용). */
+    fun changePartySettings(lootRule: String, shareRadius: Int): Boolean {
+        if (characterId <= 0L) return false
+        return sendRaw(ClientMessages.partySettings(lootRule, shareRadius))
+    }
+
     fun disconnect() {
         closedByUser = true
         kickedByDuplicate = false
@@ -632,7 +671,7 @@ class GameClient(private val prefs: Prefs) {
         closeSocket("사용자가 나갔습니다")
         reconnect.markConnected()
         state.resetWorld()
-        setPhase(Phase.IDLE, "연결을 닫았습니다.")
+        setPhase(Phase.IDLE, "연결을 닫았다.")
     }
 
     /**
@@ -702,7 +741,7 @@ class GameClient(private val prefs: Prefs) {
                         setPhase(Phase.CHARACTER_SELECT, list.notice)
                         listener?.onError(list.code, list.notice, Op.CREATE_CHARACTER)
                     } else {
-                        setPhase(Phase.CHARACTER_SELECT, list.notice.ifBlank { "캐릭터를 선택하세요" })
+                        setPhase(Phase.CHARACTER_SELECT, list.notice.ifBlank { "이름을 고른다" })
                     }
                     listener?.onCharacterList(list)
                 }
@@ -710,13 +749,36 @@ class GameClient(private val prefs: Prefs) {
                 Op.ENTER_WORLD_RESULT -> handleEnterWorld(EnterWorldMsg.parse(frame.body))
                 Op.WORLD_SNAPSHOT -> {
                     val now = System.currentTimeMillis()
+                    // 정본 프로토콜 §7.3: EnterWorld 직후 스냅샷이 EnterWorldResult보다 **먼저** 온다.
+                    // 스냅샷을 버리거나 EnterWorldResult를 기다리지 않고 그 자리에서 반영한다(첫 프레임 유실 금지).
+                    if (phase == Phase.ENTERING_WORLD && !enterWorldResultSeen) {
+                        snapshotBeforeEnterResult = true
+                        Log.i(TAG, "ENTER 첫 스냅샷이 EnterWorldResult보다 먼저 도착 · 선반영")
+                    }
                     state.applySnapshot(WorldSnapshotMsg.parse(frame.body), now)
                     if (reconnect.awaitingSnapshot && reconnect.onSnapshotReceived()) {
                         // 첫 스냅샷까지 확인됐으니 이제 재접속 성공으로 본다.
-                        setPhase(Phase.IN_WORLD, "재접속 완료")
+                        setPhase(Phase.IN_WORLD, "끊긴 자리로 돌아왔다")
                         listener?.onReconnected()
                     }
                 }
+
+                // 델타·부가 통보 — 스냅샷이 정본이므로 있으면 반영하고 없으면 넘긴다.
+                Op.ENTITY_ENTER -> state.mergeEntities(EntityEnterMsg.parse(frame.body).entities, System.currentTimeMillis())
+                Op.ENTITY_LEAVE -> state.removeEntities(EntityLeaveMsg.parse(frame.body).ids)
+                Op.MAP_CHANGE_RESULT -> {
+                    val change = MapChangeResultMsg.parse(frame.body)
+                    if (change.success) {
+                        state.applyMapChange(change.mapId, change.mapName, change.x, change.y, System.currentTimeMillis())
+                        listener?.onNotice("${change.mapName}으로 옮겨 섰다")
+                    } else if (change.message.isNotBlank()) {
+                        listener?.onNotice(change.message)
+                    }
+                }
+                Op.EFFECTS_UPDATE -> Unit
+
+                Op.MAIL_RESULT -> listener?.onMailResult(MailResultMsg.parse(frame.body))
+                Op.MAIL_CONTENT -> listener?.onMailContent(MailContentMsg.parse(frame.body))
                 Op.CHAT_BROADCAST -> {
                     val message = ChatBroadcastMsg.parse(frame.body)
                     val now = System.currentTimeMillis()
@@ -781,16 +843,25 @@ class GameClient(private val prefs: Prefs) {
     }
 
     private fun handleEnterWorld(result: EnterWorldMsg) {
+        enterWorldResultSeen = true
         if (!result.success) {
+            // 이미 월드에 있는 세션(재접속) — 선도착 스냅샷이 정본이므로 되돌리지 않는다.
             if (result.code == ServerError.ALREADY_IN_WORLD && characterId > 0L) {
-                state.primeSelf(characterId, characterName, 0)
+                state.primeSelf(characterId, characterName, state.self?.entityId ?: 0)
+                snapshotBeforeEnterResult = false
                 if (reconnect.status == ReconnectPolicy.Status.RECONNECTING) {
                     reconnect.onResumeAccepted(System.currentTimeMillis())
-                    setPhase(Phase.RECONNECTING, "재접속 확인 중…")
+                    setPhase(Phase.RECONNECTING, "끊긴 자리를 확인하는 중…")
                 } else {
-                    setPhase(Phase.IN_WORLD, "월드에 있습니다.")
+                    setPhase(Phase.IN_WORLD, "월드에 있다.")
                 }
                 return
+            }
+            // 선도착 스냅샷으로 이미 상태를 채웠다면 되돌린다(반쯤 들어간 화면을 남기지 않는다).
+            if (snapshotBeforeEnterResult) {
+                Log.w(TAG, "ENTER 거절 · 선반영 스냅샷 되돌림 code=${result.code}")
+                state.resetWorld()
+                snapshotBeforeEnterResult = false
             }
             setPhase(Phase.CHARACTER_SELECT, result.message.ifBlank { ServerError.describe(result.code) })
             listener?.onError(result.code, result.message, Op.ENTER_WORLD)
@@ -799,16 +870,27 @@ class GameClient(private val prefs: Prefs) {
         characterId = result.characterId
         characterName = result.name
         resumeAttempt = false
+        if (snapshotBeforeEnterResult) {
+            // 스냅샷이 이미 self 를 채웠다. 여기서는 이름·캐릭터 id만 확정한다(좌표·HP 유지).
+            Log.i(TAG, "ENTER 스냅샷 선반영 유지 · 캐릭터=${result.name}(${result.characterId})")
+            snapshotBeforeEnterResult = false
+        }
         prefs.rememberCharacter(result.characterId, result.name)
         if (sessionToken.isNotEmpty()) prefs.resumeToken = sessionToken
-        state.primeSelf(result.characterId, result.name, result.entityId)
+        // 스냅샷이 먼저 왔다면 그 selfEntityId 가 실제 id 다(결과의 id 와 같아야 한다).
+        val resolvedEntityId = if (state.self != null && state.self!!.entityId > 0) {
+            state.self!!.entityId
+        } else {
+            result.entityId
+        }
+        state.primeSelf(result.characterId, result.name, resolvedEntityId)
         if (reconnect.status == ReconnectPolicy.Status.RECONNECTING) {
             // success 만으로 끝내지 않는다: 1초 내 첫 스냅샷까지 확인해야 성공이다.
             reconnect.onResumeAccepted(System.currentTimeMillis())
-            setPhase(Phase.RECONNECTING, "재접속 확인 중…")
+            setPhase(Phase.RECONNECTING, "끊긴 자리를 확인하는 중…")
         } else {
             reconnect.markConnected()
-            setPhase(Phase.IN_WORLD, "월드에 들어왔습니다.")
+            setPhase(Phase.IN_WORLD, "월드에 들어왔다.")
         }
         listener?.onWorldEntered(result)
         requestInventory()
@@ -818,13 +900,13 @@ class GameClient(private val prefs: Prefs) {
         listener?.onError(code, text, relatedOpcode)
         when (code) {
             ServerError.SESSION_EXPIRED -> {
-                listener?.onNotice("세션이 만료되었습니다. 다시 로그인해 주세요.")
+                listener?.onNotice("세션이 끊겼다. 다시 이름을 밝혀야 한다.")
                 reconnect.onLoginRequired()
                 closedByUser = true
                 closeSocket("session expired")
                 prefs.clearResumeToken()
                 state.resetWorld()
-                setPhase(Phase.LOGIN_REQUIRED, "세션 만료")
+                setPhase(Phase.LOGIN_REQUIRED, "세션이 끊겼다")
             }
 
             ServerError.DUPLICATE_LOGIN -> {

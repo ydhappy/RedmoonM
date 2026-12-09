@@ -1,16 +1,16 @@
 {
- "schema": "redmoonm.skills-vfx-sfx-map",
+ "schema": "eldarn.skills-vfx-sfx-map",
  "version": "1.0.0",
  "generated": "2026-12-09",
- "pack": "redmoonm-skills-vfx-v1",
+ "pack": "eldarn-skills-vfx-v1",
  "sources": {
-  "skills": "work/redmoonm-mvp-v4/seed-mvp/skills.json (정본 v4, 12종)",
-  "vfx": "work/redmoonm-tileset-vfx/art/atlas-vfx.json (8종 42프레임)",
-  "vfxNew": "redmoonm-skills-vfx-v1/atlas-vfx-skills.json (본 팩 6종)",
+  "skills": "work/redmoon-mvp-v4/seed-mvp/skills.json (정본 v4, 12종)",
+  "vfx": "work/redmoon-tileset-vfx/art/atlas-vfx.json (8종 42프레임)",
+  "vfxNew": "eldarn-skills-vfx-v1/atlas-vfx-skills.json (본 팩 6종)",
   "sfx": [
-   "redmoonm-sfx-v1/redmoonm-brand-audio/pack/redmoonm-sfx-v1/audio.json",
-   "redmoonm-audio-pack2/redmoonm-audio-pack2/pack/redmoonm-audio-pack2-ogg-v1/audio.json",
-   "redmoonm-sfx-combat/redmoonm-sfx-combat/pack/redmoonm-sfx-combat-ogg-v1/audio.json"
+   "eldarn-sfx-v1/eldarn-brand-audio/pack/eldarn-sfx-v1/audio.json",
+   "eldarn-audio-pack2/eldarn-audio-pack2/pack/eldarn-audio-pack2-ogg-v1/audio.json",
+   "eldarn-sfx-combat/eldarn-sfx-combat/pack/eldarn-sfx-combat-ogg-v1/audio.json"
   ]
  },
  "idPolicy": "기존 파일에 존재하는 skillId(10001~10033)·vfxId·sfxId·파일 경로만 사용. 신규 ID 생성 없음. 누락분은 null/배열 없음이 아니라 coverageStatus·missingVfxTarget으로 표기.",
@@ -53,21 +53,21 @@
    "code": "judgement_light",
    "name": "심판의 빛",
    "fx": "holy_bolt",
-   "source": "work/redmoonm-mvp-v4/seed-mvp/skills.json"
+   "source": "work/redmoon-mvp-v4/seed-mvp/skills.json"
   },
   "legacy": {
    "id": 10033,
    "code": "stone_skin",
    "name": "돌 피부",
    "fx": "stone",
-   "source": "work/redmoonm-mvp/seed-mvp/skills.json (v1)"
+   "source": "work/redmoon-mvp/seed-mvp/skills.json (v1)"
   },
   "otherIdsIdentical": true,
   "decided": "2026-12-09 김유담(@kimyudam6) 님 측 확정: 10033 = judgement_light(심판의 빛) 정본 유지.",
   "note": "10033 은 확정대로 judgement_light 이며, 본 팩의 전용 자산 holy_bolt 로 커버한다. v1 시드의 stone_skin(돌 피부)은 채택되지 않았지만 ③단계 지시대로 VFX는 제작해 동봉했다 — 새 ID가 배정되면 그대로 사용 가능하고, 배정 전까지는 미사용 자산이다. 본 표는 stone_skin 의 skillId 를 만들지 않는다.",
   "unusedAsset": {
    "status": "DELIVERED",
-   "pack": "redmoonm-skills-vfx-v1",
+   "pack": "eldarn-skills-vfx-v1",
    "assetKey": "stone_skin",
    "atlas": "atlas-vfx-skills.json",
    "frames": 8,
@@ -88,7 +88,7 @@
  },
  "sfxCatalog": {
   "SFX-01": {
-   "pack": "redmoonm-sfx-v1",
+   "pack": "eldarn-sfx-v1",
    "category": "footstep",
    "nameKo": "발소리 (풀·흙·돌)",
    "loop": false,
@@ -96,7 +96,7 @@
    "durationMs": 155.0
   },
   "SFX-02": {
-   "pack": "redmoonm-sfx-v1",
+   "pack": "eldarn-sfx-v1",
    "category": "swing",
    "nameKo": "공격 휘두름",
    "loop": false,
@@ -104,7 +104,7 @@
    "durationMs": 300.0
   },
   "SFX-03": {
-   "pack": "redmoonm-sfx-v1",
+   "pack": "eldarn-sfx-v1",
    "category": "hit",
    "nameKo": "타격",
    "loop": false,
@@ -112,7 +112,7 @@
    "durationMs": 220.0
   },
   "SFX-04": {
-   "pack": "redmoonm-sfx-v1",
+   "pack": "eldarn-sfx-v1",
    "category": "skill",
    "nameKo": "스킬 시전",
    "loop": false,
@@ -120,7 +120,7 @@
    "durationMs": 660.0
   },
   "SFX-05": {
-   "pack": "redmoonm-sfx-v1",
+   "pack": "eldarn-sfx-v1",
    "category": "ui",
    "nameKo": "UI 탭",
    "loop": false,
@@ -128,7 +128,7 @@
    "durationMs": 85.0
   },
   "SFX-06": {
-   "pack": "redmoonm-sfx-v1",
+   "pack": "eldarn-sfx-v1",
    "category": "levelup",
    "nameKo": "레벨업",
    "loop": false,
@@ -136,7 +136,7 @@
    "durationMs": 1300.0
   },
   "SFX-07": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "hurt",
    "nameKo": "피격",
    "loop": false,
@@ -144,7 +144,7 @@
    "durationMs": 240.0
   },
   "SFX-08": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "death",
    "nameKo": "사망/쓰러짐",
    "loop": false,
@@ -152,7 +152,7 @@
    "durationMs": 950.0
   },
   "SFX-09": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "potion",
    "nameKo": "포션 사용/회복",
    "loop": false,
@@ -160,7 +160,7 @@
    "durationMs": 550.0
   },
   "SFX-10": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "item",
    "nameKo": "아이템 획득/드랍",
    "loop": false,
@@ -168,7 +168,7 @@
    "durationMs": 380.0
   },
   "SFX-11": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "gold",
    "nameKo": "골드 획득",
    "loop": false,
@@ -176,7 +176,7 @@
    "durationMs": 330.0
   },
   "SFX-12": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "equip",
    "nameKo": "장비 장착",
    "loop": false,
@@ -184,7 +184,7 @@
    "durationMs": 360.0
   },
   "SFX-13": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "enhance",
    "nameKo": "강화 성공",
    "loop": false,
@@ -192,7 +192,7 @@
    "durationMs": 980.0
   },
   "SFX-14": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "enhance",
    "nameKo": "강화 실패",
    "loop": false,
@@ -200,7 +200,7 @@
    "durationMs": 620.0
   },
   "SFX-15": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "quest",
    "nameKo": "퀘스트 수락/완료",
    "loop": false,
@@ -208,7 +208,7 @@
    "durationMs": 860.0
   },
   "SFX-16": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "npc",
    "nameKo": "NPC 대화 열기",
    "loop": false,
@@ -216,7 +216,7 @@
    "durationMs": 300.0
   },
   "SFX-17": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "portal",
    "nameKo": "포털 이동",
    "loop": false,
@@ -224,7 +224,7 @@
    "durationMs": 900.0
   },
   "SFX-18": {
-   "pack": "redmoonm-audio-pack2",
+   "pack": "eldarn-audio-pack2",
    "category": "ui",
    "nameKo": "알림/에러 비프",
    "loop": false,
@@ -232,7 +232,7 @@
    "durationMs": 220.0
   },
   "SFX-19": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "arrow",
    "nameKo": "투사체/화살 발사",
    "loop": false,
@@ -240,7 +240,7 @@
    "durationMs": 206.2
   },
   "SFX-20": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "bolt",
    "nameKo": "마법 탄환/에너지 볼트",
    "loop": false,
@@ -248,7 +248,7 @@
    "durationMs": 433.0
   },
   "SFX-21": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "explosion",
    "nameKo": "화염/범위 폭발",
    "loop": false,
@@ -256,7 +256,7 @@
    "durationMs": 701.1
   },
   "SFX-22": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "ice",
    "nameKo": "냉기/빙결",
    "loop": false,
@@ -264,7 +264,7 @@
    "durationMs": 520.0
   },
   "SFX-23": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "thunder",
    "nameKo": "번개/전기",
    "loop": false,
@@ -272,7 +272,7 @@
    "durationMs": 639.2
   },
   "SFX-24": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "heal",
    "nameKo": "치유/회복",
    "loop": false,
@@ -280,7 +280,7 @@
    "durationMs": 820.0
   },
   "SFX-25": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "aura",
    "nameKo": "버프/보호막 시전",
    "loop": false,
@@ -288,7 +288,7 @@
    "durationMs": 845.4
   },
   "SFX-26": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "monster",
    "nameKo": "몬스터 피격",
    "loop": false,
@@ -296,7 +296,7 @@
    "durationMs": 206.2
   },
   "SFX-27": {
-   "pack": "redmoonm-sfx-combat",
+   "pack": "eldarn-sfx-combat",
    "category": "monster",
    "nameKo": "몬스터 사망",
    "loop": false,
@@ -340,7 +340,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-02",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -1.0,
      "files": [
       "sfx/sfx-02-swing-01.ogg",
@@ -354,7 +354,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-03",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-03-hit-01.ogg",
@@ -422,7 +422,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-02",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -1.0,
      "files": [
       "sfx/sfx-02-swing-01.ogg",
@@ -436,7 +436,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-03",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-03-hit-01.ogg",
@@ -469,13 +469,13 @@
    "coverageStatus": "NEEDS_NEW_VFX",
    "missingVfxTarget": {
     "assetKey": "shield_bash",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "atlas": "atlas-vfx-skills.json",
     "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
    },
    "resolution": {
     "status": "DELIVERED",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "assetKey": "shield_bash",
     "atlas": "atlas-vfx-skills.json",
     "frames": 6,
@@ -533,7 +533,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-02",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -1.0,
      "files": [
       "sfx/sfx-02-swing-01.ogg",
@@ -547,7 +547,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-03",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -2.0,
      "files": [
       "sfx/sfx-03-hit-01.ogg",
@@ -580,13 +580,13 @@
    "coverageStatus": "NEEDS_NEW_VFX",
    "missingVfxTarget": {
     "assetKey": "whirlwind",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "atlas": "atlas-vfx-skills.json",
     "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
    },
    "resolution": {
     "status": "DELIVERED",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "assetKey": "whirlwind",
     "atlas": "atlas-vfx-skills.json",
     "frames": 8,
@@ -635,7 +635,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-19",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-19-arrow-01.ogg",
@@ -702,7 +702,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-19",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-19-arrow-01.ogg",
@@ -715,7 +715,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-03",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -3.0,
      "files": [
       "sfx/sfx-03-hit-01.ogg",
@@ -748,13 +748,13 @@
    "coverageStatus": "NEEDS_NEW_VFX",
    "missingVfxTarget": {
     "assetKey": "arrow_rain",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "atlas": "atlas-vfx-skills.json",
     "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
    },
    "resolution": {
     "status": "DELIVERED",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "assetKey": "arrow_rain",
     "atlas": "atlas-vfx-skills.json",
     "frames": 8,
@@ -802,7 +802,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-25",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-25-aura-01.ogg",
@@ -853,7 +853,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-20",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-20-bolt-01.ogg",
@@ -866,7 +866,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-21",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-21-explosion-01.ogg",
@@ -932,7 +932,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-22",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-22-ice-01.ogg",
@@ -944,7 +944,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-03",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -4.0,
      "files": [
       "sfx/sfx-03-hit-01.ogg",
@@ -977,13 +977,13 @@
    "coverageStatus": "NEEDS_NEW_VFX",
    "missingVfxTarget": {
     "assetKey": "ice_shard",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "atlas": "atlas-vfx-skills.json",
     "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
    },
    "resolution": {
     "status": "DELIVERED",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "assetKey": "ice_shard",
     "atlas": "atlas-vfx-skills.json",
     "frames": 6,
@@ -1040,7 +1040,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-23",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-23-thunder-01.ogg",
@@ -1072,13 +1072,13 @@
    "coverageStatus": "NEEDS_NEW_VFX",
    "missingVfxTarget": {
     "assetKey": "lightning",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "atlas": "atlas-vfx-skills.json",
     "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
    },
    "resolution": {
     "status": "DELIVERED",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "assetKey": "lightning",
     "atlas": "atlas-vfx-skills.json",
     "frames": 7,
@@ -1126,7 +1126,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-24",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-24-heal-01.ogg",
@@ -1176,7 +1176,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-25",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-25-aura-01.ogg",
@@ -1227,7 +1227,7 @@
     {
      "timing": "onCast",
      "sfxId": "SFX-20",
-     "pack": "redmoonm-sfx-combat",
+     "pack": "eldarn-sfx-combat",
      "gainDb": 0.0,
      "files": [
       "sfx/sfx-20-bolt-01.ogg",
@@ -1240,7 +1240,7 @@
     {
      "timing": "onHit",
      "sfxId": "SFX-03",
-     "pack": "redmoonm-sfx-v1",
+     "pack": "eldarn-sfx-v1",
      "gainDb": -3.0,
      "files": [
       "sfx/sfx-03-hit-01.ogg",
@@ -1273,13 +1273,13 @@
    "coverageStatus": "NEEDS_NEW_VFX",
    "missingVfxTarget": {
     "assetKey": "holy_bolt",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "atlas": "atlas-vfx-skills.json",
     "reason": "기존 atlas-vfx.json 에 동일 성격 자산 없음"
    },
    "resolution": {
     "status": "DELIVERED",
-    "pack": "redmoonm-skills-vfx-v1",
+    "pack": "eldarn-skills-vfx-v1",
     "assetKey": "holy_bolt",
     "atlas": "atlas-vfx-skills.json",
     "frames": 4,

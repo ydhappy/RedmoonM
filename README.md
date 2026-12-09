@@ -1,4 +1,4 @@
-# RedmoonM
+# Eldarn
 
 MMORPG 서버와 **게임 전용 서버 매니저**(운영 콘솔)를 한 저장소에서 독립 구현한다.
 
@@ -33,37 +33,37 @@ dotnet build -c Release
 dotnet test -c Release                      # 200개 테스트
 
 # 게임 서버 (로그인 TCP 5554 / 게임 TCP 5555 / HTTP·WebSocket 5556)
-dotnet src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll --contentRoot src/RedmoonM.Host
+dotnet src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --contentRoot src/Eldarn.Host
 
 # 매니저 콘솔 (8080) — 다른 터미널
-dotnet src/RedmoonM.Manager/bin/Release/net8.0/RedmoonM.Manager.dll --contentRoot src/RedmoonM.Manager
+dotnet src/Eldarn.Manager/bin/Release/net8.0/Eldarn.Manager.dll --contentRoot src/Eldarn.Manager
 
 # 전체 시나리오 (로그인→캐릭터→파티→길드→거래→전투→우편), TCP / WSS
-dotnet tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll --login-port 5554 --scenario full --seconds 40
-dotnet tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll --ws --ws-port 5556 --login-port 5554 --scenario full --seconds 40
+dotnet tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll --login-port 5554 --scenario full --seconds 40
+dotnet tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll --ws --ws-port 5556 --login-port 5554 --scenario full --seconds 40
 
 # 재접속 회귀 (10회 끊기/재접속)
-dotnet tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll --ws --ws-port 5556 --login-port 5554 --scenario reconnect --reconnects 10
+dotnet tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll --ws --ws-port 5556 --login-port 5554 --scenario reconnect --reconnects 10
 
 # GM 명령 실행 (개발용 GM 계정 필요: Game__GmAccountNames__0=<계정>)
-dotnet tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll --login-server --gm "//who" --gm "//stat"
+dotnet tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll --login-server --gm "//who" --gm "//stat"
 ```
 
 - **외부(인터넷) 접속은 WSS(443) 단일 경로**로 확정. TCP 5555는 로컬/LAN/내부 도구용이다.
-- 기본 운영자: `admin / redmoon-admin`, `gm01 / redmoon-gm` (첫 배포에서 반드시 교체).
+- 기본 운영자: `admin / eldarn-admin`, `gm01 / eldarn-gm` (첫 배포에서 반드시 교체).
 - 공개 운영 전 `Game:AllowAutoRegistration=false`, `Game:GmAccountNames` 비우기 — `docs/04-운영-런북.md` §3.
 
 ## 구성
 
 | 경로 | 내용 |
 | --- | --- |
-| `src/RedmoonM.Protocol` | 프레임 코덱·오퍼코드 80여 종·메시지 직렬화 |
-| `src/RedmoonM.Persistence` | EF Core + SQLite, 16개 테이블, PBKDF2, 추가 전용 스키마 업그레이드, 감사 해시 체인 |
-| `src/RedmoonM.Server` | 월드·전투·인벤토리·스킬·소셜·경제·진행·GM 명령·로그인 티켓·메트릭 |
-| `src/RedmoonM.Host` | 로그인 TCP 5554, 게임 TCP 5555, WebSocket `/ws`, `/health`, `/metrics`, 내부 제어 API |
-| `src/RedmoonM.Manager` | 운영 콘솔(API + 자기완결 관리 페이지) |
-| `tools/RedmoonM.ClientSim` | 접속·시나리오·재접속·GM·부하 도구 |
-| `tests/RedmoonM.Tests` | xUnit 200개 |
+| `src/Eldarn.Protocol` | 프레임 코덱·오퍼코드 80여 종·메시지 직렬화 |
+| `src/Eldarn.Persistence` | EF Core + SQLite, 16개 테이블, PBKDF2, 추가 전용 스키마 업그레이드, 감사 해시 체인 |
+| `src/Eldarn.Server` | 월드·전투·인벤토리·스킬·소셜·경제·진행·GM 명령·로그인 티켓·메트릭 |
+| `src/Eldarn.Host` | 로그인 TCP 5554, 게임 TCP 5555, WebSocket `/ws`, `/health`, `/metrics`, 내부 제어 API |
+| `src/Eldarn.Manager` | 운영 콘솔(API + 자기완결 관리 페이지) |
+| `tools/Eldarn.ClientSim` | 접속·시나리오·재접속·GM·부하 도구 |
+| `tests/Eldarn.Tests` | xUnit 200개 |
 | `seed/` | 레드문 취합 데이터(읽기 전용) |
 | `docs/` | 01 분석, 02 설계, 03 프로토콜, 04 런북, 05 게임정보, 06 시드, 07 참고, 08 격차, 10 GM 명령 |
 

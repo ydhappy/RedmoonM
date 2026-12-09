@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-RedmoonM seed 교차 검증 스크립트 (C1~C17)
+Eldarn seed 교차 검증 스크립트 (C1~C17)
 =========================================
 
-기준 문서: work/redmoonm/01-redmoon-public-baseline.md §9 (C1~C17)
+기준 문서: work/redmoon/01-redmoon-public-baseline.md §9 (C1~C17)
 검증 대상: 김유담(@kimyudam6) 님 측 전달 seed 6종
   classes.json / stats.json / items.json / maps.json / monsters.json / progression.json
 
@@ -32,7 +32,7 @@ RedmoonM seed 교차 검증 스크립트 (C1~C17)
 - mapIds[] 스키마를 반영해 C16 양방향 검사를 mapIds 기준으로 바꿨다(zone 은 호환 필드).
 """
 #
-# 원본: 예링(@yeling1) 님 측 교차검증 산출물 `verify_seed.py` (2026-12-08, RedmoonM seed 교차검증 01b)
+# 원본: 예링(@yeling1) 님 측 교차검증 산출물 `verify_seed.py` (2026-12-08, Eldarn seed 교차검증 01b)
 # 원본 기준 문서: 01-redmoon-public-baseline.md §9 (C1~C17) + 자체 규칙 X1~X8
 # 위 수정 이력의 변경을 제외한 검사 규칙·기준 상수는 원본과 같다.
 
@@ -1328,7 +1328,7 @@ def dump(chk: Check) -> None:
 
 
 def main() -> int:
-    ap = argparse.ArgumentParser(description="RedmoonM seed C1~C17 교차 검증")
+    ap = argparse.ArgumentParser(description="Eldarn seed C1~C17 교차 검증")
     ap.add_argument("--seed-dir", default=DEFAULT_SEED_DIR, help="seed 파일 디렉터리")
     ap.add_argument("--md", default=None, help="C1~C17 요약표를 마크다운으로 저장할 경로")
     ap.add_argument("--verbose", action="store_true")
@@ -1344,7 +1344,7 @@ def main() -> int:
         return 2
 
     print("=" * 100)
-    print("RedmoonM seed 교차 검증 — 기준 문서 01-redmoon-public-baseline.md §9 (C1~C17)")
+    print("Eldarn seed 교차 검증 — 기준 문서 01-redmoon-public-baseline.md §9 (C1~C17)")
     print(f"검증 기준일: 2026-12-08 · seed 경로: {args.seed_dir}")
     print("전제: 레드문 공식 서비스는 2026-02-27 11:00 종료(공식 공지) → 원작 실측 불가, 공개 자료는 구조 참고용")
     print("=" * 100)

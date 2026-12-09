@@ -1,5 +1,5 @@
 {
-  "name": "redmoonm-hud-art-kit",
+  "name": "eldarn-hud-art-kit",
   "version": "1.0.0",
   "built": "2026-12-09",
   "baseResolution": [
@@ -11,7 +11,7 @@
     "palette": ".../2026-12-08-2135/received/0-tokens.json",
     "pixelGrid": ".../2026-12-08-2135/received/0-21-픽셀-통일-규격.md",
     "layoutContract": ".../2026-12-09-0401/received/3-layout_contract.py → docs/15-레이아웃-계약.md",
-    "benchmark": "work/redmoonm-benchmark/benchmark-report.md §2-4 · §3-⑧"
+    "benchmark": "work/redmoon-benchmark/benchmark-report.md §2-4 · §3-⑧"
   },
   "palette": {
     "ink": "#1B1A17",

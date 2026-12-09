@@ -8,11 +8,11 @@ val dmVersionCode: Int = (findProperty("dmVersionCode") as String?)?.toIntOrNull
 val dmVersionName: String = (findProperty("dmVersionName") as String?) ?: "1.0.0"
 
 android {
-    namespace = "m.redmoonm.client"
+    namespace = "m.eldarn.client"
     compileSdk = 34
 
     defaultConfig {
-        applicationId = "m.redmoonm.client"
+        applicationId = "m.eldarn.client"
         minSdk = 26
         targetSdk = 34
         versionCode = dmVersionCode

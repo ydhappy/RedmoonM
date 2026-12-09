@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "RedmoonMClient"
+rootProject.name = "EldarnClient"
 include(":app")

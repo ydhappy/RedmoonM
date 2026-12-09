@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# RedmoonM 출고 게이트 — AI를 부르지 않고 로컬에서 결정론적으로 검사한다.
+# Eldarn 출고 게이트 — AI를 부르지 않고 로컬에서 결정론적으로 검사한다.
 # 사용법: bash scripts/gate.sh [--quick]
 #   --quick : 빌드/테스트 생략, 시드·비밀·매칭 검사만
 # 종료 코드 0 = 통과. 실패 항목은 [FAIL] 로만 출력한다(로그를 길게 붙이지 않는다).
@@ -13,7 +13,7 @@ say() { printf '%s\n' "$*"; }
 fail() { printf '[FAIL] %s\n' "$*"; FAILED=1; }
 ok() { printf '[ok]   %s\n' "$*"; }
 
-say "== RedmoonM gate (quick=$QUICK) =="
+say "== Eldarn gate (quick=$QUICK) =="
 
 # 1) 시드 검증 (Python 표준 라이브러리만 사용)
 if [ -f scripts/verify_seed.py ]; then
@@ -61,7 +61,7 @@ else
 fi
 
 # 3) 시드↔서버 매칭 (생성 카탈로그가 seed와 같은 개수인지)
-if [ -f seed/items.json ] && [ -f src/RedmoonM.Server/Catalogs/CatalogData.g.cs ]; then
+if [ -f seed/items.json ] && [ -f src/Eldarn.Server/Catalogs/CatalogData.g.cs ]; then
   m=$(python3 - <<'PY'
 import json, re, sys
 seed_items = json.load(open('seed/items.json'))
@@ -71,7 +71,7 @@ def count(d):
         if isinstance(v, list):
             return len(v)
     return 0
-src = open('src/RedmoonM.Server/Catalogs/CatalogData.g.cs').read()
+src = open('src/Eldarn.Server/Catalogs/CatalogData.g.cs').read()
 def rows(name):
     m = re.search(re.escape(name) + r'\s*=\s*\{(.*?)\n    \};', src, re.S)
     return len(re.findall(r'\n\s+new\(', m.group(1))) if m else -1
@@ -96,9 +96,9 @@ def n(path):
             return len(v)
     return 0
 sm, smap = n('seed/monsters.json'), n('seed/maps.json')
-loader = bool(glob.glob('src/RedmoonM.Server/Seeding/*.cs')) or any(
+loader = bool(glob.glob('src/Eldarn.Server/Seeding/*.cs')) or any(
     'monsters.json' in open(p, encoding='utf-8', errors='ignore').read()
-    for p in glob.glob('src/RedmoonM.Server/**/*.cs', recursive=True))
+    for p in glob.glob('src/Eldarn.Server/**/*.cs', recursive=True))
 print(f"monsters seed={sm} loader={'yes' if loader else 'no'} maps seed={smap}")
 sys.exit(0 if loader else 1)
 PY

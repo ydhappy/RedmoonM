@@ -3,17 +3,17 @@
 set -u
 export DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
 RUN=/workspace/run; LOG=$RUN/logs-reconnect; rm -rf "$LOG"; mkdir -p "$LOG"
-rm -f "$RUN/redmoon.db" "$RUN/redmoon.db-wal" "$RUN/redmoon.db-shm"
-cd /workspace/work/redmoon/repo
-export Game__DatabasePath="$RUN/redmoon.db"
+rm -f "$RUN/eldarn.db" "$RUN/eldarn.db-wal" "$RUN/eldarn.db-shm"
+cd "$(dirname "$0")/.."
+export Game__DatabasePath="$RUN/eldarn.db"
 export Game__StartingGold=20000
 export Game__BindAddress=127.0.0.1
 export Game__InternalKey=dev-internal-key-change-me
 export Game__HostBaseUrl=http://127.0.0.1:5556
 export ASPNETCORE_ENVIRONMENT=Development
 DOTNET=/workspace/.dotnet/dotnet
-SIM="$DOTNET tools/RedmoonM.ClientSim/bin/Release/net8.0/RedmoonM.ClientSim.dll"
-$DOTNET src/RedmoonM.Host/bin/Release/net8.0/RedmoonM.Host.dll --contentRoot /workspace/work/redmoon/repo/src/RedmoonM.Host --urls http://127.0.0.1:5556 > "$LOG/host.log" 2>&1 &
+SIM="$DOTNET tools/Eldarn.ClientSim/bin/Release/net8.0/Eldarn.ClientSim.dll"
+$DOTNET src/Eldarn.Host/bin/Release/net8.0/Eldarn.Host.dll --contentRoot src/Eldarn.Host --urls http://127.0.0.1:5556 > "$LOG/host.log" 2>&1 &
 HOST_PID=$!
 for i in $(seq 1 30); do curl -s --noproxy '*' http://127.0.0.1:5556/health >/dev/null 2>&1 && break; sleep 1; done
 

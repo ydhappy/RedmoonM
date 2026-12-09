@@ -1,0 +1,106 @@
+{
+ "chars": {
+  "atlas": "128x128",
+  "classes": [
+   "knight",
+   "archer",
+   "mage",
+   "priest"
+  ],
+  "files": 12,
+  "frames_per_class": 512,
+  "order_pose_of": {
+   "attack": "attack",
+   "block": "idle",
+   "cast": "cast",
+   "death": "attack",
+   "dodge": "idle",
+   "hit": "attack",
+   "idle": "idle",
+   "interact": "idle",
+   "run": "idle",
+   "walk": "idle"
+  },
+  "order_poses": [
+   "idle",
+   "attack",
+   "cast"
+  ],
+  "order_rows": 320,
+  "pages": {
+   "archer": 2,
+   "knight": 2,
+   "mage": 2,
+   "priest": 2
+  },
+  "pivot": [
+   64,
+   112
+  ],
+  "shadow_size": [
+   128,
+   52
+  ]
+ },
+ "inventory": {
+  "bytes": 27148115,
+  "files": 2337,
+  "mb": 25.89
+ },
+ "monsters": {
+  "count": 5,
+  "detail": {
+   "golem": "돌 골렘",
+   "orc": "오크 투사",
+   "skeleton": "해골 병사",
+   "slime": "풀슬라임",
+   "wolf": "들늑대"
+  },
+  "dirs": [
+   "down",
+   "down_left",
+   "left",
+   "up_left",
+   "up",
+   "up_right",
+   "right",
+   "down_right"
+  ],
+  "files": 2000,
+  "frames": 1000,
+  "poses": [
+   "idle",
+   "move",
+   "attack",
+   "hit",
+   "death"
+  ]
+ },
+ "tiles": {
+  "count": 284,
+  "loop_groups": {
+   "brazier": 8,
+   "brazier_glow": 8,
+   "torch_wall": 8,
+   "torch_wall_glow": 8,
+   "water": 8
+  },
+  "loops": 40,
+  "materials": {
+   "dirt": 8,
+   "flagstone": 8,
+   "forest": 5,
+   "grass": 8,
+   "gravel": 8,
+   "mud": 6,
+   "sand": 5
+  },
+  "shore": 16,
+  "transitions": [
+   "grass|dirt",
+   "grass|gravel",
+   "gravel|flagstone",
+   "flagstone|sand"
+  ]
+ }
+}

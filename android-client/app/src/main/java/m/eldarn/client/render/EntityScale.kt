@@ -1,6 +1,7 @@
 package m.eldarn.client.render
 
 import kotlin.math.roundToInt
+import m.eldarn.client.iso.Tech001Tables
 
 /**
  * 화면 표시 배율 정본(2026-12-09 확정 · 김유담 님 지시).
@@ -60,4 +61,29 @@ object EntityScale {
         2 -> NPC_HEIGHT
         else -> charHeight
     }
+
+    // ---------------------------------------------------------------- ART-TECH-001 자산
+    // ① 캐릭터는 128×128 캔버스에 가시 신체 76~87px 로 납품됐다. 표시 높이 12.5%(135px)는
+    //    **캔버스가 아니라 가시 신체** 기준이므로, 캔버스는 135/신체높이 배로 그린다.
+    //    ③ 몬스터는 캔버스·피벗·신체높이를 종류별로 주고, 배율표(4.5~18%)는 신체 높이에 건다.
+
+    /** ① 캐릭터 배율(캔버스 px → 화면 px @1080). 135 / 신체높이. */
+    fun charScale(classIndex: Int): Float =
+        charHeight / Tech001Tables.CHAR_BODY_H[classIndex.coerceIn(0, 3)]
+
+    /** ① 캐릭터 캔버스가 화면에서 차지하는 높이(px @1080). 128 × 배율 ≈ 219px. */
+    fun charDrawHeight(classIndex: Int): Float = Tech001Tables.CHAR_CANVAS_H * charScale(classIndex)
+
+    fun charDrawWidth(classIndex: Int): Float = Tech001Tables.CHAR_CANVAS_W * charScale(classIndex)
+
+    /** ③ 몬스터 배율(캔버스 px → 화면 px @1080) = 표시 신체높이 / 납품 신체높이. */
+    fun monsterScale(techIndex: Int, displayHeightPx: Float): Float =
+        displayHeightPx / Tech001Tables.MON_BODY_H[techIndex.coerceIn(0, 4)]
+
+    /** 몬스터 캔버스가 화면에서 차지하는 높이(px @1080). */
+    fun monsterDrawHeight(techIndex: Int, displayHeightPx: Float): Float =
+        Tech001Tables.MON_CANVAS_H[techIndex.coerceIn(0, 4)] * monsterScale(techIndex, displayHeightPx)
+
+    fun monsterDrawWidth(techIndex: Int, displayHeightPx: Float): Float =
+        Tech001Tables.MON_CANVAS_W[techIndex.coerceIn(0, 4)] * monsterScale(techIndex, displayHeightPx)
 }

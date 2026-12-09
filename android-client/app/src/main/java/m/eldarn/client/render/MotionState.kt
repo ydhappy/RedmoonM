@@ -3,17 +3,19 @@ package m.eldarn.client.render
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan2
+import kotlin.math.floor
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import m.eldarn.client.game.MoveSpeed
+import m.eldarn.client.iso.Tech001Tables
 
 /**
  * 8방향 스프라이트 인덱스.
  *
- * 인덱스 순서(자산 atlas-dir.json 과 동일):
+ * 인덱스 순서(자산 atlas ± ③ 규격과 동일):
  * 0 down · 1 down_left · 2 left · 3 up_left · 4 up · 5 up_right · 6 right · 7 down_right
  *
- * 각도 정의: 아래(down)를 0°로 두고 **시계방향**으로 45°씩. 화면 좌표는 y가 아래로 증가하므로
+ * 각도 정의: 아래(down)을 0°로 두고 **시계방향**으로 45°씩. 화면 좌표는 y가 아래로 증가하므로
  * `deg = atan2(-dx, dy)` 로 계산한다(down=0°, right=90°, up=180°, left=270°).
  *
  * 히스테리시스: 현재 방향의 섹터 중심에서 22.5°를 넘어야 바뀐다(경계에서 떨림 방지).
@@ -60,20 +62,81 @@ object Direction8 {
     }
 }
 
-/** 캐릭터 애니메이션 상태. 우선순위 DEAD > HIT > ATTACK > RUN/WALK > IDLE. */
-enum class Motion { IDLE, WALK, RUN, ATTACK, HIT, DEAD }
+/**
+ * 캐릭터 애니메이션 상태 — ART-TECH-001 §5.1 **10모션**.
+ *
+ * 재생 순서(우선순위 높은 쪽이 이김):
+ *   DEATH > HIT > ATTACK > CAST > BLOCK > DODGE > INTERACT > RUN > WALK > IDLE
+ *
+ * 원본 8프레임 공격을 클라이언트 판정 창(420ms)에 맞춰 재생하는 것처럼,
+ * 비루프 모션은 [MotionPlay.fitMs] 로 시간을 맞춰 **모든 프레임이 보이게** 한다.
+ */
+enum class Motion {
+    IDLE, WALK, RUN, ATTACK, CAST, HIT, DEATH, BLOCK, DODGE, INTERACT,
+}
+
+/** 모션별 재생 규격(표 인덱스 = [Tech001Tables.MOTION_KEYS] 순서와 같다). */
+object MotionPlay {
+    private val KEYS = arrayOf("idle", "walk", "run", "attack", "cast", "hit", "death", "block", "dodge", "interact")
+
+    /** 클라이언트 재생 창(ms). 원본 fps 는 이 창 안에서 균등 배분된다. */
+    private val FIT_MS = longArrayOf(0L, 0L, 0L, 420L, 720L, 260L, 800L, 560L, 380L, 640L)
+
+    val COUNT get() = KEYS.size
+
+    fun index(motion: Motion): Int = motion.ordinal
+
+    fun of(index: Int): Motion = Motion.entries[index.coerceIn(0, Motion.entries.size - 1)]
+
+    fun key(motion: Motion): String = KEYS[motion.ordinal]
+
+    fun frames(motion: Motion): Int = Tech001Tables.MOTION_FRAMES[motion.ordinal]
+
+    fun fps(motion: Motion): Float = Tech001Tables.MOTION_FPS[motion.ordinal]
+
+    fun loop(motion: Motion): Boolean = Tech001Tables.MOTION_LOOP[motion.ordinal]
+
+    fun fitMs(motion: Motion): Long = FIT_MS[motion.ordinal]
+
+    /** 원본 규격만큼의 길이(ms). 루프 모션의 한 바퀴. */
+    fun specMs(motion: Motion): Long = (frames(motion) * 1000f / fps(motion)).roundToInt().toLong()
+
+    /** 경과 ms → 프레임 인덱스. 루프는 반복, 비루프는 [fitMs] 창에 맞춰 마지막 프레임에서 멈춘다. */
+    fun frameIndex(motion: Motion, elapsedMs: Long): Int {
+        val n = frames(motion)
+        if (n <= 1) return 0
+        val e = elapsedMs.coerceAtLeast(0L)
+        if (loop(motion)) {
+            val duration = n * 1000f / fps(motion)
+            val f = floor(e / duration * n).toInt()
+            return ((f % n) + n) % n
+        }
+        val fit = fitMs(motion).coerceAtLeast(1L)
+        val f = (e.toFloat() / fit * n).toInt()
+        return f.coerceIn(0, n - 1)
+    }
+
+    /** 비루프 모션이 끝났는가(마지막 프레임 도달). */
+    fun finished(motion: Motion, elapsedMs: Long): Boolean = !loop(motion) && elapsedMs >= fitMs(motion)
+
+    /** 순수 규격 fps 로 재생했을 때의 프레임(골든 씬·문서 대조용). */
+    fun specFrameIndex(motion: Motion, elapsedMs: Long): Int {
+        val n = frames(motion)
+        val f = (elapsedMs / 1000f * fps(motion)).toInt()
+        return if (loop(motion)) ((f % n) + n) % n else f.coerceIn(0, n - 1)
+    }
+}
 
 /**
- * 방향 스프라이트 1장으로 걷기·공격·피격·사망을 절차적으로 만드는 상태머신.
- * 순수 Kotlin(안드로이드 의존 없음)이라 JVM 단위 테스트로 전이·수치를 검증한다.
+ * 캐릭터 애니메이션 상태머신.
  *
- * 수치(김유담 님 지시 그대로)
- *  - 바운스: -|sin(phase)| * 3px, 스텝 9회/초(달리기 ×1.6)
- *  - 스쿼시: 착지 scaleY 0.97 / scaleX 1.03, 공중 반대
- *  - 회전: sin(phase) * 2.5°(상하) · 2.0°(대각) · 1.5°(좌우)
- *  - 그림자: 바운스 반대로 0.9~1.05
- *  - 정지: 바운스 0, 숨쉬기 ±1px 2초 주기
- *  - 공격 420ms(5프레임 12fps = 417ms 를 끝까지 재생 · 돌진 12px·90ms → 복귀), 피격 90ms, 사망 600ms 페이드
+ * 순수 Kotlin(안드로이드 의존 없음)이라 JVM 단위 테스트로 전이·수치를 검증한다.
+ * 스프라이트 자체는 ①②③ 자산의 10모션 × 8방향을 그대로 쓰고, 이 클래스는
+ *  - 어느 모션을 재생할지(우선순위)
+ *  - 몇 번째 프레임인지([frameIndex])
+ *  - 발소리·먼지 트리거([stepSeq], [contactSeq])
+ *  - 자세 보정(피격 흔들림·공격 돌진·사망 알파)
+ * 만 정한다.
  */
 class MotionState {
 
@@ -106,25 +169,50 @@ class MotionState {
         private set
 
     /**
-     * 발소리 트리거용 스텝 카운터. 위상이 π를 넘을 때(=발이 땅에 닿는 순간)마다 1 증가한다.
-     * 걷기 STEP_HZ 9 → 초당 9회. 렌더러는 두 번에 한 번만 재생해 초당 4.5회(보폭 2타일당 1회)로 맞춘다.
-     * (원작 발소리 간격은 음악에 뭍혀 계측하지 못해, 걷기 속도에 맞춘 설정값으로 두었다.)
+     * 발소리 트리거용 스텝 카운터. 위상이 π를 넘을 때마다(발이 땅에 닿는 순간) 1 증가한다.
+     * 걷기 STEP_HZ 9 → 초당 9회. 렌더러는 두 번에 한 번만 재생해 초당 4.5회로 맞춘다.
      */
     var stepSeq: Long = 0L
         private set
 
+    /** 달리기·회피의 발자국/먼지 트리거(초당 12회 상한). [stepSeq] 와 별개다. */
+    var contactSeq: Long = 0L
+        private set
+
     private var lastStepIndex = 0
+    private var lastContactAtMs = 0L
 
     private var movingSinceMs = 0L
     private var wasMoving = false
     private var attackStartedMs = 0L
     private var attackUntilMs = 0L
+    private var castStartedMs = 0L
+    private var castUntilMs = 0L
     private var hitStartedMs = 0L
     private var hitUntilMs = 0L
+    private var blockStartedMs = 0L
+    private var blockUntilMs = 0L
+    private var dodgeStartedMs = 0L
+    private var dodgeUntilMs = 0L
+    private var interactStartedMs = 0L
+    private var interactUntilMs = 0L
     private var deadStartedMs = 0L
 
     val attacking: Boolean get() = attackUntilMs > attackStartedMs
     val hitActive: Boolean get() = hitUntilMs > hitStartedMs
+    val casting: Boolean get() = castUntilMs > castStartedMs
+    val dodging: Boolean get() = dodgeUntilMs > dodgeStartedMs
+    val blocking: Boolean get() = blockUntilMs > blockStartedMs
+    val interacting: Boolean get() = interactUntilMs > interactStartedMs
+
+    /** 현재 모션의 재생 경과(ms). */
+    fun elapsed(nowMs: Long): Long = (nowMs - motionSinceMs).coerceAtLeast(0L)
+
+    /** 지금 그릴 프레임 인덱스(0..frames-1). */
+    fun frameIndex(nowMs: Long): Int = MotionPlay.frameIndex(motion, elapsed(nowMs))
+
+    /** 원본 규격 fps 기준 프레임(골든 씬·검증용). */
+    fun specFrameIndex(nowMs: Long): Int = MotionPlay.specFrameIndex(motion, elapsed(nowMs))
 
     fun face(direction: Int) {
         if (direction in 0..7) this.direction = direction
@@ -135,9 +223,34 @@ class MotionState {
         attackUntilMs = nowMs + ATTACK_MS
     }
 
+    fun startCast(nowMs: Long) {
+        castStartedMs = nowMs
+        castUntilMs = nowMs + MotionPlay.fitMs(Motion.CAST)
+    }
+
     fun startHit(nowMs: Long) {
         hitStartedMs = nowMs
         hitUntilMs = nowMs + HIT_MS
+    }
+
+    fun startBlock(nowMs: Long) {
+        blockStartedMs = nowMs
+        blockUntilMs = nowMs + MotionPlay.fitMs(Motion.BLOCK)
+    }
+
+    fun startDodge(nowMs: Long) {
+        dodgeStartedMs = nowMs
+        dodgeUntilMs = nowMs + MotionPlay.fitMs(Motion.DODGE)
+    }
+
+    fun startInteract(nowMs: Long) {
+        interactStartedMs = nowMs
+        interactUntilMs = nowMs + MotionPlay.fitMs(Motion.INTERACT)
+    }
+
+    /** 서버 사망 확정. 부활하면 hp 가 0보다 커져 자동으로 IDLE 로 돌아온다. */
+    fun startDeath(nowMs: Long) {
+        if (motion != Motion.DEATH) deadStartedMs = nowMs
     }
 
     /**
@@ -175,11 +288,15 @@ class MotionState {
         // ---- 상태 우선순위
         val next = when {
             hp <= 0 -> {
-                if (motion != Motion.DEAD) deadStartedMs = nowMs
-                Motion.DEAD
+                if (motion != Motion.DEATH) deadStartedMs = nowMs
+                Motion.DEATH
             }
             nowMs < hitUntilMs -> Motion.HIT
             nowMs < attackUntilMs -> Motion.ATTACK
+            nowMs < castUntilMs -> Motion.CAST
+            nowMs < blockUntilMs -> Motion.BLOCK
+            nowMs < dodgeUntilMs -> Motion.DODGE
+            nowMs < interactUntilMs -> Motion.INTERACT
             moving && movingFor >= RUN_AFTER_MS -> Motion.RUN
             moving -> Motion.WALK
             else -> Motion.IDLE
@@ -198,6 +315,10 @@ class MotionState {
                 if (stepIndex != lastStepIndex) {
                     stepSeq += (stepIndex - lastStepIndex).coerceAtLeast(1).toLong()
                     lastStepIndex = stepIndex
+                    if (nowMs - lastContactAtMs >= CONTACT_MIN_MS) {
+                        contactSeq++
+                        lastContactAtMs = nowMs
+                    }
                 }
                 val k = abs(sin(phase))
                 bouncePx = -k * BOUNCE_PX
@@ -213,7 +334,7 @@ class MotionState {
             Motion.IDLE -> {
                 phase = 0f
                 lastStepIndex = 0
-                bouncePx = sin(nowMs / 2000f * 2f * PI.toFloat()) * 1f
+                bouncePx = sin(nowMs / 2000f * 2f * PI.toFloat()) * 0.6f
                 scaleX = 1f
                 scaleY = 1f
                 rotationDeg = 0f
@@ -240,9 +361,32 @@ class MotionState {
                 shakePx = 0f
             }
 
+            Motion.CAST, Motion.INTERACT, Motion.BLOCK -> {
+                bouncePx = 0f
+                scaleX = 1f
+                scaleY = 1f
+                rotationDeg = 0f
+                shadowScale = 1f
+                alpha = 1f
+                shakePx = 0f
+                lungePx = 0f
+            }
+
+            Motion.DODGE -> {
+                // 회피: 짧은 잔상이 남도록 알파를 살짝 낮추고 뒤로 젖힌다.
+                lungePx = 0f
+                bouncePx = 0f
+                scaleX = 1f
+                scaleY = 1f
+                rotationDeg = 0f
+                shadowScale = 0.9f
+                alpha = 0.92f
+                shakePx = 0f
+            }
+
             Motion.HIT -> {
                 val elapsed = nowMs - hitStartedMs
-                shakePx = if ((elapsed / 45) % 2 == 0L) 1f else -1f
+                shakePx = if ((elapsed / 45) % 2 == 0L) 1.4f else -1.4f
                 bouncePx = 0f
                 scaleX = 1f
                 scaleY = 1f
@@ -252,18 +396,29 @@ class MotionState {
                 lungePx = 0f
             }
 
-            Motion.DEAD -> {
+            Motion.DEATH -> {
                 val elapsed = nowMs - deadStartedMs
-                alpha = (1f - elapsed / DEATH_MS.toFloat()).coerceIn(0f, 1f)
+                alpha = (1f - elapsed / DEATH_MS.toFloat() * 0.55f).coerceIn(0.45f, 1f)
                 shadowScale = 0.4f + 0.6f * alpha
                 bouncePx = 0f
-                rotationDeg = -20f * (1f - alpha)
+                rotationDeg = 0f
                 scaleX = 1f
                 scaleY = 1f
                 shakePx = 0f
                 lungePx = 0f
             }
         }
+    }
+
+    /** 지금 프레임이 발 접지 프레임인가(먼지·발자국 트리거). */
+    fun isContactFrame(nowMs: Long): Boolean = when (motion) {
+        Motion.WALK, Motion.RUN -> {
+            val n = MotionPlay.frames(motion)
+            val f = frameIndex(nowMs)
+            f == 0 || f == n / 2
+        }
+        Motion.DODGE -> frameIndex(nowMs) == 1
+        else -> false
     }
 
     private fun rotationAmp(direction: Int): Float = when (direction) {
@@ -273,15 +428,19 @@ class MotionState {
     }
 
     companion object {
+        /** 공격 판정 창(서버·클라 계약). 8프레임 클립을 이 창에 맞춰 재생한다. */
         const val ATTACK_MS = 420L
         const val LUNGE_MS = 90L
         const val LUNGE_PX = 12f
-        const val HIT_MS = 90L
-        const val DEATH_MS = 600L
+        const val HIT_MS = 260L
+        const val DEATH_MS = 800L
         const val RUN_AFTER_MS = 1_200L
         const val STEP_HZ = 9f
         const val RUN_PHASE_BOOST = 1.6f
         const val WALK_SPEED_TILES = MoveSpeed.TILES_PER_SECOND
         const val BOUNCE_PX = 3f
+
+        /** 발자국·먼지 최소 간격(ms) = 초당 12회 상한. */
+        const val CONTACT_MIN_MS = 83L
     }
 }

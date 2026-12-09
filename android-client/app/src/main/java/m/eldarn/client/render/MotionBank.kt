@@ -48,12 +48,15 @@ object MotionClips {
     }
 }
 
-/** [Motion] → 모션 파일 상태 이름. */
+/**
+ * [Motion] → **이전 4방향 팩**의 모션 파일 상태 이름(폴백 경로).
+ * 10모션 납품 팩은 [MotionPlay] 가 방향·프레임을 직접 고르므로 여기서는 쓰지 않는다.
+ */
 fun motionStateOf(motion: Motion): String = when (motion) {
-    Motion.IDLE -> MotionClips.IDLE
-    Motion.WALK, Motion.RUN -> MotionClips.WALK
-    Motion.ATTACK -> MotionClips.ATTACK
-    Motion.HIT, Motion.DEAD -> MotionClips.HIT
+    Motion.IDLE, Motion.BLOCK, Motion.INTERACT -> MotionClips.IDLE
+    Motion.WALK, Motion.RUN, Motion.DODGE -> MotionClips.WALK
+    Motion.ATTACK, Motion.CAST -> MotionClips.ATTACK
+    Motion.HIT, Motion.DEATH -> MotionClips.HIT
 }
 
 /** 8방향 인덱스 → 모션 파일 방향 4종. 대각선은 좌우로 붙인다(팩은 4방향만 납품). */

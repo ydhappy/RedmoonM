@@ -18,6 +18,12 @@ import m.eldarn.client.game.GameState
 import m.eldarn.client.game.MoveSpeed
 import m.eldarn.client.game.RenderEntity
 import m.eldarn.client.game.chebyshev
+import m.eldarn.client.iso.DrawOrder
+import m.eldarn.client.iso.FootprintFx
+import m.eldarn.client.iso.IsoCamera
+import m.eldarn.client.iso.IsoGrid
+import m.eldarn.client.iso.Tech001Tables
+import m.eldarn.client.iso.WorldDecor
 import m.eldarn.client.protocol.ChatBroadcastMsg
 import m.eldarn.client.protocol.ProtocolConstants
 import kotlin.math.abs
@@ -51,7 +57,18 @@ class GameRenderer(
     private val tiles: TileSet,
     private val motion: MotionBank,
     private val vfx: VfxBank,
+    private val tech: Tech001Bank,
+    private val iso: IsoWorldRenderer,
 ) {
+
+    /** 아이소 카메라(64×32 다이아몬드). 매 프레임 [camX]/[camY] 로 갱신한다. */
+    private val isoCam = IsoCamera()
+
+    /** ①③ 자산이 있으면 아이소 경로, 없으면 이전 32px 정사각 경로로 그린다. */
+    private val techReady: Boolean = tech.hasTiles()
+
+    /** 이동 잔효과(발자국·먼지·잔상). */
+    private val prints = FootprintFx()
 
     private var geo = HudGeometry(1, 1, density, 0, 0, 0, 0)
 
@@ -131,13 +148,20 @@ class GameRenderer(
         var nameMaxW = -1f
         var nameText = ""
         var hitFlashUntil = 0L
+        var contactSeq = 0L
+        var dodgeFxAt = 0L
     }
 
     private val recs = HashMap<Int, Rec>()
     private val drawList = ArrayList<RenderEntity>(32)
     private val decorList = ArrayList<TileSet.DecorItem>()
     private val decorRect = RectF()
-    private val entityOrder = Comparator<RenderEntity> { a, b -> a.mover.toY.compareTo(b.mover.toY) }
+    /** 아이소 깊이(u+v) 정렬. 같은 깊이면 x 로 안정 정렬한다. */
+    private val entityOrder = Comparator<RenderEntity> { a, b ->
+        val da = a.mover.toX + a.mover.toY
+        val db = b.mover.toX + b.mover.toY
+        if (da != db) da.compareTo(db) else a.mover.toX.compareTo(b.mover.toX)
+    }
     private val fxPool = Array(32) { ActiveFx() }
     private var lastAttackAtMs = 0L
     private var lastSkillAtMs = 0L
@@ -315,6 +339,7 @@ class GameRenderer(
             cam.update(targetX, targetY, dtMs, nowMs)
             camX = cam.x; camY = cam.y
         }
+        updateIsoCamera()
 
         // 화면 흔들림은 **월드 레이어에만** 건다(HUD·조이스틱은 고정).
         val shakeX = cam.shakeX * geo.scale
@@ -324,7 +349,13 @@ class GameRenderer(
             canvas.save()
             canvas.translate(shakeX, shakeY)
         }
-        tiles.drawTerrain(canvas, self.mapId, camX, camY, tile, geo.screenW, geo.cameraAnchorY, geo.screenH)
+        if (techReady) {
+            iso.drawGround(canvas, tiles.ground(self.mapId), tiles.worldWidth, tiles.worldHeight,
+                isoCam, nowMs, geo.screenW, geo.screenH)
+            iso.drawDecals(canvas, isoCam)
+        } else {
+            tiles.drawTerrain(canvas, self.mapId, camX, camY, tile, geo.screenW, geo.cameraAnchorY, geo.screenH)
+        }
         drawWorldEntities(canvas, state, input, fx, nowMs, dtMs, advance = true)
         drawAmbience(canvas, nowMs, self.mapId)
         if (shaking) canvas.restore()
@@ -345,7 +376,13 @@ class GameRenderer(
     }
 
     private fun drawTerrainOnly(canvas: Canvas) {
-        tiles.drawTerrain(canvas, 1, idleCamX, idleCamY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH)
+        updateIsoCamera()
+        if (techReady) {
+            iso.drawGround(canvas, tiles.ground(1), tiles.worldWidth, tiles.worldHeight,
+                isoCam, System.nanoTime() / 1_000_000L, geo.screenW, geo.screenH)
+        } else {
+            tiles.drawTerrain(canvas, 1, idleCamX, idleCamY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH)
+        }
         // 살짝 어둡게 해 로그인 패널이 읽히게 한다.
         fill.shader = null
         fill.color = 0x66000000
@@ -354,9 +391,24 @@ class GameRenderer(
 
     // ------------------------------------------------------------------ 엔티티
 
-    private fun worldToScreenX(wx: Float): Float = geo.screenW / 2f + (wx - camX) * geo.tilePx
+    /** 아이소 카메라를 현재 뷰포트·카메라 위치로 맞춘다. 배율 1 = 1080p 설계(타일 64×32). */
+    private fun updateIsoCamera() {
+        isoCam.screenCenterX = geo.screenW / 2f
+        isoCam.anchorY = geo.cameraAnchorY.toFloat()
+        isoCam.scale = geo.tilePx / IsoGrid.TILE_W.toFloat()
+        val cx = if (camX.isNaN()) idleCamX else camX
+        val cy = if (camY.isNaN()) idleCamY else camY
+        isoCam.camU = cx
+        isoCam.camV = cy
+    }
 
-    private fun worldToScreenY(wy: Float): Float = geo.cameraAnchorY + (wy - camY) * geo.tilePx
+    /** 월드 타일 좌표 → 화면 x(아이소 접지 앵커). */
+    private fun worldToScreenX(wx: Float, wy: Float): Float =
+        if (techReady) isoCam.footX(wx, wy) else geo.screenW / 2f + (wx - camX) * geo.tilePx
+
+    /** 월드 타일 좌표 → 화면 y(아이소 접지 앵커). */
+    private fun worldToScreenY(wx: Float, wy: Float): Float =
+        if (techReady) isoCam.footY(wx, wy) else geo.cameraAnchorY + (wy - camY) * geo.tilePx
 
     private fun drawWorldEntities(
         canvas: Canvas,
@@ -381,15 +433,20 @@ class GameRenderer(
         drawList.addAll(state.entities)
         drawList.sortWith(entityOrder)
 
-        // 장식(나무·바위·울타리)은 캐릭터와 함께 발밑 y로 정렬한다(뒤→앞).
-        val camFX = cameraX()
-        val camFY = cameraY()
-        tiles.collectDecor(selfInfo.mapId, camFX, camFY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH, decorList)
-        var decorPtr = 0
+        // 오브젝트(나무·바위·건물·성벽…)는 액터와 같은 깊이(u+v)로 정렬한다(뒤→앞).
+        var objectPtr = 0
+        if (techReady) {
+            iso.collect(tiles.ground(selfInfo.mapId), tiles.worldWidth, tiles.worldHeight,
+                isoCam, geo.screenW, geo.screenH)
+        } else {
+            tiles.collectDecor(selfInfo.mapId, cameraX(), cameraY(), geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH, decorList)
+        }
 
         val selfId = selfInfo.entityId
         var selfScreenX = geo.screenW / 2
         var selfScreenY = geo.cameraAnchorY
+
+        if (techReady) drawFootprints(canvas, nowMs)
 
         for (entity in drawList) {
             val rec = recFor(entity.id)
@@ -424,14 +481,25 @@ class GameRenderer(
                 }
             }
 
-            val sx = worldToScreenX(rec.x)
-            val sy = worldToScreenY(rec.y)
+            val sx = worldToScreenX(rec.x, rec.y)
+            val sy = worldToScreenY(rec.x, rec.y)
 
-            // 이 캐릭터보다 뒤(위)에 있는 장식을 먼저 그린다.
-            while (decorPtr < decorList.size && decorList[decorPtr].feetY <= sy) {
-                val d = decorList[decorPtr++]
-                decorRect.set(d.feetX - d.w / 2f, d.feetY - d.h, d.feetX + d.w / 2f, d.feetY)
-                canvas.drawBitmap(d.bmp, null, decorRect, spritePaint)
+            // 이 액터보다 뒤에 있는 오브젝트를 먼저 그린다(아이소 깊이 u+v, 같으면 u).
+            if (techReady) {
+                val depth = rec.x + rec.y
+                while (objectPtr < iso.objects.size) {
+                    val o = iso.objects[objectPtr]
+                    val od = (o.u + o.v).toFloat()
+                    if (od > depth || (od == depth && o.u.toFloat() > rec.x)) break
+                    iso.drawSpot(canvas, isoCam, o, 1f, nowMs)
+                    objectPtr++
+                }
+            } else {
+                while (objectPtr < decorList.size && decorList[objectPtr].feetY <= sy) {
+                    val d = decorList[objectPtr++]
+                    decorRect.set(d.feetX - d.w / 2f, d.feetY - d.h, d.feetX + d.w / 2f, d.feetY)
+                    canvas.drawBitmap(d.bmp, null, decorRect, spritePaint)
+                }
             }
 
             val moving = if (isSelf && advance) {
@@ -474,6 +542,22 @@ class GameRenderer(
                         }
                     }
                 }
+                // 이동 잔효과: 발 접지마다 발자국, 달리기는 먼지·잔상, 회피는 먼지 두 줌.
+                val contact = rec.motion.contactSeq
+                if (contact != rec.contactSeq) {
+                    rec.contactSeq = contact
+                    val running = rec.motion.motion == Motion.RUN
+                    val dir = rec.motion.direction
+                    prints.onStep(rec.x, rec.y, dir, nowMs, running)
+                    if (isSelf && running) prints.onLand(rec.x, rec.y, nowMs)
+                }
+                if (rec.motion.motion == Motion.DODGE && rec.motion.frameIndex(nowMs) == 1 && rec.contactSeq >= 0) {
+                    if (nowMs - rec.dodgeFxAt > 120) {
+                        rec.dodgeFxAt = nowMs
+                        prints.onDodge(rec.x, rec.y, rec.motion.direction, nowMs, Motion.DODGE.ordinal,
+                            rec.motion.frameIndex(nowMs))
+                    }
+                }
             }
             if (isSelf) {
                 selfScreenX = sx.roundToInt()
@@ -496,7 +580,75 @@ class GameRenderer(
             recs.keys.retainAll(alive)
         }
 
+        if (techReady) {
+            // 수관·지붕: 플레이어를 가리면 페이드. 액터·오브젝트를 모두 덮은 뒤에 그린다.
+            prints.update(nowMs)
+            val selfRec = recs[selfId]
+            if (selfRec != null) {
+                val feetX = selfScreenX.toFloat()
+                val feetY = selfScreenY.toFloat()
+                val halfW = EntityScale.charDrawWidth(selfClassIndex) * geo.scale * 0.5f
+                val drawH = EntityScale.charDrawHeight(selfClassIndex) * geo.scale
+                iso.drawCanopy(canvas, isoCam, nowMs, feetX - halfW, feetY - drawH, feetX + halfW, feetY)
+            } else {
+                iso.drawCanopy(canvas, isoCam, nowMs, -1e5f, -1e5f, -1e5f, -1e5f)
+            }
+        }
         drawVfx(canvas, fx, nowMs, selfScreenX.toFloat(), selfScreenY.toFloat())
+    }
+
+    /**
+     * 이동 잔효과 그리기 — 발자국(지면) → 먼지(지면) → 잔상(액터 앞).
+     * 잔상은 같은 10모션 아틀라스 프레임을 알파만 낮춰 그린다.
+     */
+    private fun drawFootprints(canvas: Canvas, nowMs: Long) {
+        val scale = isoCam.scale
+        // 발자국: 진행 방향으로 찍힌 작은 타원(바닥에 붙는다).
+        for (p in prints.prints) {
+            if (!p.active) continue
+            val x = isoCam.footX(p.u, p.v) + p.side * FootprintFx.SIDE_OFFSET * IsoGrid.HALF_W * scale
+            val y = isoCam.footY(p.u, p.v)
+            if (x < -80 || y < -80 || x > geo.screenW + 80 || y > geo.screenH + 80) continue
+            val a = prints.printAlpha(p, nowMs)
+            fill.shader = null
+            fill.color = HudTokens.withAlpha(HudTokens.INK, a * 0.55f)
+            val w = 9f * scale
+            val h = 4.5f * scale
+            rect.set(x - w, y - h * 0.5f, x + w, y + h * 0.5f)
+            canvas.drawOval(rect, fill)
+        }
+        // 먼지: 위로 떠오르며 커진다.
+        for (p in prints.puffs) {
+            if (!p.active) continue
+            val t = prints.puffProgress(p, nowMs)
+            val x = isoCam.footX(p.u + p.driftU * t, p.v + p.driftV * t)
+            val y = isoCam.footY(p.u, p.v) - (6f + 16f * t) * scale
+            val a = prints.puffAlpha(p, nowMs)
+            fill.shader = null
+            fill.color = HudTokens.withAlpha(HudTokens.WHITE, a * 0.5f)
+            val r = (4f + 10f * t) * scale * p.size
+            canvas.drawCircle(x, y, r, fill)
+        }
+        // 잔상: 같은 프레임을 낮은 알파로.
+        for (g in prints.ghosts) {
+            if (!g.active) continue
+            val a = prints.ghostAlpha(g, nowMs)
+            if (a <= 0.01f) continue
+            val cls = if (selfClassIndex in 0..3) selfClassIndex else 0
+            val mid = g.motion.coerceIn(0, MotionPlay.COUNT - 1)
+            val rects = Tech001Tables.charFrame(cls, mid, g.dir.coerceIn(0, 7), g.frame.coerceAtLeast(0))
+            val pg = tech.charPage(cls, rects[0]) ?: continue
+            val k = EntityScale.charScale(cls) * scale
+            val w = Tech001Tables.CHAR_CANVAS_W * k
+            val h = Tech001Tables.CHAR_CANVAS_H * k
+            val x = isoCam.footX(g.u, g.v)
+            val y = isoCam.footY(g.u, g.v)
+            srcRect2.set(rects[1], rects[2], rects[1] + Tech001Tables.CHAR_CANVAS_W, rects[2] + Tech001Tables.CHAR_CANVAS_H)
+            rect.set(x - w / 2f, y - Tech001Tables.CHAR_PIVOT_Y * k, x + w / 2f, y - Tech001Tables.CHAR_PIVOT_Y * k + h)
+            charPaint.alpha = (255 * a).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(pg, srcRect2, rect, charPaint)
+            charPaint.alpha = 255
+        }
     }
 
     private fun recFor(id: Int): Rec = recs.getOrPut(id) { Rec() }
@@ -543,7 +695,244 @@ class GameRenderer(
         return intArrayOf(topRow, bottomRow)
     }
 
+    /**
+     * 엔티티 하나. ①②③ 자산이 준비됐으면 **10모션 × 8방향 스프라이트 + 분리 그림자** 경로로,
+     * 아니면 이전 8방향/4방향 경로로 그린다.
+     */
     private fun drawEntity(
+        canvas: Canvas,
+        entity: RenderEntity,
+        rec: Rec,
+        sx: Float,
+        sy: Float,
+        isSelf: Boolean,
+        isTarget: Boolean,
+        nowMs: Long,
+    ) {
+        val techClass = if (isSelf) selfClassIndex else SpriteBank.classIndexOfJob(entity.id % 4)
+        if (techReady && entity.kind == 0 && tech.charPage(techClass, 0) != null) {
+            drawTechCharacter(canvas, entity, rec, sx, sy, isSelf, isTarget, nowMs, techClass)
+            return
+        }
+        if (techReady && entity.kind == 1) {
+            val mi = Tech001Monsters.techIndexOf(entity.id % 5)
+            if (mi >= 0 && tech.monsterFrame(mi, rec.motion.direction, 0, 0) != null) {
+                drawTechMonster(canvas, entity, rec, sx, sy, isTarget, nowMs, mi)
+                return
+            }
+        }
+        drawLegacyEntity(canvas, entity, rec, sx, sy, isSelf, isTarget, nowMs)
+    }
+
+    // ---------------------------------------------------------------- ART-TECH-001 스프라이트
+
+    /** 3D 프리렌더 자산은 픽셀아트가 아니므로 축소 시 선형 보간이 맞다(§7). */
+    private val charPaint = Paint().apply {
+        isAntiAlias = true
+        isFilterBitmap = true
+        isDither = true
+    }
+    private val srcRect2 = android.graphics.Rect()
+    private val trailPaint = Paint().apply {
+        isAntiAlias = true
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+    }
+
+    /** 몬스터 모션(5) 매핑 — 팩 모션은 idle/move/attack/hit/death 다. */
+    private fun monsterPoseIndex(motion: Motion): Int = when (motion) {
+        Motion.IDLE, Motion.BLOCK, Motion.INTERACT -> 0
+        Motion.WALK, Motion.RUN, Motion.DODGE -> 1
+        Motion.ATTACK, Motion.CAST -> 2
+        Motion.HIT -> 3
+        Motion.DEATH -> 4
+    }
+
+    private fun monsterFrameOf(pose: Int, elapsedMs: Long): Int {
+        val n = Tech001Tables.MON_POSE_FRAMES[pose]
+        val fps = Tech001Tables.MON_POSE_FPS[pose]
+        val f = (elapsedMs.coerceAtLeast(0L) / 1000f * fps).toInt()
+        return if (pose <= 1) ((f % n) + n) % n else f.coerceIn(0, n - 1)
+    }
+
+    /** ① 캐릭터 10모션 × 8방향 + 분리 접지 그림자. */
+    private fun drawTechCharacter(
+        canvas: Canvas,
+        entity: RenderEntity,
+        rec: Rec,
+        sx: Float,
+        sy: Float,
+        isSelf: Boolean,
+        isTarget: Boolean,
+        nowMs: Long,
+        classIndex: Int,
+    ) {
+        val m = rec.motion
+        val dir = m.direction.coerceIn(0, 7)
+        val motionIndex = m.motion.ordinal
+        val frame = m.frameIndex(nowMs)
+        val rects = Tech001Tables.charFrame(classIndex, motionIndex, dir, frame)
+        val page = tech.charPage(classIndex, rects[0])
+
+        val k = EntityScale.charScale(classIndex) * geo.scale
+        val drawW = Tech001Tables.CHAR_CANVAS_W * k
+        val drawH = Tech001Tables.CHAR_CANVAS_H * k
+        val feetOffset = Tech001Tables.CHAR_PIVOT_Y * k
+
+        val rad = dir * 45f * (Math.PI.toFloat() / 180f)
+        val lunge = m.lungePx * geo.scale
+        val feetX = (sx + m.shakePx * geo.scale + sin(rad) * lunge).roundToInt()
+        val feetY = (sy + m.bouncePx * geo.scale + cos(rad) * lunge).roundToInt()
+
+        // ---- 접지 그림자(별도 레이어, 발밑)
+        val shadowPage = tech.charShadowPage(classIndex)
+        if (shadowPage != null) {
+            val s = Tech001Tables.charShadow(motionIndex, dir, frame)
+            srcRect2.set(s[0], s[1], s[0] + Tech001Tables.CHAR_SHADOW_W, s[1] + Tech001Tables.CHAR_SHADOW_H)
+            rect.set(
+                feetX - Tech001Tables.CHAR_SHADOW_PIVOT_X * k,
+                feetY - Tech001Tables.CHAR_SHADOW_PIVOT_Y * k,
+                feetX + Tech001Tables.CHAR_SHADOW_W * k - Tech001Tables.CHAR_SHADOW_PIVOT_X * k,
+                feetY + (Tech001Tables.CHAR_SHADOW_H - Tech001Tables.CHAR_SHADOW_PIVOT_Y) * k,
+            )
+            charPaint.alpha = (150 * m.alpha).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(shadowPage, srcRect2, rect, charPaint)
+            charPaint.alpha = 255
+        }
+
+        if (isTarget) {
+            stroke.color = HudTokens.withAlpha(HudTokens.DANGER, 0.9f)
+            stroke.strokeWidth = tp(2f)
+            rect.set(feetX - drawW * 0.22f, feetY - tp(7f), feetX + drawW * 0.22f, feetY + tp(7f))
+            canvas.drawOval(rect, stroke)
+        }
+
+        // ---- draw-order: 무기가 몸 뒤인 방향이면 궤적을 스프라이트 **앞(먼저)** 에 그린다.
+        val weaponFront = DrawOrder.weaponInFront(classIndex, m.motion, dir)
+        if (m.motion == Motion.ATTACK && !weaponFront) {
+            drawWeaponTrail(canvas, m, nowMs, feetX.toFloat(), feetY.toFloat(), drawH, rad)
+        }
+
+        if (page != null) {
+            srcRect2.set(rects[1], rects[2], rects[1] + Tech001Tables.CHAR_CANVAS_W, rects[2] + Tech001Tables.CHAR_CANVAS_H)
+            rect.set(
+                feetX - drawW / 2f,
+                feetY - feetOffset,
+                feetX + drawW / 2f,
+                feetY - feetOffset + drawH,
+            )
+            charPaint.alpha = (255 * m.alpha).toInt().coerceIn(0, 255)
+            val flashing = nowMs < rec.hitFlashUntil
+            if (flashing) {
+                charPaint.colorFilter = PorterDuffColorFilter(
+                    HudTokens.withAlpha(HudTokens.WHITE, 0.75f),
+                    PorterDuff.Mode.SRC_ATOP,
+                )
+            }
+            canvas.drawBitmap(page, srcRect2, rect, charPaint)
+            if (flashing) charPaint.colorFilter = null
+            charPaint.alpha = 255
+        }
+
+        if (m.motion == Motion.ATTACK && weaponFront) {
+            drawWeaponTrail(canvas, m, nowMs, feetX.toFloat(), feetY.toFloat(), drawH, rad)
+        }
+
+        val nameY = feetY - feetOffset - tp(4f)
+        drawNameplate(canvas, entity, rec, feetX.toFloat(), nameY, isSelf, isTarget)
+    }
+
+    /** 공격 궤적 — `DrawOrder` 가 정한 레이어 순서에 따라 몸 앞/뒤에 그린다. */
+    private fun drawWeaponTrail(
+        canvas: Canvas,
+        m: MotionState,
+        nowMs: Long,
+        feetX: Float,
+        feetY: Float,
+        drawH: Float,
+        rad: Float,
+    ) {
+        val t = (m.elapsed(nowMs).toFloat() / MotionState.ATTACK_MS).coerceIn(0f, 1f)
+        if (t <= 0.18f || t >= 0.92f) return
+        val fade = if (t < 0.5f) (t - 0.18f) / 0.32f else (0.92f - t) / 0.42f
+        val cx = feetX + sin(rad) * drawH * 0.20f
+        val cy = feetY - drawH * 0.52f + cos(rad) * drawH * 0.10f
+        val r = drawH * 0.30f
+        val deg = Math.toDegrees(rad.toDouble()).toFloat()
+        trailPaint.color = HudTokens.withAlpha(HudTokens.GOLD_LIGHT, 0.55f * fade.coerceIn(0f, 1f))
+        trailPaint.strokeWidth = tp(3f) * (0.7f + 0.3f * fade)
+        path.reset()
+        path.addArc(cx - r, cy - r, cx + r, cy + r, deg - 105f, 165f)
+        canvas.drawPath(path, trailPaint)
+    }
+
+    private fun sinRad(dir: Int): Float = sin(dir * 45f * Math.PI.toFloat() / 180f)
+
+    private fun cosRad(dir: Int): Float = cos(dir * 45f * Math.PI.toFloat() / 180f)
+
+    /** ② 몬스터 5종 × 8방향 × 5모션 + 분리 접지 그림자. */
+    private fun drawTechMonster(
+        canvas: Canvas,
+        entity: RenderEntity,
+        rec: Rec,
+        sx: Float,
+        sy: Float,
+        isTarget: Boolean,
+        nowMs: Long,
+        techIndex: Int,
+    ) {
+        val m = rec.motion
+        val dir = m.direction.coerceIn(0, 7)
+        val pose = monsterPoseIndex(m.motion)
+        val frame = monsterFrameOf(pose, m.elapsed(nowMs))
+        val targetH = EntityScale.monsterHeight(entity.id % 5) * geo.scale
+        val k = EntityScale.monsterScale(techIndex, targetH)
+        val drawW = Tech001Tables.MON_CANVAS_W[techIndex] * k
+        val drawH = Tech001Tables.MON_CANVAS_H[techIndex] * k
+        val feetOffset = Tech001Tables.MON_PIVOT_Y[techIndex] * k
+
+        val feetX = (sx + m.shakePx * geo.scale).roundToInt()
+        val feetY = (sy + m.bouncePx * geo.scale).roundToInt()
+
+        // ---- 접지 그림자(별도 레이어)
+        val shadow = tech.monsterShadow(techIndex, dir, pose, frame)
+        if (shadow != null) {
+            val shW = shadow.width * k
+            val shH = shadow.height * k
+            rect.set(feetX - shW / 2f, feetY - 2f * k, feetX + shW / 2f, feetY - 2f * k + shH)
+            charPaint.alpha = (150 * m.alpha).toInt().coerceIn(0, 255)
+            canvas.drawBitmap(shadow, null, rect, charPaint)
+            charPaint.alpha = 255
+        }
+
+        if (isTarget) {
+            stroke.color = HudTokens.withAlpha(HudTokens.DANGER, 0.9f)
+            stroke.strokeWidth = tp(2f)
+            rect.set(feetX - drawW * 0.24f, feetY - tp(7f), feetX + drawW * 0.24f, feetY + tp(7f))
+            canvas.drawOval(rect, stroke)
+        }
+
+        val bmp = tech.monsterFrame(techIndex, dir, pose, frame)
+        if (bmp != null) {
+            rect.set(feetX - drawW / 2f, feetY - feetOffset, feetX + drawW / 2f, feetY - feetOffset + drawH)
+            charPaint.alpha = (255 * m.alpha).toInt().coerceIn(0, 255)
+            val flashing = nowMs < rec.hitFlashUntil
+            if (flashing) {
+                charPaint.colorFilter = PorterDuffColorFilter(
+                    HudTokens.withAlpha(HudTokens.WHITE, 0.75f),
+                    PorterDuff.Mode.SRC_ATOP,
+                )
+            }
+            canvas.drawBitmap(bmp, null, rect, charPaint)
+            if (flashing) charPaint.colorFilter = null
+            charPaint.alpha = 255
+        }
+
+        val nameY = feetY - feetOffset - tp(4f)
+        drawNameplate(canvas, entity, rec, feetX.toFloat(), nameY, false, isTarget)
+    }
+
+    private fun drawLegacyEntity(
         canvas: Canvas,
         entity: RenderEntity,
         rec: Rec,
@@ -771,8 +1160,8 @@ class GameRenderer(
                 n.active = false
                 continue
             }
-            val sx = worldToScreenX(n.wx)
-            val sy = worldToScreenY(n.wy) - tp(28f) - e * tp(34f)
+            val sx = worldToScreenX(n.wx, n.wy)
+            val sy = worldToScreenY(n.wx, n.wy) - tp(28f) - e * tp(34f)
             val alpha = if (e < 0.55f) 1f else (1f - (e - 0.55f) / 0.45f).coerceIn(0f, 1f)
             textPaint.textAlign = Paint.Align.CENTER
             textPaint.textSize = tp(if (n.value >= 100) 17f else 15f)
@@ -859,8 +1248,8 @@ class GameRenderer(
         for (slot in fxPool) {
             if (!slot.active) continue
             val elapsed = nowMs - slot.startMs
-            var sx = worldToScreenX(slot.x)
-            val sy = worldToScreenY(slot.y)
+            var sx = worldToScreenX(slot.x, slot.y)
+            val sy = worldToScreenY(slot.x, slot.y)
             // 근접 베기는 몸 위가 아니라 **공격 방향 옆**에서 터진다(앵커 hand).
             if (slot.key == "melee_slash") {
                 val rad = Math.toRadians((90.0 - slot.dirDeg))
@@ -1684,6 +2073,11 @@ class GameRenderer(
 
     /** 화면 좌표 → 월드 타일(빈 땅 탭 이동용). */
     fun screenToWorld(x: Float, y: Float, camX: Float, camY: Float): android.graphics.PointF {
+        if (techReady) {
+            // 아이소 역투영: 화면 → (u,v). 카메라는 현재 프레임 값과 같다.
+            val w = isoCam.unproject(x, y)
+            return android.graphics.PointF(w[0], w[1])
+        }
         val wx = camX + (x - geo.screenW / 2f) / geo.tilePx
         val wy = camY + (y - geo.cameraAnchorY) / geo.tilePx
         return android.graphics.PointF(wx, wy)
@@ -1736,7 +2130,13 @@ class GameRenderer(
         offscreen.translate(-panelRect.left.toFloat(), -panelRect.top.toFloat())
         val me = state.self
         if (me != null) {
-            tiles.drawTerrain(offscreen, me.mapId, camX, camY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH)
+            if (techReady) {
+                iso.drawGround(offscreen, tiles.ground(me.mapId), tiles.worldWidth, tiles.worldHeight,
+                    isoCam, nowMs, geo.screenW, geo.screenH)
+                iso.drawDecals(offscreen, isoCam)
+            } else {
+                tiles.drawTerrain(offscreen, me.mapId, camX, camY, geo.tilePx, geo.screenW, geo.cameraAnchorY, geo.screenH)
+            }
         }
         drawWorldEntities(offscreen, state, InputState(), fx, nowMs, dtMs, advance = false)
         offscreen.restore()

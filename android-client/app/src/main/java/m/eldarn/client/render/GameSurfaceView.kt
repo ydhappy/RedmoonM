@@ -69,7 +69,10 @@ class GameSurfaceView @JvmOverloads constructor(
     private val tileSet = TileSet(context.assets)
     private val motionBank = MotionBank(context.assets)
     private val vfxBank = VfxBank(context.assets)
-    private val renderer = GameRenderer(metrics.density, sprites, uiArt, tileSet, motionBank, vfxBank)
+    /** ART-TECH-001 ①②③ 자산 로더 + 아이소 세계 렌더러(2026-12-10 통합). */
+    private val techBank = Tech001Bank(context.assets)
+    private val isoWorld = IsoWorldRenderer(techBank)
+    private val renderer = GameRenderer(metrics.density, sprites, uiArt, tileSet, motionBank, vfxBank, techBank, isoWorld)
     private val main = Handler(Looper.getMainLooper())
 
     private var renderThread: HandlerThread? = null
@@ -228,6 +231,11 @@ class GameSurfaceView @JvmOverloads constructor(
         Log.i(TAG, "캐릭터 모션 로드: $motionOk/$motionExpected (누락 ${motionBank.missing.size}건)")
         vfxBank.preload()
         Log.i(TAG, "VFX 프레임 로드: ${vfxBank.loaded}장")
+        // ART-TECH-001 자산: 내 직업 아틀라스 2장(≈32MB) + 루프·기본 타일을 미리 읽는다.
+        val (techOk, techExpected) = techBank.preload(classIndex)
+        Log.i(TAG, "10모션 아틀라스: $techOk/$techExpected (누락 ${techBank.missing.size}건)")
+        techBank.preloadTiles(96)
+        Log.i(TAG, "아이소 타일: ${techBank.loadedTiles}장 · 루프 ${techBank.loadedPages}페이지")
         renderer.preload()
         if (sprites.missing.isNotEmpty()) {
             Log.w(TAG, "누락 자산: ${sprites.missing.joinToString()}")

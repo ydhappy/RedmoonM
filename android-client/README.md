@@ -24,6 +24,20 @@ WebView 웹 게임이 아닙니다. 월드는 `SurfaceView` + 전용 렌더 스�
 - 버튼·패널은 UI 킷 v2의 9-slice(`res/drawable-nodpi/*.9.png`, 원본 사본은 `assets/art/ui/`)로 그린다.
   리소스 재생성: `python3 tools/build_stage1_assets.py` (브랜드·UI 킷이 `work/` 에 있을 때).
 
+### ART-TECH-001 ① ② ③ 자산 통합 (2026-12-10)
+
+캐릭터 **10모션 × 8방향**, 몬스터 **5종 × 8방향 × 5모션**, 아이소메트릭 타일 **284종 + 8프레임 루프 40 + 수관 15** 를
+앱 assets 로 편입하고 렌더러를 **64×32 다이아몬드 아이소**(배율 1 = 1080p)로 바꿨다.
+
+- 자산: `assets/art/tech001/{chars,monsters,tiles,loops}` + `manifest.json` (2,337파일 · 25.9MB)
+- 재편입: `python3 android-client/tools/build_tech001_assets.py`
+  (납품 팩 경로에서 복사 + 아틀라스 좌표 전수 검산 + `iso/Tech001Tables.kt` 생성. `--check` 는 수량만 검사)
+- 렌더: `render/IsoWorldRenderer.kt`(지면 청크 캐시·물 루프·오브젝트 깊이 정렬·수관 페이드),
+  `render/GameRenderer.drawTechCharacter/drawTechMonster`, `iso/{IsoGrid,IsoCamera,TilePalette,WorldDecor,DrawOrder,FootprintFx,CanopyFade}.kt`
+- 이동은 정본 **4.0타일/초 그대로**이고, 발자국·먼지·잔상이 붙는다.
+- 골든 씬 3종: `docs/evidence/tech001-golden/` · 게이트 `python3 android-client/tools/art_gate_v2.py` (16검사 PASS)
+- 상세: `docs/evidence/art-tech001-④-client-integration.md`
+
 ### 정적 검증 (JDK 없이)
 
 ```bash

@@ -1,0 +1,7 @@
+{
+  "scenes": [
+    {"scene": "1-plaza", "width": 1920, "height": 1080, "camera": ["46.0", "48.0"], "groundTiles": 4489, "charHeightPx": 135, "charFeetY": 684.800, "monsterHeightPx_skeleton": 97, "monsterFeetY": 747.200, "monsterHeightPx_wolf": 65, "playerRect": [754.564, 365.286, 973.436, 556.800], "canopyCount": 69, "canopyFaded": 0, "canopyMinAlpha": 1},
+    {"scene": "2-combat", "width": 1920, "height": 1080, "camera": ["28.0", "28.0"], "groundTiles": 4489, "monsterHeightPx_golem": 194, "monsterFeetY": 665.600, "monsterHeightPx_skeleton": 97, "charHeightPx": 135, "charFeetY": 556.800, "monsterHeightPx_wolf": 65, "monsterHeightPx_orc": 130, "playerRect": [818.771, 365.650, 1037.229, 556.800], "canopyCount": 21, "canopyFaded": 0, "canopyMinAlpha": 1},
+    {"scene": "3-canopy", "width": 1920, "height": 1080, "camera": ["26.0", "22.0"], "groundTiles": 4489, "charHeightPx": 135, "charFeetY": 604.800, "monsterHeightPx_golem": 194, "monsterFeetY": 732.800, "playerRect": [818.771, 317.650, 1037.229, 508.800], "canopyCount": 1221, "canopyFaded": 24, "canopyMinAlpha": 0.420}
+  ]
+}
